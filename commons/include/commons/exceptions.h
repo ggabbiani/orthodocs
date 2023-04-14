@@ -15,7 +15,12 @@
 
 namespace exceptions {
 
-/*!
+enum ExitCodes {
+  EC_FILE_NOT_FOUND = -1,
+  EC_OS_ERROR       = -2
+};
+
+/**
  * prints the explanatory string of an exception. If the exception is nested,
  * recurses to print the explanatory of the exception it holds
  */
@@ -50,7 +55,7 @@ public:
   explicit FileNotFound(const std::filesystem::path &fname) noexcept;
   const char * prolog() const noexcept override;
 
-  static constexpr int exit_code{-1};
+  static constexpr int exit_code{exceptions::EC_FILE_NOT_FOUND};
 };
 
 class OsError : public virtual RcException {
@@ -59,5 +64,5 @@ public:
   explicit OsError(const std::string &message) noexcept;
   const char * prolog() const noexcept override;
 
-  static constexpr int exit_code{-2};
+  static constexpr int exit_code{exceptions::EC_OS_ERROR};
 };
