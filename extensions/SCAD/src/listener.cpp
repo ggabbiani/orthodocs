@@ -113,7 +113,6 @@ Listener::Listener(const path &pkg_source,antlr4::BufferedTokenStream *s, Docume
 void Listener::enterPkg(Parser::PkgContext *ctx) {
   curr_package = new doc::Package(_pkg_path);
   curr_item.push(::doc::Item::Owner(curr_package));
-  _graph.add(curr_package);
 
   // annotate if any root comment
   if (auto data = rootAnnoData(_tokens); !data.empty())
