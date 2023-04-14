@@ -89,7 +89,7 @@ Extension::Extension() : language::Extension(ID) {
   }
 }
 
-Document::Owner Extension::parse(const fs::path &source, Document::Id id) const {
+Document::Owner Extension::parse(const fs::path &source, Document::Id id, ::doc::Graph &graph) const {
   // change to source root
   cwd source_root(cli::srcRoot());
   ifstream          is(source);
@@ -105,7 +105,7 @@ Document::Owner Extension::parse(const fs::path &source, Document::Id id) const 
   // parsing
   auto tree = parser.pkg();
 
-  #ifndef ODOX_SCAD_VISITORS
+#ifndef ODOX_SCAD_VISITORS
 
   // source parse listener
   Listener  listener(source,&tokens,id);
@@ -115,13 +115,13 @@ Document::Owner Extension::parse(const fs::path &source, Document::Id id) const 
   walker.walk(&listener,tree);
   return listener.releaseDocument();
 
-  #else // ODOX_SCAD_VISITORS
+#else // ODOX_SCAD_VISITORS
 
   Visitor visitor(source,&tokens);
   visitor.visitPkg(tree);
   return visitor.releaseDocument();
 
-  #endif // ODOX_SCAD_VISITORS
+#endif // ODOX_SCAD_VISITORS
 }
 
 const char *Extension::sourcePostfix() const {

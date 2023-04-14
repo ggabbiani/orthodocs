@@ -35,13 +35,13 @@ void Analyzer::document(fs::path source) {
   if (source.begin()!=source.end() && *source.begin()==".")
     source = subpath(source,++source.begin());
   try {
-    auto document  = _language->parse(source,_docs.size());
-  #ifdef NDEBUG
+    auto document  = _language->parse(source,_docs.size(),_graph);
+#ifdef NDEBUG
     _graph.add(document.get());
-  #else
+#else
     auto id = _graph.add(document.get());
     assert(id==document->id);
-  #endif //  NDEBUG
+#endif //  NDEBUG
     // copy document contents to the Table of Contents
     doc::toc::add(document.get(),_toc);
     // move document in the documents list

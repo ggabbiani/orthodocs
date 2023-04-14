@@ -9,6 +9,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+#include <commons/dgraph.h>
 #include <commons/document.h>
 #include <commons/globals.h>
 #include <commons/singleton.h>
@@ -35,7 +36,7 @@ public:
    */
   static Extension *factory(const std::string &language_id);
 
-  virtual Document::Owner parse(const std::filesystem::path &source, Document::Id id) const = 0;
+  virtual Document::Owner parse(const std::filesystem::path &source, Document::Id id, doc::Graph &graph) const = 0;
 
   /**
    * Analyzes a document annotation for cross-references and enrich the
