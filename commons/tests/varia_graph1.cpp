@@ -1,4 +1,4 @@
-#include <commons/graph.h>
+#include <commons/varia/graph.h>
 
 #include <iostream>
 #include <string>
@@ -13,7 +13,7 @@ struct Dependency {
   string  name;
 };
 
-using DependencyGraph = graph<Package,Dependency>;
+using DependencyGraph = varia::graph<Package,Dependency>;
 using Edge            = pair<unsigned,unsigned>;
 
 int main(int argc, const char* argv[]) {

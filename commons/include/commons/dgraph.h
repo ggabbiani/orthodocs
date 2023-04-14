@@ -11,7 +11,7 @@
  */
 
 #include <commons/document.h>
-#include <commons/graph.h>
+#include <commons/varia/graph.h>
 
 namespace doc {
 
@@ -19,7 +19,7 @@ class Graph {
 public:
   using VertexData    = Document::Vertex;
   using EdgeData      = Document::Edge;
-  using AdjacencyList = graph<VertexData,EdgeData>;
+  using AdjacencyList = varia::graph<VertexData,EdgeData>;
   using Id            = std::ptrdiff_t;
   using IdSet         = std::set<Id>;
 

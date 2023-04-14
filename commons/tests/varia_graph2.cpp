@@ -1,4 +1,4 @@
-#include <commons/graph.h>
+#include <commons/varia/graph.h>
 
 #include <iostream>
 
@@ -17,7 +17,7 @@ struct Edge {
   }
 };
 
-using graph_t = graph<Vertex,Edge>;
+using graph_t = varia::graph<Vertex,Edge>;
 
 int main() {
 

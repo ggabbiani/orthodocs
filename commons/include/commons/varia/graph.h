@@ -26,6 +26,8 @@
 #include <sstream>
 #include <vector>
 
+namespace varia {
+
 template <class V, class E>
 class graph {
  private:
@@ -348,3 +350,5 @@ class graph {
 
   std::map<std::string, vertex> _vertices;
 };
+
+}
