@@ -36,22 +36,21 @@ public:
   Bar & operator = (Bar &&) = delete;
   // set text as postfix
   void status([[maybe_unused]] const std::string_view &text) {
-    if (cli::verbosity()<=cli::Verbosity::info || cli::verbosity()!=cli::Verbosity::off) {
+    if (enabled()) {
       _bar.set_option(indicators::option::PostfixText{text});
       _bar.print_progress();
     }
   }
   // update progress bar
   void operator ++(int) {
-    if (cli::verbosity()<=cli::Verbosity::info || cli::verbosity()!=cli::Verbosity::off)
+    if (enabled())
       _bar.tick();
   }
   ~Bar() {
     try {
-      if ((cli::verbosity()<=cli::Verbosity::info || cli::verbosity()!=cli::Verbosity::off)
-        && !std::uncaught_exceptions()) {
-          status(_end);
-          _bar.mark_as_completed();
+      if (enabled() && !std::uncaught_exceptions()) {
+        status(_end);
+        _bar.mark_as_completed();
       }
     } catch(...) {
       indicators::show_console_cursor(true);
@@ -60,6 +59,9 @@ public:
   }
 
 private:
+  bool enabled() const {
+    return !cli::noProgress() && (cli::verbosity()<=cli::Verbosity::info || cli::verbosity()!=cli::Verbosity::off);
+  }
   indicators::BlockProgressBar        _bar;
   std::string                         _end;
 };

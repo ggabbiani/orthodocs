@@ -212,5 +212,8 @@ extern const Opt<std::string> language;
  * For now only "markdown" is supported.
  */
 extern const Opt<std::string> writer;
-
+/**
+ * when true no progress info is shown
+ */
+extern const Flag noProgress;
 } // namespace cli

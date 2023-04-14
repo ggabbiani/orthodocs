@@ -18,6 +18,15 @@ namespace fs=std::filesystem;
 
 namespace cli {
 
+const Flag noProgress{
+  // name
+  "--no-progress",
+  // description
+  "when true no progress info is shown",
+  // defaults
+  false
+};
+
 const Flag admonitions{
   // name
   "-a,--admonitions",

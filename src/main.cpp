@@ -141,6 +141,8 @@ int main(int argc, const char *argv[]) {
       ->default_val(cli::orthodox.defaultValue);
     app.add_option(cli::dataDir.name, cli::dataDir.value, cli::dataDir.desc)
       ->check(CLI::ExistingDirectory);
+    app.add_flag(cli::noProgress.name, cli::noProgress.value, cli::noProgress.desc)
+      ->default_val(cli::noProgress.defaultValue);
 
     sources_opt->needs(sroot_opt);
     graph_opt->needs(sroot_opt);
