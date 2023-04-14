@@ -36,12 +36,6 @@ void Analyzer::document(fs::path source) {
     source = subpath(source,++source.begin());
   try {
     auto document  = _language->parse(source,_docs.size(),_graph);
-#ifdef NDEBUG
-    _graph.add(document.get());
-#else
-    auto id = _graph.add(document.get());
-    assert(id==document->id);
-#endif //  NDEBUG
     // copy document contents to the Table of Contents
     doc::toc::add(document.get(),_toc);
     // move document in the documents list
@@ -64,8 +58,8 @@ auto Analyzer::buildDocuments() -> void {
 
     spdlog::trace("vertices = {");
     for (auto i:_graph.vertices()) {
-      auto document = _graph.vertex(i).document;
-      spdlog::trace("graph id: {}, document id: {}, {}",i,document->id,document->source.string());
+      auto item = _graph.vertex(i).item;
+      spdlog::trace("document item name: {}",item->name);
     }
     spdlog::trace('}');
 
