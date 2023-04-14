@@ -12,8 +12,8 @@
 
 namespace doc {
 
-auto Graph::add(const Document *document) -> Id {
-  return _alist.add_vertex(VertexData{document});
+auto Graph::add(const doc::Item *item) -> Id {
+  return _alist.add_vertex(VertexData{item});
 }
 
 auto Graph::vertex(Id i) const -> const VertexData& {

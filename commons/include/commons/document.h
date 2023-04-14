@@ -190,7 +190,7 @@ public:
    * used by document graph
    */
   struct Vertex {
-    const Document *document;
+    const doc::Item *item;
   };
 
   /*
@@ -219,7 +219,7 @@ public:
   template <class T>
   class Topic {
   public:
-    // sort is inherited by the underlaying items
+    // sort is inherited by the underlying items
     using ItemList=std::vector<T*>;
     Topic(
       const Document  &doc,

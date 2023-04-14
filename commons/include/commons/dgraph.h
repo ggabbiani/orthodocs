@@ -24,7 +24,7 @@ public:
   using IdSet         = std::set<Id>;
 
   Graph() = default;
-  Id add(const Document *document);
+  Id add(const doc::Item *item);
   IdSet vertices() const;
   const VertexData &vertex(Id i) const;
 private:

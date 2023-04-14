@@ -12,6 +12,7 @@
 #include "annotations.h"
 
 #include <scad/document.h>
+#include <commons/dgraph.h>
 #include <commons/globals.h>
 #include <commons/singleton.h>
 #include <SCADParserBaseListener.h>
@@ -38,7 +39,7 @@ public:
   using Token                 = antlr4::Token;
   using path                  = std::filesystem::path;
 
-  Listener(const path &pkg_source,antlr4::BufferedTokenStream *s, Document::Id doc_id);
+  Listener(const path &pkg_source,antlr4::BufferedTokenStream *s, Document::Id doc_id, ::doc::Graph &graph);
 
   // return the Document's ownership to the calling environment
   Document::Owner releaseDocument() {return std::move(_document);};
@@ -82,6 +83,7 @@ private:
    */
   const std::filesystem::path &_pkg_path;
   Document::Owner   _document;
+  ::doc::Graph       &_graph;
 };
 
 }

@@ -106,13 +106,14 @@ string nextAnnoData(antlr4::BufferedTokenStream *stream, const antlr4::ParserRul
 
 namespace scad {
 
-Listener::Listener(const path &pkg_source,antlr4::BufferedTokenStream *s, Document::Id doc_id)
-: _tokens(s), _pkg_path(pkg_source), _document(make_unique<::Document>(pkg_source,doc_id)) {
+Listener::Listener(const path &pkg_source,antlr4::BufferedTokenStream *s, Document::Id doc_id, ::doc::Graph &graph)
+: _tokens(s), _pkg_path(pkg_source), _document(make_unique<::Document>(pkg_source,doc_id)), _graph(graph) {
 }
 
 void Listener::enterPkg(Parser::PkgContext *ctx) {
   curr_package = new doc::Package(_pkg_path);
   curr_item.push(::doc::Item::Owner(curr_package));
+  _graph.add(curr_package);
 
   // annotate if any root comment
   if (auto data = rootAnnoData(_tokens); !data.empty())

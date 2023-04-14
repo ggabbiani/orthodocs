@@ -108,7 +108,7 @@ Document::Owner Extension::parse(const fs::path &source, Document::Id id, ::doc:
 #ifndef ODOX_SCAD_VISITORS
 
   // source parse listener
-  Listener  listener(source,&tokens,id);
+  Listener  listener(source,&tokens,id,graph);
   // parse tree depth-first traverse
   tree::ParseTreeWalker  walker;
   // creation of the document
