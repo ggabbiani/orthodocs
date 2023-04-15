@@ -43,6 +43,7 @@ cmake_dependent_option(ODOX_UNIT_TESTS  "Unit tests"              ON "ODOX_TESTS
 option(ODOX_EXPERIMENTAL                  "Incomplete features"   OFF )
 cmake_dependent_option(ODOX_SCAD_VISITORS "Alternative AST walkers"             OFF "ODOX_EXPERIMENTAL" OFF)
 cmake_dependent_option(ODOX_DOT_GRAPH     "Alternative graph via dot/graphviz"  OFF "ODOX_EXPERIMENTAL" OFF)
+cmake_dependent_option(ODOX_GRAPH_MERMAID "Mermaid graph tool"                  OFF "ODOX_EXPERIMENTAL" OFF)
 
 ###############################################################################
 # This package description is formatted in lines of max 80 chars.
@@ -308,6 +309,14 @@ if (ODOX_WRITER_MARKDOWN)
 
   add_subdirectory(extensions/${WRITER})
   list(APPEND ORTHODOCS_LIBS writer::markdown)
+endif()
+
+###############################################################################
+# Mermaid graph extension
+###############################################################################
+if (ODOX_GRAPH_MERMAID)
+  add_subdirectory(extensions/Mermaid)
+  list(APPEND ORTHODOCS_LIBS graph::mermaid)
 endif()
 
 ###############################################################################

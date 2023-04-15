@@ -118,3 +118,25 @@ private:
 };
 
 } // namespace writer
+
+namespace graph {
+
+class Extension {
+public:
+  using Dictionary  = ::doc::xref::Dictionary;
+  using Builder     = Extension *(*)(std::string_view id,Dictionary &dict);
+
+  explicit Extension(const char *id,Dictionary &dict) : id(id),_dict(&dict) {}
+  virtual ~Extension() = default;
+
+  /**
+   * Returns the tool instance if the passed tool_id matches, null otherwise.
+   */
+  static Extension *factory(const std::string &id, Dictionary &dict);
+  const char * const id;
+
+protected:
+  Dictionary        *_dict;
+};
+
+} // namespace tool

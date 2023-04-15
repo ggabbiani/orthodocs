@@ -21,6 +21,10 @@ extern "C" language::Extension::Builder scad_builder;
 extern "C" writer::Extension::Builder markdown_builder;
 #endif // ODOX_WRITER_MARKDOWN
 
+#ifdef ODOX_GRAPH_MERMAID
+extern "C" graph::Extension::Builder mermaid_builder;
+#endif // ODOX_GRAPH_MERMAID
+
 namespace language {
 
 Extension *Extension::factory(const std::string &language_id) {
@@ -46,3 +50,16 @@ Extension *Extension::factory(const string &writer_id,Dictionary &dict, const la
 }
 
 } // namespace writer
+
+namespace graph {
+
+Extension *Extension::factory(const string &id,Dictionary &dict) {
+  #ifdef ODOX_GRAPH_MERMAID
+  if (Extension *result=mermaid_builder(id,dict); result)
+    return result;
+  #endif // ODOX_GRAPH_MERMAID
+
+  throw domain_error("No writer extension found for '"+id+"' id");
+}
+
+} // namespace tool
