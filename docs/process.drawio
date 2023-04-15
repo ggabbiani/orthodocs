@@ -1,4 +1,4 @@
-<mxfile host="Electron" modified="2023-04-15T04:35:31.828Z" agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/21.1.2 Chrome/106.0.5249.199 Electron/21.4.3 Safari/537.36" etag="SCS6EhC_-SVOvqOHj398" version="21.1.2" type="device" pages="7">
+<mxfile host="Electron" modified="2023-04-15T04:42:52.762Z" agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/21.1.2 Chrome/106.0.5249.199 Electron/21.4.3 Safari/537.36" etag="MEvS9lrl_SNPpPuYvHw5" version="21.1.2" type="device" pages="7">
   <diagram id="QWIoO15-FV6kVqGJ9mv7" name="Functional">
     <mxGraphModel dx="1296" dy="846" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
       <root>
@@ -11,7 +11,7 @@
           <mxGeometry x="11.174545454545523" y="40.000000000000114" width="49" height="50" as="geometry" />
         </mxCell>
         <mxCell id="NrHGpNpMN4ky2pYmpBWB-1" value="Sources" style="group;aspect=fixed;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;" parent="1" vertex="1" connectable="0">
-          <mxGeometry x="46" y="230" width="78.49" height="124.56" as="geometry" />
+          <mxGeometry x="50" y="231.86" width="78.49" height="124.56" as="geometry" />
         </mxCell>
         <mxCell id="NrHGpNpMN4ky2pYmpBWB-2" value="" style="html=1;verticalLabelPosition=bottom;align=center;labelBackgroundColor=#ffffff;verticalAlign=top;strokeWidth=2;strokeColor=#0080F0;shadow=0;dashed=0;shape=mxgraph.ios7.icons.document;aspect=fixed;container=1;collapsible=0;recursiveResize=0;" parent="NrHGpNpMN4ky2pYmpBWB-1" vertex="1">
           <mxGeometry y="7.135655362053165" width="71.35454545454544" height="117.42103999999999" as="geometry" />
@@ -36,9 +36,6 @@
         </mxCell>
         <mxCell id="-rUub6STRMS6qKaA6fe7-18" value="" style="image;sketch=0;html=1;points=[];align=center;fontSize=12;image=img/lib/mscae/Resource_Graph_Explorer.svg;aspect=fixed;" vertex="1" parent="NrHGpNpMN4ky2pYmpBWB-5">
           <mxGeometry x="16.629999999999995" y="43.000000000000114" width="16.48" height="16.98" as="geometry" />
-        </mxCell>
-        <mxCell id="NrHGpNpMN4ky2pYmpBWB-8" value="Analitic&lt;br&gt;Document" style="html=1;verticalLabelPosition=bottom;align=center;labelBackgroundColor=#ffffff;verticalAlign=top;strokeWidth=2;strokeColor=#0080F0;shadow=0;dashed=0;shape=mxgraph.ios7.icons.document;aspect=fixed;" parent="1" vertex="1">
-          <mxGeometry x="501" y="234" width="78" height="111.43" as="geometry" />
         </mxCell>
         <mxCell id="NrHGpNpMN4ky2pYmpBWB-9" value="code parsing and analysis" style="shape=step;perimeter=stepPerimeter;fixedSize=1;points=[];fontStyle=2" parent="1" vertex="1">
           <mxGeometry x="206" y="257.21000000000004" width="259.842" height="57" as="geometry" />
@@ -108,6 +105,15 @@
         </mxCell>
         <mxCell id="BIxAeGYqsbzfxQiq443P-3" value="&lt;div style=&quot;line-height: 120%;&quot;&gt;parse(source): Document&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fontSize=10;fontStyle=2" vertex="1" parent="BIxAeGYqsbzfxQiq443P-1">
           <mxGeometry y="48" width="130" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="BIxAeGYqsbzfxQiq443P-5" value="Analitic Documents" style="group;aspect=fixed;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;" vertex="1" connectable="0" parent="1">
+          <mxGeometry x="506" y="231.9999999999999" width="78.49000000000001" height="124.56" as="geometry" />
+        </mxCell>
+        <mxCell id="BIxAeGYqsbzfxQiq443P-6" value="" style="html=1;verticalLabelPosition=bottom;align=center;labelBackgroundColor=#ffffff;verticalAlign=top;strokeWidth=2;strokeColor=#0080F0;shadow=0;dashed=0;shape=mxgraph.ios7.icons.document;aspect=fixed;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="BIxAeGYqsbzfxQiq443P-5">
+          <mxGeometry y="7.135655362053165" width="71.35454545454544" height="117.42103999999999" as="geometry" />
+        </mxCell>
+        <mxCell id="BIxAeGYqsbzfxQiq443P-7" value="" style="html=1;verticalLabelPosition=bottom;align=center;labelBackgroundColor=#ffffff;verticalAlign=top;strokeWidth=2;strokeColor=#0080F0;shadow=0;dashed=0;shape=mxgraph.ios7.icons.document;aspect=fixed;container=1;collapsible=0;recursiveResize=1;" vertex="1" parent="BIxAeGYqsbzfxQiq443P-5">
+          <mxGeometry x="7.135454545454545" width="71.35454545454544" height="117.42103999999999" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
