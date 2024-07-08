@@ -34,60 +34,6 @@ using namespace std;
 
 namespace fs=std::filesystem;
 
-namespace {
-
-/*
- * set existing «dir» in canonical form
- */
-string existing_canonical_dir(string &dir) {
-  try {
-    fs::path p(dir);
-    if (!fs::exists(p)) {
-      return "Directory does not exist: " + dir;
-    } else if (fs::is_regular_file(p)) {
-      return  "Directory is actually a file: " + dir;
-    }
-    dir = fs::canonical(p).string();
-    return string();
-  } catch(const fs::filesystem_error &error) {
-    return error.what();
-  } catch(...) {
-    throw_with_nested(runtime_error(ERR_CALL("\""+dir+"\"")));
-  }
-}
-
-string canonical_dir(string &dir) {
-  try {
-    fs::path p(dir);
-    if (!fs::exists(p))
-      fs::create_directories(p);
-    if (!fs::is_directory(p))
-      return  "If existing, must be a directory: " + dir;
-    dir = fs::canonical(p).string();
-    return string();
-  } catch(const fs::filesystem_error &error) {
-    return error.what();
-  } catch(...) {
-    throw_with_nested(runtime_error(ERR_CALL("\""+dir+"\"")));
-  }
-}
-
-/**
- * transforms to source root relative.
- */
-string sroot_relative(string &sub) {
-  if (cli::srcRoot().empty())
-    return "«source tree root» is missing";
-  if (fs::path(sub).is_absolute())
-    sub = fs::relative(sub,cli::srcRoot()).make_preferred().generic_string();
-  cwd sroot(cli::srcRoot());
-  if (!fs::exists(sub))
-    return "«"+sub+"» not existing";
-  return "";
-}
-
-}
-
 int main(int argc, const char *argv[]) {
   CLI::App  app{"Automatic documentation generation and static analysis tool.","orthodocs"};
   auto      result = EXIT_SUCCESS;
@@ -113,35 +59,50 @@ int main(int argc, const char *argv[]) {
 
     spdlog::set_pattern("%^[%l]%$ %v");
 
-    app.add_flag(cli::admonitions.name ,cli::admonitions.value ,cli::admonitions.desc);
-    auto sroot_opt = app.add_option(cli::srcRoot.name, cli::srcRoot.value, cli::srcRoot.desc)
+    app.add_flag(
+      "-a,--admonitions", cli::admonitions.value, cli::admonitions.desc);
+    auto sroot_opt = app.add_option(
+      "-s,--src-root", cli::srcRoot.value, cli::srcRoot.desc)
       ->required()
-      ->transform(CLI::Validator(existing_canonical_dir,"DIR(existing)"));
-    app.add_option(cli::decorations.name, cli::decorations.value, cli::decorations.desc)
+      ->transform(CLI::Validator(cli::validator::existingCanonicalDir,"DIR(existing)"));
+    app.add_option(
+      "--decorations", cli::decorations.value, cli::decorations.desc)
       ->default_val(cli::decorations.defaultValue);
-    app.add_option(cli::docRoot.name, cli::docRoot.value, cli::docRoot.desc)
+    app.add_option(
+      "-d,--doc-root", cli::docRoot.value, cli::docRoot.desc)
       ->required()
-      ->transform(CLI::Validator(canonical_dir,"DIR"));
-    auto sources_opt = app.add_option(cli::sources.name, cli::sources.value, cli::sources.desc)
-      ->transform(CLI::Validator(sroot_relative,"PATH(existing)"));
-    app.add_flag(cli::toc.name, cli::toc.value, cli::toc.desc);
-    app.add_option(cli::ignorePrefix.name,cli::ignorePrefix.value, cli::ignorePrefix.desc);
-    app.add_option(cli::pkg_deps.name, cli::pkg_deps.value, cli::pkg_deps.desc)
-      ->check(CLI::IsMember({"graph", "text", "svg"}, CLI::ignore_case))
-      ->default_val(cli::pkg_deps.defaultValue);
-    auto graph_opt = app.add_option(cli::graphs.name, cli::graphs.value, cli::graphs.desc)
-      ->transform(CLI::Validator(sroot_relative,"PATH(existing)"));
-    app.add_option(cli::private_prefix.name, cli::private_prefix.value, cli::private_prefix.desc)
+      ->transform(CLI::Validator(cli::validator::canonicalDir,"DIR"));
+    auto sources_opt = app.add_option(
+      "sources", cli::sources.value, cli::sources.desc)
+      ->transform(CLI::Validator(cli::validator::srcRootRelative,"PATH(existing)"));
+    app.add_flag(
+      "--toc", cli::toc.value, cli::toc.desc);
+    app.add_option(
+      "-i,--ignore-prefix",cli::ignorePrefix.value, cli::ignorePrefix.desc);
+    app.add_option(
+      "--graph-type", cli::graphType.value, cli::graphType.desc)
+      ->check(CLI::IsMember({"text", "mermaid", "svg"}, CLI::ignore_case))
+      ->default_val(cli::graphType.defaultValue);
+    auto graph_opt = app.add_option(
+      "--graphs", cli::graphs.value, cli::graphs.desc)
+      ->transform(CLI::Validator(cli::validator::srcRootRelative,"PATH(existing)"));
+    app.add_option(
+      "--private", cli::private_prefix.value, cli::private_prefix.desc)
       ->default_val(cli::private_prefix.defaultValue);
-    app.set_version_flag(cli::version.name, cli::version.desc);
-    app.add_option(cli::verbosity.name,cli::verbosity.value,cli::verbosity.desc)
+    app.set_version_flag(
+      "-v,--version", cli::version.desc);
+    app.add_option(
+      "-V,--verbosity",cli::verbosity.value,cli::verbosity.desc)
       ->transform(CLI::CheckedTransformer(cli::verbosity.map))
       ->default_val(cli::verbosity.defaultValue);
-    app.add_flag(cli::orthodox.name, cli::orthodox.value, cli::orthodox.desc)
+    app.add_flag(
+      "--orthodox,!--unorthodox", cli::orthodox.value, cli::orthodox.desc)
       ->default_val(cli::orthodox.defaultValue);
-    app.add_option(cli::dataDir.name, cli::dataDir.value, cli::dataDir.desc)
+    app.add_option(
+      "--data-dir", cli::dataDir.value, cli::dataDir.desc)
       ->check(CLI::ExistingDirectory);
-    app.add_flag(cli::noProgress.name, cli::noProgress.value, cli::noProgress.desc)
+    app.add_flag(
+      "--no-progress", cli::noProgress.value, cli::noProgress.desc)
       ->default_val(cli::noProgress.defaultValue);
 
     sources_opt->needs(sroot_opt);
@@ -168,13 +129,13 @@ int main(int argc, const char *argv[]) {
     // desired writer extension
     auto writer = writer::Extension::factory(cli::writer(),dict,language);
     // save documents
-    writer->save(analyst.documents());
+    writer->save(analyst.documents(),analyst.graph());
     // save table of contents
     if (cli::toc())
       writer->save(analyst.toc());
     // save graphs
     if (cli::graphs().size())
-      writer->graphs(analyst.toc(),cli::graphs());
+      writer->graphs(cli::graphs(),analyst.graph());
   } catch (const CLI::Error &error) {
     // CLI parsing errors
     result  = app.exit(error);

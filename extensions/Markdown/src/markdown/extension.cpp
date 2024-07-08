@@ -24,6 +24,8 @@ using namespace std;
 namespace fs=std::filesystem;
 namespace xref=::doc::xref;
 
+#define WARN_DEPRECATED_API spdlog::warn("{} IS DEPRECATED",__PRETTY_FUNCTION__)
+
 namespace {
 
 /*!
@@ -61,66 +63,19 @@ string headingId(string_view s) {
   return result;
 }
 
-using Filter = function<bool(const graph::Connection&)>;
-
-/**
- * save to «out» the «src_package» dependencies in mermaid format.
- * NOTE: must be preceeded and followed by proper mermaid open/close statements
- */
-void saveme(
-  const scad::doc::Package  *src_package,
-  graph::Node::Map          &nodemap,
-  IncLabel                  &label,
-  ostream                   &out,
-  const Filter              &filter= [] (const graph::Connection &) {return true;}
-) {
-  auto src_it   = nodemap.find(src_package->name);
-  auto src_node = src_it!=nodemap.end() ? src_it->second : graph::Node(src_package->path,label);
-
-  auto written = count_if(
-    src_package->includes.begin(),
-    src_package->includes.end(),
-    [&out,&filter,&src_node,&label,&nodemap] (const decltype(src_package->includes)::value_type &dst_name) {
-      auto dst_it   = nodemap.find(dst_name);
-      auto dst_node = dst_it!=nodemap.end() ? dst_it->second : graph::Node(dst_name,label);
-      if (graph::Connection connection(src_node,graph::Connection::Type::inc,dst_node); filter(connection)) {
-        connection.write(out,nodemap);
-        return true;
-      }
-      return false;
-    }
-  );
-
-  written += count_if(
-    src_package->uses.begin(),
-    src_package->uses.end(),
-    [&out,&filter,&src_node,&label,&nodemap] (const decltype(src_package->uses)::value_type &dst_name) {
-      auto dst_it   = nodemap.find(dst_name);
-      auto dst_node = dst_it!=nodemap.end() ? dst_it->second : graph::Node(dst_name,label);
-      if (graph::Connection connection(src_node,graph::Connection::Type::use,dst_node); filter(connection)) {
-        connection.write(out,nodemap);
-        return true;
-      }
-      return false;
-    }
-  );
-
-  if (!written) { // write an isolated node
-    out << "    ";
-    src_node.write(out,nodemap);
-    out << endl;
-  }
-}
-
 }
 
 namespace markdown {
 
 Extension::Extension(Dictionary &dict,const language::Extension *lang)
   : writer::Extension(ID,dict,lang->vocabulary(),lang) {
+  // FIXME: remove the #if statement after completing the missing graph extensions!
+#ifdef ODOX_GRAPH_MERMAID
+  _graph  = graph::Extension::factory(cli::graphType(),dict);
+#endif
 }
 
-void Extension::save(const Document &doc) {
+void Extension::save(const Document &doc, const doc::Graph &graph) {
   auto &source = doc.source;
   assert(source.is_relative());
   assert(cli::docRoot().is_absolute());
@@ -137,7 +92,7 @@ void Extension::save(const Document &doc) {
     auto md = source.parent_path() / source.stem().replace_extension(".md");
     ofstream out(md);
 
-    write(doc,(Package*)Document::Header<Package>(doc),out);
+    write(doc,(Package*)Document::Header<Package>(doc),graph,out);
     write(doc,Document::Topic<Variable> (doc,"Variables"),out);
     write(doc,Document::Topic<Function> (doc,"Functions"),out);
     write(doc,Document::Topic<Module>   (doc,"Modules"),out);
@@ -190,33 +145,32 @@ void Extension::subToc(const std::filesystem::path &document_source, const SubTo
   }
 }
 
-void Extension::write(const Document &document, const Package *pkg,ostream &out) const {
+void Extension::write(const Document &document, const Package *pkg, const doc::Graph &g,ostream &out) const {
   assert(pkg);
   out << H("package "+pkg->name)
       << endl;
 
-  if (pkg->includes.size() || pkg->uses.size()) {
-    if (boost::iequals(cli::pkg_deps(),"graph")) {
-      out << H("Dependencies",2) << '\n'
-          << "```mermaid\n"
-          << "graph LR" << endl;
-      graph(*pkg,out);
-      out  << "```\n" << endl;
-    } else {
-      if (!pkg->includes.empty()) {
-        out << BOLD("Includes:") << '\n'
-            << endl;
-        for(const auto &p: pkg->includes)
-          out << "    " << p << '\n';
-        out << endl;
-      }
-      if (!pkg->uses.empty()) {
-        out << BOLD("Uses:") << '\n'
-            << '\n';
-        for(const auto &p: pkg->uses)
-          out << "    " << p << '\n';
-        out << endl;
-      }
+  if (boost::iequals(cli::graphType(),"mermaid")) {
+    // creates the package context sub-graph
+    auto context = g.vertexContext(pkg);
+    out << H(context->subject(),2) << '\n'
+        << "```mermaid\n"
+        << _design(context)
+        << "```\n" << endl;
+  } else {
+    if (!pkg->includes.empty()) {
+      out << BOLD("Includes:") << '\n'
+          << endl;
+      for(const auto &p: pkg->includes)
+        out << "    " << p << '\n';
+      out << endl;
+    }
+    if (!pkg->uses.empty()) {
+      out << BOLD("Uses:") << '\n'
+          << '\n';
+      for(const auto &p: pkg->uses)
+        out << "    " << p << '\n';
+      out << endl;
     }
   }
   // write annotation contents
@@ -376,13 +330,7 @@ std::string Extension::CODE(const std::string &text) const {
   return "`"+text+"`";
 }
 
-void Extension::graph(const Package &pkg, ostream &out) const {
-  IncLabel label("A");
-  graph::Node::Map nodemap;
-  saveme(&pkg,nodemap,label,out);
-}
-
-void Extension::graphs(const ToC &toc, const FileSet &dirs) {
+void Extension::graphs(const FileSet &dirs, const doc::Graph &graph) {
   try {
     ::Bar bar(dirs,"graphs created");
     // change working directory to «document root»
@@ -391,37 +339,17 @@ void Extension::graphs(const ToC &toc, const FileSet &dirs) {
     for(auto &dir: dirs) {
       bar.status(dir.string());
       assert(dir.is_relative());
-      // select only doc::Package items
-      auto packages = ::doc::toc::filter(dir,toc,[dir] (const fs::path &,const ::doc::Item *item) {
-        if (auto package = dynamic_cast<const Package*>(item); package)
-          return dir=="." ? true : is_sub_of(package->path.parent_path(),dir);
-        else
-          return false;
-      });
+      auto path_context = graph.pathContext(dir);
+
       // change the working directory to «dir»
       cwd graph_dir(dir);
       // create the sub graph file
       ofstream out("deps.md");
-      // allocate graph resources on stack
-      graph::Node::Map nodemap;
-      IncLabel label("A");
       // define a top-down mermaid graph
-      out << H("Dependencies",1) << '\n'
+      out << H(path_context->subject(),1) << '\n'
           << "```mermaid\n"
-          << "graph TD" << endl;
-      // build a dependency graph limited on packages located inside «current_dir»
-      for(const auto *item: packages) {
-        auto package = dynamic_cast<const Package*>(item);
-        assert(package);
-        if (dir!=".") {
-          if (is_sub_of(package->path.parent_path(),dir))
-            saveme(package,nodemap,label,out, [dir] (const graph::Connection &conn) {
-              return (is_sub_of(conn.destination.path.parent_path(),dir));
-          });
-        } else
-          saveme(package,nodemap,label,out);
-      }
-      out  << "```\n" << endl;
+          << _design(path_context,graph::Orientation::Top2Bottom)
+          << "```\n" << endl;
       bar++;
     }
   } catch(...) {

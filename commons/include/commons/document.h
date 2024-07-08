@@ -190,17 +190,19 @@ public:
    * used by document graph
    */
   struct Vertex {
-    const doc::Item *item;
+    using Item = doc::Item;
+    const Item *item;
   };
 
   /*
    * used by document graph
    */
   struct Edge {
+    using Type = std::string;
     /**
      * can be "use" or "include" eventually containing the stereotype
      */
-    const std::string type;
+    Type type;
   };
 
   Document(const path &source, int id) : source{source}, id{id} {}

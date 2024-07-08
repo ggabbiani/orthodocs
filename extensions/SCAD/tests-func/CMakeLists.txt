@@ -57,6 +57,8 @@ function(style_recon_test)
     COMMAND style-factory-test -s annotation-styles -e ${TEST_STYLE} ${TEST_FILES}
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
   )
+  cdk_message(STATUS "WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}")
+  cdk_message(STATUS "COMMAND style-factory-test -s annotation-styles -e ${TEST_STYLE} ${TEST_FILES}")
   set_tests_properties(${TEST_NAME}
     PROPERTIES
       RUN_SERIAL TRUE

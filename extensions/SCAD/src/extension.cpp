@@ -132,6 +132,34 @@ language::Extension *Extension::builder(string_view language_id) {
   return (language_id==ID) ? &Singleton<Extension>::instance() : nullptr;
 }
 
+auto Extension::createGraph(const Document::List &docs) const -> GraphOwner {
+  GraphOwner  graph = make_unique<Graph>();
+  // until we modify the id used for node mapping by the 'varia' graph class
+  // we need a map between node ids and package names
+  map<::doc::Name,Graph::Id,std::less<>> id;
+  // node insertion
+  for(const auto &doc: docs) {
+    auto package = (scad::doc::Package*)::Document::Header<scad::doc::Package>(*doc);
+    id[package->name]  = graph->add(package);
+  }
+  // edge insertion
+  for(const auto &doc: docs) {
+    auto package = (scad::doc::Package*)::Document::Header<scad::doc::Package>(*doc);
+    spdlog::trace("Package {}",package->name);
+    // includes
+    for(auto inc: package->includes) {
+      spdlog::trace("\tincluding {} ... ",inc);
+      graph->add(id[package->name],id[inc],"include");
+    }
+    // uses
+    for(auto use: package->uses) {
+      spdlog::trace("\tusing {} ... ",use);
+      graph->add(id[package->name],id[use],"use");
+    }
+  }
+  return graph;
+}
+
 } // namespace scad
 
 extern "C" {

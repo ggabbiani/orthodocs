@@ -15,12 +15,20 @@ using namespace std;
 
 namespace writer {
 
-void Extension::save(const ::Document::List &docs) {
+Extension::Extension(const char *writer_id,Dictionary &dict,const Vocabulary &voc, const Language *lang)
+: id(writer_id),
+  _dict(&dict),
+  _language(lang),
+  _vocabulary(voc),
+  _design(*graph::Extension::factory(cli::graphType(),dict)) {
+}
+
+void Extension::save(const ::Document::List &docs, const doc::Graph &graph) {
   try {
     ::Bar bar(docs,"documents saved");
     for(const auto &doc: docs) {
       bar.status(doc->source.string());
-      save(*doc);
+      save(*doc,graph);
       bar++;
     }
   } catch(...) {

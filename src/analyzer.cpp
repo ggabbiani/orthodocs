@@ -29,13 +29,19 @@ std::filesystem::path subpath(const std::filesystem::path &path, std::filesystem
   return result;
 }
 
+const doc::Graph &Analyzer::graph() const {
+  return *_graph;
+}
+
 void Analyzer::document(fs::path source) {
   assert(source.is_relative());
   assert(source.has_filename());
   if (source.begin()!=source.end() && *source.begin()==".")
     source = subpath(source,++source.begin());
   try {
-    auto document  = _language->parse(source,_docs.size(),_graph);
+    // FIXME: modify interface for parser and listener since graph and id are
+    // unused in the language domain
+    auto document  = _language->parse(source,_docs.size(),*_graph);
     // copy document contents to the Table of Contents
     doc::toc::add(document.get(),_toc);
     // move document in the documents list
@@ -49,17 +55,21 @@ auto Analyzer::buildDocuments() -> void {
   try {
     FileSet files;
     lookup(cli::sources().size() ? cli::sources() : FileSet{"."}, _language->sourcePostfix(),files);
-    Bar bar(files,"sources analyzed");
-    for(const auto &file: files) {
-      bar.status(file.string());
-      document(file);
-      bar++;
+    {
+      // step #1: document creation
+      Bar bar(files,"sources analyzed");
+      for(const auto &file: files) {
+        bar.status(file.string());
+        document(file);
+        bar++;
+      }
     }
-
-    spdlog::trace("vertices = {");
-    for (auto i:_graph.vertices()) {
-      auto item = _graph.vertex(i).item;
-      spdlog::trace("document item name: {}",item->name);
+    // step #2: graph filling
+    this->_graph  = _language->createGraph(this->_docs);
+    spdlog::trace("edges = {");
+    for (auto eid:_graph->edges()) {
+      auto [source, type, target] = _graph->link(eid);
+      spdlog::trace("{} -[{}]-> {}", source->name, type, target->name);
     }
     spdlog::trace('}');
 

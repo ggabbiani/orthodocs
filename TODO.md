@@ -29,3 +29,6 @@
 - [ ] set -i,--ignore-prefix cli option as a regex
 - [ ] fix heading id bug on items containing dollar ('$') character inside
 - [ ] implementing code coverage
+- [ ] implement a circular dependency warning
+- [ ] implement check over library **include** while **not exporting** variables
+- [ ] implement check over library **use** while **exporting** variables

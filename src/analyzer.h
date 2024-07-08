@@ -70,6 +70,9 @@ public:
    */
   void xref() const;
 
+  // return the current global dependency graph
+  const doc::Graph &graph() const;
+
 private:
   // return a FileSet made of files matching «extension»
   void lookup(
@@ -83,5 +86,5 @@ private:
   Document::List       _docs;
   doc::ToC             _toc;
   language::Extension *_language;
-  doc::Graph          _graph;
+  doc::GraphOwner      _graph;
 };

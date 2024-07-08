@@ -45,19 +45,19 @@ void lookup(const FileSet &sources, const char *extension, FileSet &result) {
 }
 
 int main(int argc, const char *argv[]) {
-  CLI::App app{"style-tester: outputs the checked annotation text or the detected annotation styles from the passed .anno files."};
+  CLI::App  app{"style-tester: outputs the checked annotation text or the detected annotation styles from the passed .anno files."};
   auto      result = EXIT_SUCCESS;
-  fs::path  sroot;
   string    expected;
 
-  app.add_option("-s,--src-root", sroot, "Source root directory")
+  app.add_option(
+    "-s,--src-root", cli::srcRoot.value, cli::srcRoot.desc)
     ->required()
-    ->check(CLI::ExistingDirectory);
-  app.add_option(cli::sources.name, cli::sources.value, cli::sources.desc)
+    ->transform(CLI::Validator(cli::validator::existingCanonicalDir,"DIR(existing)"));
+  app.add_option("sources", cli::sources.value, cli::sources.desc)
     ->transform(CLI::Validator(
-      [&sroot] (string &file) -> string {
+      [] (string &file) -> string {
         if (auto path = fs::path(file); path.is_relative())
-          file = fs::path(sroot / path).string();
+          file = fs::path(cli::srcRoot() / path).string();
         return string();
       }
       ,"RELATIVE|ABSOLUTE"

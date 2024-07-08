@@ -18,6 +18,47 @@
 #include <map>
 #include <string>
 
+namespace graph {
+
+enum class Orientation {
+  Top2Bottom,
+  Bottom2Top,
+  Right2Left,
+  Left2Right
+};
+
+class Extension {
+public:
+  using Builder     = Extension *(*)(std::string_view id,const ::doc::xref::Dictionary &dict);
+  using Dictionary  = ::doc::xref::Dictionary;
+  using Graph       = ::doc::Graph;
+  using GraphOwner  = ::doc::GraphOwner;
+
+  explicit Extension(const char *id,const Dictionary &dict) : id(id),_dict(&dict) {}
+  virtual ~Extension() = default;
+
+  /**
+   * Embedded document graph writing onto client-provided stream
+   */
+  virtual std::string operator () (const GraphOwner &g, Orientation orient=Orientation::Right2Left) const = 0;
+
+  /**
+   * External document graph writing onto client-provided file name
+   */
+  virtual void operator () (const GraphOwner &g, std::filesystem::path &out) const = 0;
+
+  /**
+   * Returns the graph instance if the passed id matches, null otherwise.
+   */
+  static Extension *factory(const std::string &id, const Dictionary &dict);
+  const char * const id;
+
+private:
+  const Dictionary  *_dict;
+};
+
+} // namespace tool
+
 namespace language {
 
 class Extension {
@@ -56,6 +97,11 @@ public:
    */
   virtual const char *sourcePostfix() const = 0;
 
+  /*
+   * language-domain document graph creation
+   */
+  virtual doc::GraphOwner createGraph(const Document::List &docs) const = 0;
+
   const char * const id;
 
 protected:
@@ -78,7 +124,7 @@ public:
 
   using Builder       = Extension *(*)(std::string_view writer_id,Dictionary &dict,const Language *lang);
 
-  Extension(const char *writer_id,Dictionary &dict,const Vocabulary &voc, const Language *lang) : id(writer_id),_dict(&dict),_language(lang),_vocabulary(voc) {}
+  Extension(const char *writer_id,Dictionary &dict,const Vocabulary &voc, const Language *lang);
   virtual ~Extension() = default;
 
   /**
@@ -88,20 +134,22 @@ public:
   /**
    * write a set of documents using the passed dictionary for annotation cross-references
    */
-  void save(const DocumentList &docs);
+  void save(const DocumentList &docs,const doc::Graph &graph);
   /**
-   * write a document in the concrete instance native format
+   * save the analytic document in the concrete native format instance
+   *
+   * @param doc the document to be written
+   * @param graph global dependency graph
    */
-  virtual void save(const Document &doc) = 0;
+  virtual void save(const Document &doc, const doc::Graph &graph) = 0;
+  /**
+   * write sub-root graphs (NEW)
+   */
+  virtual void graphs(const FileSet &dirs, const doc::Graph &graph) = 0;
   /**
    * write a table of contents in the concrete instance native format
    */
   virtual void save(const ToC &toc) = 0;
-  /**
-   * write sub-root graphs
-   */
-  virtual void graphs(const ToC &toc, const FileSet &dirs) = 0;
-
   /**
    * return the concrete reference string to the passed doc::Item
    */
@@ -113,30 +161,7 @@ protected:
   Dictionary        *_dict;
   const Language    *_language;
   const Vocabulary  &_vocabulary; // Lexer literals
-
-private:
+  graph::Extension  &_design;
 };
 
 } // namespace writer
-
-namespace graph {
-
-class Extension {
-public:
-  using Dictionary  = ::doc::xref::Dictionary;
-  using Builder     = Extension *(*)(std::string_view id,Dictionary &dict);
-
-  explicit Extension(const char *id,Dictionary &dict) : id(id),_dict(&dict) {}
-  virtual ~Extension() = default;
-
-  /**
-   * Returns the tool instance if the passed tool_id matches, null otherwise.
-   */
-  static Extension *factory(const std::string &id, Dictionary &dict);
-  const char * const id;
-
-protected:
-  Dictionary        *_dict;
-};
-
-} // namespace tool

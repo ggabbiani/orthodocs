@@ -9,6 +9,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+// #include <commons/dgraph.h>
 #include <commons/extensions.h>
 
 #include <array>
@@ -18,7 +19,9 @@ namespace scad {
 
 class Extension : public language::Extension, private ::doc::Annotation::Setter {
 public:
-  using Annotation = ::doc::Annotation;
+  using Annotation  = ::doc::Annotation;
+  using Graph       = ::doc::Graph;
+  using GraphOwner  = ::doc::GraphOwner;
 
   static constexpr const char *ID = "scad";
 
@@ -29,6 +32,8 @@ public:
   void analyze(Annotation &anno) const override;
 
   const char *sourcePostfix() const override;
+
+  GraphOwner createGraph(const Document::List &docs) const override;
 
   enum Type {
     TYPE_FUNCTION,

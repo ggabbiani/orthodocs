@@ -1,0 +1,2 @@
+La creazione del grafo analitico è in language-domain
+la scrittura del grafo è in writer-domain

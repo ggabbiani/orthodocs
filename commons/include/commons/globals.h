@@ -54,10 +54,8 @@ class Base {
 public:
   using Type = T;
 
-  Base(const std::string &name, const std::string &desc)
-  : name{name}, desc{desc} {}
+  explicit Base(const std::string &desc) : desc{desc} {}
 
-  const std::string name;
   const std::string desc;
 
   /**
@@ -75,8 +73,8 @@ private:
 
 template <typename T>
 struct Opt : public _impl::Base<T> {
-  Opt(const std::string &name, const std::string &desc, T &&def={})
-  : _impl::Base<T>{name,desc},defaultValue(std::move(def)) {
+  Opt(const std::string &desc, T &&def={})
+  : _impl::Base<T>{desc},defaultValue(std::move(def)) {
     this->value = defaultValue;
   }
 
@@ -86,8 +84,8 @@ struct Opt : public _impl::Base<T> {
 template <typename T>
 class Env : public Opt<T> {
 public:
-  Env(const std::string &name, const std::string &desc, const char *env)
-  : Opt<T>{name,desc,Env::get(env)} {}
+  Env(const std::string &desc, const char *env)
+  : Opt<T>{desc,Env::get(env)} {}
 private:
   static T get(const char *env) {
     assert(env);
@@ -109,11 +107,10 @@ class Version : public Opt<bool> {
 
 template <typename T>
 struct Map : public _impl::Base<T> {
-  using Super = _impl::Base<T>;
   using Key   = std::string;
   using M     = std::map<Key,T>;
-  Map(const std::string &name, const std::string &desc, M &&m, const T &def={})
-  : Super{name,desc},map(std::move(m)),defaultValue(value2key(def)) {
+  Map(const std::string &desc, M &&m, const T &def={})
+  : _impl::Base<T>{desc},map(std::move(m)),defaultValue(value2key(def)) {
     this->value = map.at(defaultValue);
   }
   const M   map;
@@ -171,14 +168,14 @@ extern const Opt<std::vector<std::string>> ignorePrefix;
  */
 extern std::string prefixAbbreviation(const std::string &name);
 /**
- * how package dependencies are documented (default "text")
+ * how graphs are produced (default "text")
  * Possible values:
  *
  * - text (default)
- * - graph
+ * - mermaid
  * - svg
  */
-extern const Opt<std::string> pkg_deps;
+extern const Opt<std::string> graphType;
 /**
  * set of directory for partial dependencies graphs
  */
@@ -216,4 +213,31 @@ extern const Opt<std::string> writer;
  * when true no progress info is shown
  */
 extern const Flag noProgress;
+
+namespace validator {
+
+/**
+ * transforms an absolute «sub» path to «srcRoot» relative.
+ * returns a not empty string in case of errors
+ */
+extern std::string srcRootRelative(std::string &sub);
+
+/*
+ * set existing «dir» in canonical form
+ */
+extern std::string existingCanonicalDir(std::string &dir);
+
+/**
+ *
+ * Converts «dir» to a canonical absolute path, i.e. an absolute path that has
+ * no dot, dot-dot elements or symbolic links in its generic format
+ * representation. If «dir» is not an absolute path, the function behaves as if
+ * it is first made absolute by std::filesystem::absolute(p).
+ * If «dir» doesn't exist it is created.
+ * If «dir» exists it MUST be a directory.
+ */
+extern std::string canonicalDir(std::string &dir);
+
+} // namespace validator
+
 } // namespace cli

@@ -32,23 +32,27 @@ public:
   static writer::Extension *builder(std::string_view writer_id,Dictionary &dict,const language::Extension *lang);
   Extension(Dictionary &dict,const language::Extension *lang);
 
-  void save(const Document &doc) override;
+  void save(const Document &doc, const doc::Graph &graph) override;
+  void graphs(const FileSet &dirs, const doc::Graph &graph) override;
+
   void save(const ToC &toc) override;
-  void graphs(const ToC &toc, const FileSet &dirs) override;
   /**
    * write an internal reference when document is null, internal or external otherwise
    */
   std::string reference(const Item *item, const std::filesystem::path *document_source=nullptr) const override;
 
 private:
+  /**
+   * DEPRECATED: must be substituted by graph::Extension
+   */
   void graph(const Package &pkg, std::ostream &out) const;
   void subToc(const std::filesystem::path &document_source, const SubToC &sub, std::ostream &out, char current) const;
 
-  void write(const Document &document, const Package    *pkg,   std::ostream &out) const;
-  void write(const Document &document, const Parameter  *param, std::ostream &out) const;
-  void write(const Document &document, const Function   *func,  std::ostream &out) const;
-  void write(const Document &document, const Module     *mod,   std::ostream &out) const;
-  void write(const Document &document, const Variable   *var,   std::ostream &out) const;
+  void write(const Document &document, const Package    *pkg,   const doc::Graph &graph,  std::ostream &out) const;
+  void write(const Document &document, const Parameter  *param,                           std::ostream &out) const;
+  void write(const Document &document, const Function   *func,                            std::ostream &out) const;
+  void write(const Document &document, const Module     *mod,                             std::ostream &out) const;
+  void write(const Document &document, const Variable   *var,                             std::ostream &out) const;
 
   /*
    * Annotation(s) need a specific method for the cross-reference expansion

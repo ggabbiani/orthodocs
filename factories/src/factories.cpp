@@ -53,13 +53,12 @@ Extension *Extension::factory(const string &writer_id,Dictionary &dict, const la
 
 namespace graph {
 
-Extension *Extension::factory(const string &id,Dictionary &dict) {
+Extension *Extension::factory(const string &id,const Dictionary &dict) {
   #ifdef ODOX_GRAPH_MERMAID
   if (Extension *result=mermaid_builder(id,dict); result)
     return result;
+  throw domain_error("No graph extension found for '"+id+"' id");
   #endif // ODOX_GRAPH_MERMAID
-
-  throw domain_error("No writer extension found for '"+id+"' id");
 }
 
 } // namespace tool

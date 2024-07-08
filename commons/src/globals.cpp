@@ -9,6 +9,7 @@
  */
 
 #include <commons/config.h>
+#include <commons/error_info.h>
 #include <commons/globals.h>
 
 #include <cstdlib>
@@ -19,8 +20,6 @@ namespace fs=std::filesystem;
 namespace cli {
 
 const Flag noProgress{
-  // name
-  "--no-progress",
   // description
   "when true no progress info is shown",
   // defaults
@@ -28,16 +27,12 @@ const Flag noProgress{
 };
 
 const Flag admonitions{
-  // name
-  "-a,--admonitions",
   // description
   "when enabled any admonition found in annotations will be enriched with a"
   " corresponding emoji"
 };
 
 const Env<fs::path> dataDir{
-  // name
-  "--data-dir",
   // description
   "path to data directory, when not passed is retrieved from the environment"
   " variable '" ODOX_DATADIR_ENV "'",
@@ -46,8 +41,6 @@ const Env<fs::path> dataDir{
 };
 
 const Opt<std::string> decorations{
-  // name
-  "--decorations",
   // description
   "prefix used inside comments to distinguish a simple comment from an annotation."
   " Set to '' means no decorations, and all the comments are interpreted as"
@@ -57,22 +50,16 @@ const Opt<std::string> decorations{
 };
 
 const Opt<fs::path> docRoot{
-  // name
-  "-d,--doc-root",
   // description
   "document tree root - either an absolute or current directory relative path"
 };
 
 const Opt<fs::path> srcRoot{
-  // name
-  "-s,--src-root",
   // description
   "source tree root - either an absolute or current directory relative path"
 };
 
 const Opt<FileSet> sources{
-  // name
-  "sources",
   // description
   "«source root» sub-trees and/or files - either as absolute or «source root»"
   " relative path. If missing all the «source root» content sources will be"
@@ -80,34 +67,16 @@ const Opt<FileSet> sources{
 };
 
 const Flag toc{
-  // name
-  "-t,--toc",
   // description
   "generate a Table of Contents in the document tree root"
 };
 
 const Opt<vector<string>> ignorePrefix{
-  // name
-  "-i,--ignore-prefix",
   // description
   "ignore this package prefix in the Table of Contents sort"
 };
 
-string prefixAbbreviation(const string &name) {
-  string  abbreviated = name;
-  for(const auto &pfx: ignorePrefix()) {
-    auto    len = pfx.length();
-    if (nocase::equal(name.substr(0,len),pfx)) {
-      abbreviated = name.substr(len);
-      break;
-    }
-  }
-  return abbreviated;
-}
-
-const Opt<string> pkg_deps{
-  // name
-  "--pd,--pkg-deps",
+const Opt<string> graphType{
   // description
   "set package dependencies representation by text list or by a dependency graph"
   " (default TEXT)",
@@ -116,16 +85,12 @@ const Opt<string> pkg_deps{
 };
 
 const Opt<FileSet> graphs{
-  // name
-  "-g,--graphs",
   // description
   "list of root relative directories where placing graphs"
 };
 
 const Opt<std::string> private_prefix{
-  // name
-  "-p,--private",
-  // descritption
+  // description
   "prefix used for private (not to be documented) IDs (variable, function, module"
   " or whatever)",
   // defaults
@@ -133,15 +98,11 @@ const Opt<std::string> private_prefix{
 };
 
 const Version version{
-  // name
-  "-v,--version",
   // description
   "orthodocs version " ODOX_VERSION_STR " commit " ODOX_VERSION_COMMIT
 };
 
 const Map<Verbosity> verbosity{
-  // name
-  "-V,--verbosity",
   // description
   "set spdlog verbosity",
   // map
@@ -159,8 +120,6 @@ const Map<Verbosity> verbosity{
 };
 
 const Flag orthodox{
-  // name
-  "-o,--orthodox,!--unorthodox",
   // description
   "comments for parameters are preceding their formal definition",
   // defaults
@@ -168,8 +127,6 @@ const Flag orthodox{
 };
 
 const Opt<std::string> language{
-  // name
-  "<no name yet>",
   // description
   "<no description either>",
   // defaults
@@ -177,12 +134,59 @@ const Opt<std::string> language{
 };
 
 const Opt<std::string> writer{
-  // name
-  "<no name yet>",
   // description
   "<no description either>",
   // defaults
   "markdown"
 };
 
+string prefixAbbreviation(const string &name) {
+  string  abbreviated = name;
+  for(const auto &pfx: ignorePrefix()) {
+    auto    len = pfx.length();
+    if (nocase::equal(name.substr(0,len),pfx)) {
+      abbreviated = name.substr(len);
+      break;
+    }
+  }
+  return abbreviated;
 }
+
+namespace validator {
+
+string srcRootRelative(string &sub) {
+  if (srcRoot().empty())
+    return "«source tree root» unset";
+  if (fs::path(sub).is_absolute())
+    sub = fs::relative(sub,cli::srcRoot()).make_preferred().generic_string();
+  cwd cd(cli::srcRoot());
+  if (!fs::exists(sub))
+    return "«"+sub+"» not existing";
+  return "";
+}
+
+string existingCanonicalDir(string &dir) {
+  fs::path p(dir);
+  return !fs::exists(p) ? "Directory does not exist: " + dir : canonicalDir(dir);
+}
+
+string canonicalDir(string &dir) {
+  try {
+    fs::path p(dir);
+    if (!fs::exists(p))
+      fs::create_directories(p);
+    if (!fs::is_directory(p))
+      return  "If existing, must be a directory: " + dir;
+    dir = fs::canonical(p).string();
+    return string();
+  } catch(const fs::filesystem_error &error) {
+    return error.what();
+  } catch(...) {
+    throw_with_nested(runtime_error(ERR_CALL("\""+dir+"\"")));
+  }
+}
+
+} // namespace validator
+
+} // namespace cli
+
