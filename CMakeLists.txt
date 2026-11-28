@@ -213,8 +213,8 @@ FetchContent_Declare(utfcpp
   GIT_TAG         79835a5fa57271f07a90ed36123e30ae9741178e # v3.2.3
 )
 FetchContent_Declare(cpptrace
-  GIT_REPOSITORY https://ggabbiani@bitbucket.org/ggabbiani/cpp-trace.git
-  GIT_TAG        v1.6.10
+  GIT_REPOSITORY https://github.com/ggabbiani/cpp-trace.git
+  GIT_TAG        v1.6.11
 )
 FetchContent_Declare(cli11
   GIT_REPOSITORY https://github.com/CLIUtils/CLI11.git
