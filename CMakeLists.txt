@@ -8,7 +8,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 
-cmake_minimum_required(VERSION 3.22..3.25 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.28 FATAL_ERROR)
 # NEW behavior is to add link flags if POSITION_INDEPENDENT_CODE is set
 cmake_policy(SET CMP0083 NEW)
 
@@ -229,6 +229,8 @@ endif()
 FetchContent_Declare(utfcpp
   GIT_REPOSITORY  https://github.com/nemtrif/utfcpp.git
   GIT_TAG         3d1ff6dbf54e471c846dff55dda6c8ee10c0ee5c # v4.2.1
+  # utfcpp >= 4 always defines install rules: keep them out of our packages
+  EXCLUDE_FROM_ALL
 )
 FetchContent_Declare(cpptrace
   GIT_REPOSITORY https://github.com/ggabbiani/cpp-trace.git
