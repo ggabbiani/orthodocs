@@ -214,7 +214,7 @@ FetchContent_Declare(utfcpp
 )
 FetchContent_Declare(cpptrace
   GIT_REPOSITORY https://github.com/ggabbiani/cpp-trace.git
-  GIT_TAG        v1.6.11
+  GIT_TAG        v1.6.12
 )
 FetchContent_Declare(cli11
   GIT_REPOSITORY https://github.com/CLIUtils/CLI11.git
