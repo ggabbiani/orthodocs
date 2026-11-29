@@ -59,7 +59,7 @@ target_link_libraries(commons
     spdx::parser
     # cpp::trace
   PRIVATE
-    $<$<PLATFORM_ID:Windows>:utf8::cpp>
+    $<$<PLATFORM_ID:Windows>:utf8cpp::utf8cpp>
 )
 
 if (ODOX_TESTS)

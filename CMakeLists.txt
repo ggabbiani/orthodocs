@@ -210,7 +210,7 @@ endif()
 
 FetchContent_Declare(utfcpp
   GIT_REPOSITORY  https://github.com/nemtrif/utfcpp.git
-  GIT_TAG         79835a5fa57271f07a90ed36123e30ae9741178e # v3.2.3
+  GIT_TAG         3d1ff6dbf54e471c846dff55dda6c8ee10c0ee5c # v4.2.1
 )
 FetchContent_Declare(cpptrace
   GIT_REPOSITORY https://github.com/ggabbiani/cpp-trace.git
@@ -218,7 +218,7 @@ FetchContent_Declare(cpptrace
 )
 FetchContent_Declare(cli11
   GIT_REPOSITORY https://github.com/CLIUtils/CLI11.git
-  GIT_TAG        a66ae4145779c56dc0f9f98a631656417dd77de8 # v2.3.0
+  GIT_TAG        cbd58a3696887b34c70949aef21a71735a0c2ad5 # v2.7.2
 )
 FetchContent_Declare(indicators
   GIT_REPOSITORY https://github.com/p-ranav/indicators.git
@@ -226,14 +226,14 @@ FetchContent_Declare(indicators
 )
 FetchContent_Declare(spdlog
   GIT_REPOSITORY https://github.com/gabime/spdlog.git
-  GIT_TAG        v1.x
+  GIT_TAG        79524ddd08a4ec981b7fea76afd08ee05f83755d # v1.17.0
 )
 
 # We don't want json library's tests
 set(JSON_BuildTests OFF CACHE INTERNAL "")
 FetchContent_Declare(json
   GIT_REPOSITORY https://github.com/nlohmann/json.git
-  GIT_TAG        v3.11.2
+  GIT_TAG        55f93686c01528224f448c19128836e7df245f72 # v3.12.0
 )
 
 FetchContent_MakeAvailable(
