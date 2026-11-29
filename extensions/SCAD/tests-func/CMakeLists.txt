@@ -83,6 +83,7 @@ parse_test(NAME func_lit_bug  RULE pkg  FILE bug.scad           FAIL_REGULAR_EXP
 parse_test(NAME if_statement  RULE pkg  FILE if_statement.scad  FAIL_REGULAR_EXPRESSION DEFAULT)
 parse_test(NAME includes      RULE pkg  FILE includes.scad      FAIL_REGULAR_EXPRESSION DEFAULT)
 parse_test(NAME lc_advanced   RULE pkg  FILE lc_advanced.scad   FAIL_REGULAR_EXPRESSION DEFAULT)
+parse_test(NAME lc_each       RULE pkg  FILE lc_each.scad       FAIL_REGULAR_EXPRESSION DEFAULT)
 parse_test(NAME lc_generators RULE pkg  FILE lc_generators.scad FAIL_REGULAR_EXPRESSION DEFAULT)
 parse_test(NAME lc_for        RULE pkg  FILE lc_for.scad        FAIL_REGULAR_EXPRESSION DEFAULT)
 parse_test(NAME statement_for RULE pkg  FILE statement_for.scad FAIL_REGULAR_EXPRESSION DEFAULT)
