@@ -172,6 +172,24 @@ if (NOT EXISTS "${ODOX_ANTLR4_CPP_CMAKE_DIR}")
       message(WARNING "No patch command found, ANTLR4 Cpp runtime build could fail on Windows systems")
     endif()
   endif()
+  # The antlr4 runtime build pulls googletest for its own tests, and googletest
+  # declares cmake_minimum_required(2.8.12), rejected by CMake 4. The tests
+  # cannot simply be switched off (ANTLR_BUILD_CPP_TESTS=OFF), because the
+  # runtime copies its libraries into 'dist' - where ExternalAntlr4Cpp.cmake
+  # looks for them - only when the tests are on. So the CMake 4 compatibility
+  # override is passed to the antlr4 runtime build only.
+  file(READ "${ODOX_ANTLR4_CPP_CMAKE_DIR}/ExternalAntlr4Cpp.cmake" ODOX_EXTERNAL_ANTLR4)
+  string(FIND "${ODOX_EXTERNAL_ANTLR4}" "-DDISABLE_WARNINGS:BOOL=ON" ODOX_POS)
+  if (ODOX_POS EQUAL -1)
+    message(FATAL_ERROR "Unable to set the CMake policy minimum for the antlr4 runtime: unexpected ${ODOX_ANTLR4_CPP_CMAKE_DIR}/ExternalAntlr4Cpp.cmake content")
+  endif()
+  string(REPLACE
+    "-DDISABLE_WARNINGS:BOOL=ON"
+    "-DDISABLE_WARNINGS:BOOL=ON\n          -DCMAKE_POLICY_VERSION_MINIMUM:STRING=3.5"
+    ODOX_EXTERNAL_ANTLR4 "${ODOX_EXTERNAL_ANTLR4}"
+  )
+  file(WRITE "${ODOX_ANTLR4_CPP_CMAKE_DIR}/ExternalAntlr4Cpp.cmake" "${ODOX_EXTERNAL_ANTLR4}")
+  cdk_message(STATUS "CMake policy minimum 3.5 set for the antlr4 runtime build in ${ODOX_ANTLR4_CPP_CMAKE_DIR}/ExternalAntlr4Cpp.cmake")
 endif()
 list(APPEND CMAKE_MODULE_PATH "${ODOX_ANTLR4_CPP_CMAKE_DIR}")
 
