@@ -35,7 +35,7 @@ jobs:
     steps:
 
     - name: Project checkout
-      uses: actions/checkout@v3
+      uses: actions/checkout@v7
       with:
         # Number of commits to fetch. 0 indicates all history for all branches and tags (default 1).
         fetch-depth: '0'
@@ -69,10 +69,10 @@ jobs:
       run: cpack
 
     - name: Upload produced artifacts
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v7
       id: upload-artifacts
       with:
-        name: ${{env.ARTIFACTS}}
+        name: ${{env.ARTIFACTS}}-ubuntu
         path: ${{github.workspace}}/build/*.deb
 
   fedora-integration:
@@ -85,7 +85,7 @@ jobs:
     steps:
 
     - name: Project checkout
-      uses: actions/checkout@v3
+      uses: actions/checkout@v7
       with:
         # Number of commits to fetch. 0 indicates all history for all branches and tags (default 1).
         fetch-depth: '0'
@@ -100,10 +100,10 @@ jobs:
         docker run -t --volume $(realpath ${{github.workspace}}):/in --volume $(realpath ${{github.workspace}})/build:/out odox-fedora /in /out ${{env.BUILD_TYPE}}
 
     - name: Upload produced artifacts
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v7
       id: upload-artifacts
       with:
-        name: ${{env.ARTIFACTS}}
+        name: ${{env.ARTIFACTS}}-fedora
         path: ${{github.workspace}}/build/*.rpm
 
   macos-integration:
@@ -118,7 +118,7 @@ jobs:
     steps:
 
     - name: Project checkout
-      uses: actions/checkout@v3
+      uses: actions/checkout@v7
       with:
         # Number of commits to fetch. 0 indicates all history for all branches and tags (default 1).
         fetch-depth: '0'
@@ -135,10 +135,10 @@ jobs:
     # this correspond to a java v11 that we require because the default provided
     # is java 8 (so bytecode v52)
     - name: Install correct Java version
-      uses: actions/setup-java@v3
+      uses: actions/setup-java@v6
       with:
         distribution: 'temurin'
-        java-version: '11'
+        java-version: '21'
         check-latest: true
 
     - name: CMake configuration
@@ -161,10 +161,10 @@ jobs:
       run: cpack
 
     - name: Upload produced artifacts
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v7
       id: upload-artifacts
       with:
-        name: ${{env.ARTIFACTS}}
+        name: ${{env.ARTIFACTS}}-macos
         path: ${{github.workspace}}/build/*.pkg
 
   windows-integration:
@@ -202,14 +202,14 @@ jobs:
     # according to [Class File Versions](https://javaalmanac.io/bytecode/versions/)
     # this correspond to a java v11 that we require because the default provided
     # is java 8 (so bytecode v52)
-    - uses: actions/setup-java@v3
+    - uses: actions/setup-java@v6
       with:
         distribution: 'temurin'
-        java-version: '11'
+        java-version: '21'
         check-latest: true
 
     - name: Project checkout
-      uses: actions/checkout@v3
+      uses: actions/checkout@v7
       with:
         # Number of commits to fetch. 0 indicates all history for all branches and tags (default 1).
         fetch-depth: '0'
@@ -239,10 +239,10 @@ jobs:
       run: cpack
 
     - name: Upload produced artifacts
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v7
       id: upload-artifacts
       with:
-        name: ${{env.ARTIFACTS}}
+        name: ${{env.ARTIFACTS}}-windows
         path: ${{github.workspace}}\build\*.exe
 
   staging:
