@@ -176,4 +176,11 @@ if (Python_FOUND)
     COMPARE docu-styles/results/annotated
     OPTIONS "--toc --pkg-deps graph --ignore-prefix $<IF:$<BOOL:${CMAKE_HOST_UNIX}>,'\$',$> --unorthodox --decorations \"\" --graphs ."
   )
+
+  # xref scanning of annotations: references must not be skipped (all five
+  # linked in refs.md) and long annotations must not crash (table.md)
+  doc_test(NAME xref-annotations
+    SOURCES xref/src
+    COMPARE xref/results
+  )
   endif()
