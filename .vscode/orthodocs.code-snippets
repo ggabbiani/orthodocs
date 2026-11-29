@@ -1,0 +1,37 @@
+{
+  "OrthoDocs block header": {
+    "prefix": "header",
+    "scope": "c,cpp,antlr",
+    "body": [
+      "/*",
+      " * ${1:Insert a description for this file here}",
+      " *",
+      " * This file is part of the 'OrthoDocs' (ODOX) project.",
+      " *",
+      " * Copyright © $CURRENT_YEAR, Giampiero Gabbiani (giampiero@gabbiani.org)",
+      " *",
+      " * SPDX-License-Identifier: GPL-3.0-or-later",
+      " */",
+      "",
+      "$0"
+    ],
+    "description": "OrthoDocs file header (block comments)"
+  },
+  "OrthoDocs line header": {
+    "prefix": "header",
+    "scope": "cmake,python,shellscript,yaml,makefile",
+    "body": [
+      "#",
+      "# ${1:Insert a description for this file here}",
+      "#",
+      "# This file is part of the 'OrthoDocs' (ODOX) project.",
+      "#",
+      "# Copyright © $CURRENT_YEAR, Giampiero Gabbiani (giampiero@gabbiani.org)",
+      "#",
+      "# SPDX-License-Identifier: GPL-3.0-or-later",
+      "",
+      "$0"
+    ],
+    "description": "OrthoDocs file header (line comments)"
+  }
+}
