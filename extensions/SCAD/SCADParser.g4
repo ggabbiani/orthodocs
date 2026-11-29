@@ -136,6 +136,7 @@ argument: expr | assignment;
 
 list_comprehension_elements
 	: let_clause list_comprehension_elements
+	| EACH list_comprehension_elements_or_expr
 	| for_clause list_comprehension_elements_or_for_variants
 	| if_clause list_comprehension_elements_or_expr
 	| ifelse_clause list_comprehension_elements_or_expr
