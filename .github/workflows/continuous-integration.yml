@@ -192,6 +192,7 @@ jobs:
           mingw-w64-x86_64-toolchain
           mingw-w64-x86_64-gcc
           mingw-w64-x86_64-icu
+          mingw-w64-x86_64-nsis
 
     # MINGW BIN DIRECTORY MUST BE IN COMMAND PATH and - for unknown reasons -
     # it is NOT. So we have to set it up manually...
