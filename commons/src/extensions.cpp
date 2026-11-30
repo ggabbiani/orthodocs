@@ -16,16 +16,11 @@ using namespace std;
 namespace writer {
 
 void Extension::save(const ::Document::List &docs) {
-  try {
-    ::Bar bar(docs,"documents saved");
-    for(const auto &doc: docs) {
-      bar.status(doc->source.string());
-      save(*doc);
-      bar++;
-    }
-  } catch(...) {
-    indicators::show_console_cursor(true);
-    throw;
+  ::Bar bar(docs,"documents saved");
+  for(const auto &doc: docs) {
+    bar.status(doc->source.string());
+    save(*doc);
+    bar++;
   }
 }
 

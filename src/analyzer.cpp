@@ -46,47 +46,37 @@ void Analyzer::document(fs::path source) {
 }
 
 auto Analyzer::buildDocuments() -> void {
-  try {
-    FileSet files;
-    lookup(cli::sources().size() ? cli::sources() : FileSet{"."}, _language->sourcePostfix(),files);
-    Bar bar(files,"sources analyzed");
-    for(const auto &file: files) {
-      bar.status(file.string());
-      document(file);
-      bar++;
-    }
-
-    spdlog::trace("vertices = {");
-    for (auto i:_graph.vertices()) {
-      auto item = _graph.vertex(i).item;
-      spdlog::trace("document item name: {}",item->name);
-    }
-    spdlog::trace('}');
-
-  } catch(...) {
-    indicators::show_console_cursor(true);
-    throw;
+  FileSet files;
+  lookup(cli::sources().size() ? cli::sources() : FileSet{"."}, _language->sourcePostfix(),files);
+  Bar bar(files,"sources analyzed");
+  for(const auto &file: files) {
+    bar.status(file.string());
+    document(file);
+    bar++;
   }
+
+  spdlog::trace("vertices = {");
+  for (auto i:_graph.vertices()) {
+    auto item = _graph.vertex(i).item;
+    spdlog::trace("document item name: {}",item->name);
+  }
+  spdlog::trace('}');
+
 }
 
 auto Analyzer::populate() const -> Dictionary {
-  try {
-    Dictionary dict;
-    Bar bar(_toc, "item(s) in the xref dictionary");
-    for(auto &item: _toc) {
-      auto key = item->dictKey;
-      bar.status(key);
-      if (auto [i, success] = dict.try_emplace(key,item); !success) {
-        // TODO: eventually manage fully qualified referenced items
-        spdlog::warn("duplicate item '{}' skipped",key);
-      }
-      bar++;
+  Dictionary dict;
+  Bar bar(_toc, "item(s) in the xref dictionary");
+  for(auto &item: _toc) {
+    auto key = item->dictKey;
+    bar.status(key);
+    if (auto [i, success] = dict.try_emplace(key,item); !success) {
+      // TODO: eventually manage fully qualified referenced items
+      spdlog::warn("duplicate item '{}' skipped",key);
     }
-    return dict;
-  } catch(...) {
-    indicators::show_console_cursor(true);
-    throw;
+    bar++;
   }
+  return dict;
 }
 
 void Analyzer::xref() const {
@@ -102,17 +92,12 @@ void Analyzer::xref() const {
       });
     }
   }
-  try {
-    Bar bar(annos, "annotations analyzed");
-    for_each(annos.begin(),annos.end(),[&bar,this] (doc::Annotation *a) {
-      _language->analyze(*a);
-      spdx::analyze(*a);
-      bar++;
-    });
-  } catch(...) {
-    indicators::show_console_cursor(true);
-    throw;
-  }
+  Bar bar(annos, "annotations analyzed");
+  for_each(annos.begin(),annos.end(),[&bar,this] (doc::Annotation *a) {
+    _language->analyze(*a);
+    spdx::analyze(*a);
+    bar++;
+  });
 }
 
 void Analyzer::lookup(const FileSet &sources, const char *extension, FileSet &result) {

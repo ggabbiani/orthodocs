@@ -154,35 +154,30 @@ void Extension::save(const Document &doc) {
 void Extension::save(const ToC &toc) {
   assert(cli::docRoot().is_absolute());
 
-  try {
-    ::Bar bar(toc,"items in ToC");
-    cwd pwd(cli::docRoot());
-    fs::path document_source("toc.md");
-    ofstream out(document_source);
-    out << H("Table of Contents",1) << endl;
-    ::doc::SubToC sub;
-    char current = 0;
-    for(auto item: toc) {
-      bar.status(item->tocKey());
-      // see https://www.markdownguide.org/extended-syntax/#heading-ids
-      if (auto initial=(char)std::toupper(item->tocKey()[0]); current!=initial) {  // new sub toc
-        if (sub.size()) { // write previous sub toc
-          subToc(document_source,sub,out,current);
-          out << endl;
-          sub.clear();
-        }
-        current = initial;
+  ::Bar bar(toc,"items in ToC");
+  cwd pwd(cli::docRoot());
+  fs::path document_source("toc.md");
+  ofstream out(document_source);
+  out << H("Table of Contents",1) << endl;
+  ::doc::SubToC sub;
+  char current = 0;
+  for(auto item: toc) {
+    bar.status(item->tocKey());
+    // see https://www.markdownguide.org/extended-syntax/#heading-ids
+    if (auto initial=(char)std::toupper(item->tocKey()[0]); current!=initial) {  // new sub toc
+      if (sub.size()) { // write previous sub toc
+        subToc(document_source,sub,out,current);
+        out << endl;
+        sub.clear();
       }
-      sub.emplace(item);
-      bar++;
+      current = initial;
     }
-    // write last sub toc
-    if (sub.size()) {
-      subToc(document_source,sub,out,current);
-    }
-  } catch(...) {
-    indicators::show_console_cursor(true);
-    throw;
+    sub.emplace(item);
+    bar++;
+  }
+  // write last sub toc
+  if (sub.size()) {
+    subToc(document_source,sub,out,current);
   }
 
 }
@@ -388,50 +383,45 @@ void Extension::graph(const Package &pkg, ostream &out) const {
 }
 
 void Extension::graphs(const ToC &toc, const FileSet &dirs) {
-  try {
-    ::Bar bar(dirs,"graphs created");
-    // change working directory to «document root»
-    cwd document_root(cli::docRoot());
-    // from here we move on each directory passed in the FileSet «dirs»
-    for(auto &dir: dirs) {
-      bar.status(dir.string());
-      assert(dir.is_relative());
-      // select only doc::Package items
-      auto packages = ::doc::toc::filter(dir,toc,[dir] (const fs::path &,const ::doc::Item *item) {
-        if (auto package = dynamic_cast<const Package*>(item); package)
-          return dir=="." ? true : is_sub_of(package->path.parent_path(),dir);
-        else
-          return false;
-      });
-      // change the working directory to «dir»
-      cwd graph_dir(dir);
-      // create the sub graph file
-      ofstream out("deps.md");
-      // allocate graph resources on stack
-      graph::Node::Map nodemap;
-      IncLabel label("A");
-      // define a top-down mermaid graph
-      out << H("Dependencies",1) << '\n'
-          << "```mermaid\n"
-          << "graph TD" << endl;
-      // build a dependency graph limited on packages located inside «current_dir»
-      for(const auto *item: packages) {
-        auto package = dynamic_cast<const Package*>(item);
-        assert(package);
-        if (dir!=".") {
-          if (is_sub_of(package->path.parent_path(),dir))
-            saveme(package,nodemap,label,out, [dir] (const graph::Connection &conn) {
-              return (is_sub_of(conn.destination.path.parent_path(),dir));
-          });
-        } else
-          saveme(package,nodemap,label,out);
-      }
-      out  << "```\n" << endl;
-      bar++;
+  ::Bar bar(dirs,"graphs created");
+  // change working directory to «document root»
+  cwd document_root(cli::docRoot());
+  // from here we move on each directory passed in the FileSet «dirs»
+  for(auto &dir: dirs) {
+    bar.status(dir.string());
+    assert(dir.is_relative());
+    // select only doc::Package items
+    auto packages = ::doc::toc::filter(dir,toc,[dir] (const fs::path &,const ::doc::Item *item) {
+      if (auto package = dynamic_cast<const Package*>(item); package)
+        return dir=="." ? true : is_sub_of(package->path.parent_path(),dir);
+      else
+        return false;
+    });
+    // change the working directory to «dir»
+    cwd graph_dir(dir);
+    // create the sub graph file
+    ofstream out("deps.md");
+    // allocate graph resources on stack
+    graph::Node::Map nodemap;
+    IncLabel label("A");
+    // define a top-down mermaid graph
+    out << H("Dependencies",1) << '\n'
+        << "```mermaid\n"
+        << "graph TD" << endl;
+    // build a dependency graph limited on packages located inside «current_dir»
+    for(const auto *item: packages) {
+      auto package = dynamic_cast<const Package*>(item);
+      assert(package);
+      if (dir!=".") {
+        if (is_sub_of(package->path.parent_path(),dir))
+          saveme(package,nodemap,label,out, [dir] (const graph::Connection &conn) {
+            return (is_sub_of(conn.destination.path.parent_path(),dir));
+        });
+      } else
+        saveme(package,nodemap,label,out);
     }
-  } catch(...) {
-    indicators::show_console_cursor(true);
-    throw;
+    out  << "```\n" << endl;
+    bar++;
   }
 }
 
