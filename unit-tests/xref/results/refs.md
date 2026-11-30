@@ -1,13 +1,13 @@
-# package refs
+# package refs {#package-refs}
 
 References: [alpha{}](#module-alpha) then [beta{}](#module-beta) then [gamma{}](#module-gamma) then [delta{}](#module-delta) then [epsilon{}](#module-epsilon).
 
 
-## Modules
+## Modules {#Modules}
 
 ---
 
-### module alpha
+### module alpha {#module-alpha}
 
 __Syntax:__
 
@@ -15,7 +15,7 @@ __Syntax:__
 
 ---
 
-### module beta
+### module beta {#module-beta}
 
 __Syntax:__
 
@@ -23,7 +23,7 @@ __Syntax:__
 
 ---
 
-### module delta
+### module delta {#module-delta}
 
 __Syntax:__
 
@@ -31,7 +31,7 @@ __Syntax:__
 
 ---
 
-### module epsilon
+### module epsilon {#module-epsilon}
 
 __Syntax:__
 
@@ -39,7 +39,7 @@ __Syntax:__
 
 ---
 
-### module gamma
+### module gamma {#module-gamma}
 
 __Syntax:__
 

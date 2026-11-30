@@ -27,37 +27,42 @@ namespace xref=::doc::xref;
 namespace {
 
 /*!
- * returns the passed string as a markdown id.
+ * returns the passed heading text as a deterministic markdown id.
  *
- * Implementation of [GitLab Flavored Markdown (GLFM) | GitLab](https://docs.gitlab.com/ee/user/markdown.html#header-ids-and-links)
+ * Every heading is written with an explicit '{#id}' attribute (Python-Markdown
+ * 'attr_list' extension, as used by mkdocs), so the ids no longer depend on the
+ * rendering engine. Rules:
  *
- * The IDs generated should be conformant to the following rules:
+ * 1. '$' becomes 'dollar-' ('variable $x' → 'variable-dollar-x');
+ * 2. spaces and hyphens become a single hyphen;
+ * 3. ASCII letters, digits, '_' and non-ASCII (UTF-8) characters are kept AS
+ *    THEY ARE: case is preserved, so 'X' and 'x' get distinct ids;
+ * 4. every other character is removed;
+ * 5. leading and trailing hyphens are removed.
  *
- * 1. All text is converted to lowercase.
- * 2. All non-word text (such as punctuation or HTML) is removed.
- * 3. All spaces are converted to hyphens.
- * 4. Two or more hyphens in a row are converted to one.
- * 5. If a header with the same ID has already been generated, a unique incrementing number is appended, starting at 1.
- *
- * NOTE: in our case rule 5 should never occur
+ * Item headings are always '<type> <name>', so their ids are unique by
+ * construction.
  */
 string headingId(string_view s) {
   string result;
-  result.reserve(s.size());
-  string::value_type prev=0;
-  for_each(s.begin(),s.end(),
-    [&prev,&result] (string::value_type c) {
-      if (c=='_'||c=='$')   // rule 1 shortcut for legal chars with no lowercase
-        prev  = c;
-      else if (isalnum(c))  // rule 1
-        prev  = static_cast<string::value_type>(tolower(c));
-      else if ((isblank(c)||c=='-') && prev!='-') // rule 3 and 4
-        prev  = '-';
-      else                  // rule 2
-        return;
-      result.push_back(prev);
-    }
-  );
+  result.reserve(s.size()+8);
+  auto hyphen = [&result] () {
+    if (!result.empty() && result.back()!='-')
+      result.push_back('-');
+  };
+  for (auto c: s) {
+    auto u = static_cast<unsigned char>(c);
+    if (c=='$') {                     // rule 1
+      result.append("dollar");
+      hyphen();
+    } else if (u>=0x80 || isalnum(u) || c=='_') // rule 3
+      result.push_back(c);
+    else if (isspace(u) || c=='-')    // rule 2
+      hyphen();
+                                      // rule 4: anything else is dropped
+  }
+  while (!result.empty() && result.back()=='-') // rule 5
+    result.pop_back();
   return result;
 }
 
@@ -359,13 +364,13 @@ std::string Extension::BR() const {
 std::string Extension::H(const std::string &text,int level) const {
   string prefix;
   prefix.append(level,'#');
-  return prefix + ' ' + text + '\n';
+  return prefix + ' ' + text + " {#" + headingId(text) + "}\n";
 }
 
 std::string Extension::H(char c,int level) const {
   string prefix;
   prefix.append(level,'#');
-  return prefix+' '+c+'\n';
+  return H(string(1,c),level);
 }
 
 std::string Extension::HRULE() const {
@@ -431,7 +436,7 @@ void Extension::graphs(const ToC &toc, const FileSet &dirs) {
 }
 
 string Extension::reference(const Item *item, const fs::path *document_source) const {
-  auto id       = headingId(item->type+'-'+item->name);
+  auto id       = headingId(item->type+' '+item->name);
   auto package  = dynamic_cast<const Package*>(item);
   if (!package)
     package = dynamic_cast<const Package*>(item->parent);

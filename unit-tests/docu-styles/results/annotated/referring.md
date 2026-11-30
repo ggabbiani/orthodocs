@@ -1,6 +1,6 @@
-# package referring
+# package referring {#package-referring}
 
-## Dependencies
+## Dependencies {#Dependencies}
 
 ```mermaid
 graph LR
@@ -12,23 +12,23 @@ Copyright @ 2022, Giampiero Gabbiani (giampiero@gabbiani.org)
 SPDX-License-Identifier: [MIT](https://spdx.org/licenses/MIT.html) or [GPL-3.0-or-later](https://spdx.org/licenses/GPL-3.0-or-later.html)
 
 
-## Variables
+## Variables {#Variables}
 
 ---
 
-### variable $referring_global_public
+### variable $referring_global_public {#variable-dollar-referring_global_public}
 
 __Default:__
 
     "global public $variable"
 
 This \$variable is global public and will be published.
-See also variable $referred_global_public.
+See also [variable $referred_global_public](referred.md#variable-dollar-referred_global_public).
 
 
 ---
 
-### variable referring_global_public
+### variable referring_global_public {#variable-referring_global_public}
 
 __Default:__
 
@@ -38,11 +38,11 @@ This variable is global public and will be published.
 See also [variable referred_global_public](referred.md#variable-referred_global_public).
 
 
-## Functions
+## Functions {#Functions}
 
 ---
 
-### function referring_global_public
+### function referring_global_public {#function-referring_global_public}
 
 __Syntax:__
 
@@ -63,11 +63,11 @@ __parm2__
 This is the second parameter
 
 
-## Modules
+## Modules {#Modules}
 
 ---
 
-### module referring_global_public
+### module referring_global_public {#module-referring_global_public}
 
 __Syntax:__
 

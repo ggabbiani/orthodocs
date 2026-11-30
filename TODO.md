@@ -27,7 +27,8 @@
 - [ ] implement a better error listener;
 - [ ] improve ToC with a first line referring indexed paragraphs;
 - [ ] set -i,--ignore-prefix cli option as a regex
-- [ ] fix heading id bug on items containing dollar ('$') character inside
+- [x] fix heading id bug on items containing dollar ('$') character inside
 - [ ] implementing code coverage
-- [ ] fix problem with Markdown paragraph ids containing the '$' character. In that case the link resolution can fail depending on the backend engine used. While GitHub manages this cases properly, other engines like mkdocs fail.  A possible solution is to modify the function headingId() in the markdown extension.cpp substituting the '$' character with a well defined pattern like **_DOLLAR_** for example.
+- [x] fix problem with Markdown paragraph ids containing the '$' character. In that case the link resolution can fail depending on the backend engine used. While GitHub manages this cases properly, other engines like mkdocs fail.  A possible solution is to modify the function headingId() in the markdown extension.cpp substituting the '$' character with a well defined pattern like **_DOLLAR_** for example.
+  Fixed with deterministic explicit heading ids ('{#id}', needs the mkdocs 'attr_list' extension): '$' becomes 'dollar-', case and non-ASCII characters are preserved.
 - [x] orthodocs's grammar rejects if (...) each [...] inside lists

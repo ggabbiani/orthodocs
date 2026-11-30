@@ -1,4 +1,4 @@
-# package table
+# package table {#package-table}
 
 Common jack engine adapter.
 
@@ -11,11 +11,11 @@ Runtime contexts (see [Runtime contexts](../../foundation/runtime-contexts.md)):
 
 
 
-## Modules
+## Modules {#Modules}
 
 ---
 
-### module fl_jack
+### module fl_jack {#module-fl_jack}
 
 __Syntax:__
 

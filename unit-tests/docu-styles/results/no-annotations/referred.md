@@ -1,10 +1,10 @@
-# package referred
+# package referred {#package-referred}
 
-## Variables
+## Variables {#Variables}
 
 ---
 
-### variable $referred_global_public
+### variable $referred_global_public {#variable-dollar-referred_global_public}
 
 __Default:__
 
@@ -12,17 +12,17 @@ __Default:__
 
 ---
 
-### variable referred_global_public
+### variable referred_global_public {#variable-referred_global_public}
 
 __Default:__
 
     "global public variable"
 
-## Functions
+## Functions {#Functions}
 
 ---
 
-### function referred_global_public
+### function referred_global_public {#function-referred_global_public}
 
 __Syntax:__
 
@@ -30,11 +30,11 @@ __Syntax:__
 referred_global_public(parm1=1,parm2=0)
 ```
 
-## Modules
+## Modules {#Modules}
 
 ---
 
-### module referred_global_public
+### module referred_global_public {#module-referred_global_public}
 
 __Syntax:__
 

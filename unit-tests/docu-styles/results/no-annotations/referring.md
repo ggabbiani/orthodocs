@@ -1,17 +1,17 @@
-# package referring
+# package referring {#package-referring}
 
-## Dependencies
+## Dependencies {#Dependencies}
 
 ```mermaid
 graph LR
     A1[referring] --o|include| A2[referred]
 ```
 
-## Variables
+## Variables {#Variables}
 
 ---
 
-### variable $referring_global_public
+### variable $referring_global_public {#variable-dollar-referring_global_public}
 
 __Default:__
 
@@ -19,17 +19,17 @@ __Default:__
 
 ---
 
-### variable referring_global_public
+### variable referring_global_public {#variable-referring_global_public}
 
 __Default:__
 
     "global public variable"
 
-## Functions
+## Functions {#Functions}
 
 ---
 
-### function referring_global_public
+### function referring_global_public {#function-referring_global_public}
 
 __Syntax:__
 
@@ -37,11 +37,11 @@ __Syntax:__
 referring_global_public(parm1=1,parm2=0)
 ```
 
-## Modules
+## Modules {#Modules}
 
 ---
 
-### module referring_global_public
+### module referring_global_public {#module-referring_global_public}
 
 __Syntax:__
 

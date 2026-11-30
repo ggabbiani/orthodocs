@@ -50,10 +50,10 @@ ErrorHandler handler;
 namespace scad {
 
 const array<Extension::Slot,4> Extension::slot{{
-  {"function",  [](const ::doc::Item *item) {return item->name+"()";},            regex("([a-zA-Z_][a-zA-Z0-9_]*)\\(\\)"    )},
-  {"module",    [](const ::doc::Item *item) {return item->name+"{}";},            regex("([a-zA-Z_][a-zA-Z0-9_]*)\\{\\}"    )},
-  {"package",   [](const ::doc::Item *item) {return item->type+' '+item->name;},  regex("package ([a-zA-Z_][a-zA-Z0-9_]*)"  )},
-  {"variable",  [](const ::doc::Item *item) {return item->type+' '+item->name;},  regex("variable ([a-zA-Z_][a-zA-Z0-9_]*)" )}
+  {"function",  [](const ::doc::Item *item) {return item->name+"()";},            regex("(\\$?[a-zA-Z_][a-zA-Z0-9_]*)\\(\\)"    )},
+  {"module",    [](const ::doc::Item *item) {return item->name+"{}";},            regex("(\\$?[a-zA-Z_][a-zA-Z0-9_]*)\\{\\}"    )},
+  {"package",   [](const ::doc::Item *item) {return item->type+' '+item->name;},  regex("package (\\$?[a-zA-Z_][a-zA-Z0-9_]*)"  )},
+  {"variable",  [](const ::doc::Item *item) {return item->type+' '+item->name;},  regex("variable (\\$?[a-zA-Z_][a-zA-Z0-9_]*)" )}
 }};
 
 void Extension::analyze(Annotation &anno) const {
