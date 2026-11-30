@@ -183,4 +183,12 @@ if (Python_FOUND)
     SOURCES xref/src
     COMPARE xref/results
   )
+
+  # deterministic heading ids: every heading carries an explicit {#id} where
+  # '$' becomes 'dollar-' and case is preserved ($x, x and X stay distinct)
+  doc_test(NAME anchors
+    SOURCES anchors/src
+    COMPARE anchors/results
+    OPTIONS "--toc"
+  )
   endif()
