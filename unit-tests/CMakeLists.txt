@@ -191,4 +191,10 @@ if (Python_FOUND)
     COMPARE anchors/results
     OPTIONS "--toc"
   )
+
+  # multi-line string defaults must stay inside their indented code block
+  doc_test(NAME multiline-defaults
+    SOURCES defaults/src
+    COMPARE defaults/results
+  )
   endif()

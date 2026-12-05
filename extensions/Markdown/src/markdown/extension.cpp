@@ -66,6 +66,22 @@ string headingId(string_view s) {
   return result;
 }
 
+/*
+ * returns «text» as the content of a Markdown indented code block: EVERY line
+ * gets the four spaces prefix, so multi-line values (i.e. strings spanning
+ * more lines) don't fall out of the block.
+ */
+string indentedCode(string_view text) {
+  string result("    ");
+  result.reserve(text.size()+8);
+  for (auto c: text) {
+    result.push_back(c);
+    if (c=='\n')
+      result.append("    ");
+  }
+  return result;
+}
+
 using Filter = function<bool(const graph::Connection&)>;
 
 /**
@@ -267,7 +283,7 @@ void Extension::write(const Document &document, const Variable *var, ostream &ou
   if (!var->defaults.empty())
     out << BOLD("Default:") << endl
         << endl
-        << "    " << var->defaults << endl
+        << indentedCode(var->defaults) << endl
         << endl;
   write(document, var->annotation,out);
 }
@@ -319,7 +335,7 @@ void Extension::write(const Document &document, const Module *mod, ostream &out)
       << BOLD("Syntax:") << endl
       << endl
       // << CODE(signature(mod)) << endl
-      << "    " << mod->signature() << endl
+      << indentedCode(mod->signature()) << endl
       << endl;
   write(document,mod->annotation,out);
 
