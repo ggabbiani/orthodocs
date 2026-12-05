@@ -51,6 +51,9 @@ expr
 	| expr '/' 	expr
 	| expr '%' 	expr
 	| expr '^' 	expr
+	| expr ('<<'|'>>') expr			// bitwise operators (OpenSCAD 2026.11)
+	| expr '&' expr
+	| expr '|' expr
 	| expr '>=' expr
 	| expr '>' 	expr
 	| expr '==' expr
@@ -60,6 +63,7 @@ expr
 	| expr '&&' expr
 	| expr '||' expr
 	| '!' expr
+	| '~' expr
 	| '+' expr
 	| '-' expr
 	| expr '?' expr ':' expr

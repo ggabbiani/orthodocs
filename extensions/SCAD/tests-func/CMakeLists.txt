@@ -92,6 +92,7 @@ parse_test(NAME paths         RULE pkg  FILE paths.scad         FAIL_REGULAR_EXP
 parse_test(NAME statement_for RULE pkg  FILE statement_for.scad FAIL_REGULAR_EXPRESSION DEFAULT)
 parse_test(NAME strings       RULE pkg  FILE strings.scad       FAIL_REGULAR_EXPRESSION DEFAULT)
 parse_test(NAME unicode_id    RULE pkg  FILE unicode_id.scad    FAIL_REGULAR_EXPRESSION DEFAULT)
+parse_test(NAME lt_gt         RULE pkg  FILE lt_gt.scad         FAIL_REGULAR_EXPRESSION DEFAULT)
 parse_test(NAME modules       RULE pkg  FILE modules.scad       FAIL_REGULAR_EXPRESSION DEFAULT)
 parse_test(NAME uses          RULE pkg  FILE uses.scad          FAIL_REGULAR_EXPRESSION DEFAULT)
 parse_test(NAME vars          RULE pkg  FILE vars.scad          FAIL_REGULAR_EXPRESSION DEFAULT)
