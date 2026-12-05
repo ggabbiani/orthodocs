@@ -49,12 +49,26 @@ ErrorHandler handler;
 
 namespace scad {
 
+/*
+ * Identifier as a std::regex over UTF-8 bytes: ASCII letters, digits and '_',
+ * plus any multi-byte sequence except the Unicode blocks made of spaces and
+ * punctuation (U+0080-U+00BF, U+2000-U+2FFF, U+3000-U+303F, U+F000-U+FFFF), so
+ * that quotes like «», “” or 「」 around a reference never become part of a
+ * name. Every byte range lies within 0x80-0xFF, so it holds for both signed and
+ * unsigned char.
+ */
+#define ODOX_U8_LETTER  "(?:[\\xC3-\\xDF][\\x80-\\xBF]|[\\xE0\\xE1\\xE4-\\xEE][\\x80-\\xBF]{2}|\\xE3[\\x81-\\xBF][\\x80-\\xBF]|[\\xF0-\\xF4][\\x80-\\xBF]{3})"
+#define ODOX_ID         "(\\$?(?:[a-zA-Z_]|" ODOX_U8_LETTER ")(?:[a-zA-Z0-9_]|" ODOX_U8_LETTER ")*)"
+
 const array<Extension::Slot,4> Extension::slot{{
-  {"function",  [](const ::doc::Item *item) {return item->name+"()";},            regex("(\\$?[a-zA-Z_][a-zA-Z0-9_]*)\\(\\)"    )},
-  {"module",    [](const ::doc::Item *item) {return item->name+"{}";},            regex("(\\$?[a-zA-Z_][a-zA-Z0-9_]*)\\{\\}"    )},
-  {"package",   [](const ::doc::Item *item) {return item->type+' '+item->name;},  regex("package (\\$?[a-zA-Z_][a-zA-Z0-9_]*)"  )},
-  {"variable",  [](const ::doc::Item *item) {return item->type+' '+item->name;},  regex("variable (\\$?[a-zA-Z_][a-zA-Z0-9_]*)" )}
+  {"function",  [](const ::doc::Item *item) {return item->name+"()";},            regex(ODOX_ID "\\(\\)"    )},
+  {"module",    [](const ::doc::Item *item) {return item->name+"{}";},            regex(ODOX_ID "\\{\\}"    )},
+  {"package",   [](const ::doc::Item *item) {return item->type+' '+item->name;},  regex("package "  ODOX_ID )},
+  {"variable",  [](const ::doc::Item *item) {return item->type+' '+item->name;},  regex("variable " ODOX_ID )}
 }};
+
+#undef ODOX_ID
+#undef ODOX_U8_LETTER
 
 void Extension::analyze(Annotation &anno) const {
   for_each(slot.begin(),slot.end(),[&anno,this](const Slot &sl) {
