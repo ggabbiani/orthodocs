@@ -22,6 +22,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <set>
+#include <string_view>
 #include <stdexcept>
 
 using namespace boost::unit_test;
@@ -126,4 +127,48 @@ BOOST_AUTO_TEST_CASE( ut_syntax_errors_cli ) {
   } catch(const invalid_argument &e) {
     BOOST_CHECK_EQUAL(string(e.what()).rfind("Grammar(SCADParser.g4) Line(1:4) Error(",0),0u);
   }
+}
+
+namespace {
+
+// parse an in-memory «text» as the content of «source» (from unit-tests/errors)
+Document::Owner parse_buffer_test(const char *source, string_view text, Diagnostics &diagnostics) {
+  ut_fixture::srcRoot(fs::path(__FILE__).parent_path()/"errors");
+  doc::Graph graph;
+  return language::Extension::factory("scad")->parse(source,text,0,graph,diagnostics);
+}
+
+bool has_item(const Document &document, const string &name) {
+  return any_of(document.index.begin(),document.index.end(),[&name](const doc::Item::Owner &item) {return item->name==name;});
+}
+
+}
+
+BOOST_AUTO_TEST_CASE( ut_parse_buffer_unsaved ) {
+  Diagnostics diagnostics;
+  // no such file on disk: the text is all that counts
+  auto document = parse_buffer_test("unsaved.scad","x = 1;\nfunction f() = 2;\n",diagnostics);
+  BOOST_REQUIRE(diagnostics.empty());
+  BOOST_REQUIRE(document);
+  BOOST_CHECK(has_item(*document,"x"));
+  BOOST_CHECK(has_item(*document,"f"));
+}
+
+BOOST_AUTO_TEST_CASE( ut_parse_buffer_precedence ) {
+  Diagnostics diagnostics;
+  // multiple.scad on disk is full of errors, the buffer is not
+  auto document = parse_buffer_test("multiple.scad","a = 1;\n",diagnostics);
+  BOOST_CHECK(diagnostics.empty());
+  BOOST_REQUIRE(document);
+  BOOST_CHECK(has_item(*document,"a"));
+}
+
+BOOST_AUTO_TEST_CASE( ut_parse_buffer_errors ) {
+  Diagnostics diagnostics;
+  auto document = parse_buffer_test("unsaved.scad","ok = 1;\nbad = ;\n",diagnostics);
+  BOOST_CHECK(!document);
+  BOOST_REQUIRE_EQUAL(diagnostics.size(),1u);
+  BOOST_CHECK(diagnostics[0].source==Diagnostic::Source::parser);
+  BOOST_CHECK_EQUAL(diagnostics[0].line,2u);
+  BOOST_CHECK_EQUAL(diagnostics[0].column,6u);
 }

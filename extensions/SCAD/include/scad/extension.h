@@ -26,7 +26,7 @@ public:
   Extension();
 
   using language::Extension::parse;
-  Document::Owner parse(const std::filesystem::path &source, Document::Id id, ::doc::Graph &graph, Diagnostics &diagnostics) const override;
+  Document::Owner parse(const std::filesystem::path &source, std::string_view text, Document::Id id, ::doc::Graph &graph, Diagnostics &diagnostics) const override;
   void analyze(Annotation &anno) const override;
 
   const char *sourcePostfix() const override;

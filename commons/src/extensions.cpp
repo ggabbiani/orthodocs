@@ -10,14 +10,27 @@
 
 #include <commons/bar.h>
 #include <commons/extensions.h>
+#include <commons/utils.h>
 
+#include <fstream>
 #include <iostream>
+#include <iterator>
 #include <sstream>
 #include <stdexcept>
 
 using namespace std;
 
 namespace language {
+
+Document::Owner Extension::parse(const filesystem::path &source, Document::Id id, doc::Graph &graph, Diagnostics &diagnostics) const {
+  string text;
+  {
+    cwd source_root(cli::srcRoot());
+    ifstream is(source);  // text mode, as before: CRLF → LF on Windows
+    text.assign(istreambuf_iterator<char>(is),istreambuf_iterator<char>());
+  }
+  return parse(source,text,id,graph,diagnostics);
+}
 
 Document::Owner Extension::parse(const filesystem::path &source, Document::Id id, doc::Graph &graph) const {
   Diagnostics diagnostics;

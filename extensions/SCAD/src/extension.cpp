@@ -111,11 +111,10 @@ Extension::Extension() : language::Extension(ID) {
   }
 }
 
-Document::Owner Extension::parse(const fs::path &source, Document::Id id, ::doc::Graph &graph, Diagnostics &diagnostics) const {
-  // change to source root
+Document::Owner Extension::parse(const fs::path &source, string_view text, Document::Id id, ::doc::Graph &graph, Diagnostics &diagnostics) const {
+  // change to source root: include/use are resolved from there
   cwd source_root(cli::srcRoot());
-  ifstream          is(source);
-  ANTLRInputStream  in(is);
+  ANTLRInputStream  in(text);
   SCADLexer         lexer(&in);
 
   CommonTokenStream tokens(&lexer);

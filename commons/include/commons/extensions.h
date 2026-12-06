@@ -17,6 +17,7 @@
 #include <filesystem>
 #include <map>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace language {
@@ -52,12 +53,23 @@ public:
   using Diagnostics = std::vector<Diagnostic>;
 
   /**
-   * Parses «source» collecting ALL the syntax errors in «diagnostics» instead
-   * of stopping at the first one. When any PARSER error is found the document
-   * is not built and nullptr is returned (lexer errors just skip the offending
-   * characters, as before).
+   * Parses «text» as the content of «source», collecting ALL the syntax errors
+   * in «diagnostics» instead of stopping at the first one. When any PARSER
+   * error is found the document is not built and nullptr is returned (lexer
+   * errors just skip the offending characters).
+   *
+   * «source» is the «source root» relative path of the package: the text is
+   * not read from it, but it names the package and resolves include/use
+   * statements. This is the flavour for editors, where the text may not be
+   * saved yet.
    */
-  virtual Document::Owner parse(const std::filesystem::path &source, Document::Id id, doc::Graph &graph, Diagnostics &diagnostics) const = 0;
+  virtual Document::Owner parse(const std::filesystem::path &source, std::string_view text, Document::Id id, doc::Graph &graph, Diagnostics &diagnostics) const = 0;
+
+  /**
+   * As above, with the text read from the «source root» relative «source»
+   * file (an empty text when it can't be opened).
+   */
+  Document::Owner parse(const std::filesystem::path &source, Document::Id id, doc::Graph &graph, Diagnostics &diagnostics) const;
 
   /**
    * Command line flavour: lexer errors are printed on stderr, the first parser
