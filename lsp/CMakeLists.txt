@@ -1,0 +1,63 @@
+#
+# OrthoDocs language server
+#
+# This file is part of the 'OrthoDocs' (ODOX) project.
+#
+# Copyright © 2026, Giampiero Gabbiani (giampiero@gabbiani.org)
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# protocol library: kept apart from main() for testing
+add_library(lsp STATIC
+  src/server.cpp
+  src/transport.cpp
+)
+target_include_directories(lsp
+  PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+target_link_libraries(lsp
+  PUBLIC
+    nlohmann_json::nlohmann_json
+    ${ORTHODOCS_LIBS}
+)
+
+set(ODOX_LSP orthodocs-lsp)
+add_executable(${ODOX_LSP}
+  src/main.cpp
+)
+target_link_libraries(${ODOX_LSP}
+  PRIVATE
+    CLI11::CLI11
+    lsp
+)
+
+###############################################################################
+# end-to-end tests: a message sequence sent to the server, the replies
+# compared with the expected ones (see bin/lsp_test.py)
+###############################################################################
+if (ODOX_UNIT_TESTS AND Python_FOUND)
+  function(lsp_test)
+    set(options)
+    set(oneValueArgs NAME EXIT)
+    set(multiValueArgs OPTIONS)
+    cmake_parse_arguments(LSP "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+    if (NOT DEFINED LSP_EXIT)
+      set(LSP_EXIT 0)
+    endif()
+    add_test(
+      NAME lsp-${LSP_NAME}
+      COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/bin/lsp_test.py"
+        --exit ${LSP_EXIT}
+        "$<TARGET_FILE:${ODOX_LSP}>"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/${LSP_NAME}.in.json"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/${LSP_NAME}.out.json"
+        ${LSP_OPTIONS}
+    )
+    set_tests_properties(lsp-${LSP_NAME} PROPERTIES LABELS "LSP;Python")
+  endfunction()
+
+  lsp_test(NAME lifecycle)
+  lsp_test(NAME protocol-errors EXIT 1)
+endif()

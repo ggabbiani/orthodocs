@@ -1,0 +1,8 @@
+[
+  {"jsonrpc": "2.0", "id": 1, "method": "textDocument/documentSymbol", "params": {}},
+  {"jsonrpc": "2.0", "id": 2, "method": "initialize", "params": {"processId": null, "rootUri": "${SRC_ROOT}", "capabilities": {}}},
+  {"jsonrpc": "2.0", "id": 3, "method": "initialize", "params": {"processId": null, "rootUri": "${SRC_ROOT}", "capabilities": {}}},
+  {"jsonrpc": "2.0", "id": 4, "method": "no/such/method"},
+  {"jsonrpc": "2.0", "method": "$/unknownNotification", "params": {}},
+  {"jsonrpc": "2.0", "method": "exit"}
+]

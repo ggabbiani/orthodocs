@@ -1,0 +1,6 @@
+[
+  {"jsonrpc": "2.0", "id": 1, "error": {"code": -32002, "message": "Server not initialized"}},
+  {"jsonrpc": "2.0", "id": 2, "result": "<any>"},
+  {"jsonrpc": "2.0", "id": 3, "error": {"code": -32600, "message": "Server already initialized"}},
+  {"jsonrpc": "2.0", "id": 4, "error": {"code": -32601, "message": "Method not found: no/such/method"}}
+]
