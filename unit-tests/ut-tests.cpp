@@ -172,3 +172,66 @@ BOOST_AUTO_TEST_CASE( ut_parse_buffer_errors ) {
   BOOST_CHECK_EQUAL(diagnostics[0].line,2u);
   BOOST_CHECK_EQUAL(diagnostics[0].column,6u);
 }
+
+namespace {
+
+const doc::Item &item_named(const Document &document, const string &name) {
+  auto i = find_if(document.index.begin(),document.index.end(),[&name](const doc::Item::Owner &item) {return item->name==name;});
+  BOOST_REQUIRE(i!=document.index.end());
+  return **i;
+}
+
+// checks «range» against [start_line:start_column, end_line:end_column)
+void check_range(const doc::Range &range, size_t sl, size_t sc, size_t el, size_t ec) {
+  BOOST_CHECK_EQUAL(range.start.line,sl);
+  BOOST_CHECK_EQUAL(range.start.column,sc);
+  BOOST_CHECK_EQUAL(range.end.line,el);
+  BOOST_CHECK_EQUAL(range.end.column,ec);
+}
+
+}
+
+BOOST_AUTO_TEST_CASE( ut_source_ranges ) {
+  Diagnostics diagnostics;
+  auto document = parse_buffer_test("ranges.scad",
+    "x = 1;\n"                   // 1
+    "function f(a, b=2) =\n"     // 2
+    "  a + b;\n"                 // 3
+    "module m(c) {}\n"           // 4
+    "\xce\xb4 = 3;\n"          // 5: δ (two bytes, one code point)
+    "s = \"one\n"               // 6: string spanning two lines
+    "two\";\n",                 // 7
+    diagnostics
+  );
+  BOOST_REQUIRE(diagnostics.empty());
+  BOOST_REQUIRE(document);
+
+  const auto &x = item_named(*document,"x");
+  check_range(x.range,      1,0, 1,5);
+  check_range(x.selection,  1,0, 1,1);
+
+  // function on two lines with its parameters
+  const auto &f = item_named(*document,"f");
+  check_range(f.range,      2,0, 3,7);
+  check_range(f.selection,  2,9, 2,10);
+  BOOST_REQUIRE_EQUAL(f.parameters.size(),2u);
+  check_range(f.parameters[0]->range,     2,11, 2,12);
+  check_range(f.parameters[0]->selection, 2,11, 2,12);
+  check_range(f.parameters[1]->range,     2,14, 2,17);  // "b=2", without the comma
+  check_range(f.parameters[1]->selection, 2,14, 2,15);
+
+  const auto &m = item_named(*document,"m");
+  check_range(m.range,      4,0, 4,14);
+  check_range(m.selection,  4,7, 4,8);
+  BOOST_REQUIRE_EQUAL(m.parameters.size(),1u);
+  check_range(m.parameters[0]->selection, 4,9, 4,10);
+
+  // columns are in code points
+  const auto &delta = item_named(*document,"\xce\xb4");
+  check_range(delta.range,      5,0, 5,5);
+  check_range(delta.selection,  5,0, 5,1);
+
+  // the range ends on the last line of a multi-line string
+  const auto &str = item_named(*document,"s");
+  check_range(str.range,    6,0, 7,4);
+}

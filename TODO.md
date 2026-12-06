@@ -22,6 +22,11 @@
 - [x] move bin(s) from bash to python
 - [x] implement reverse comment annotation;
 
+## TODOs for v1.6
+
+- [ ] language server outline: it shows only what orthodocs documents, since the document index excludes private (`__` prefix) and nested items. Evaluate a server option to show them too;
+- [ ] language server: a duplicate definition in the same file makes the SCAD listener throw ("Duplicate key"). The server must catch it and report it as an editor diagnostic.
+
 ## Others
 
 - [ ] implement a better error listener;

@@ -77,6 +77,18 @@ using URI         = std::filesystem::path;
 //! default value for Variable and Parameter
 using Value       = std::string;
 
+//! position inside a source: 1-based line, 0-based column in Unicode code points
+struct Position {
+  std::size_t line   = 0;
+  std::size_t column = 0;
+};
+
+//! source range: «end» is exclusive (the position just after the last character)
+struct Range {
+  Position start;
+  Position end;
+};
+
 class Parameter {
 public:
   using Owner  = std::unique_ptr<Parameter>;
@@ -85,6 +97,10 @@ public:
   Value       defaults;
   Name        name;
   Annotation  annotation;
+  //! the whole parameter definition
+  Range       range;
+  //! the parameter name
+  Range       selection;
 };
 
 class Item {
@@ -155,6 +171,10 @@ public:
    * this field is filled by the language extension
    */
   Item          *parent = nullptr;
+  //! the whole item definition (filled by the language extension)
+  Range          range;
+  //! the item name (filled by the language extension)
+  Range          selection;
 
 protected:
   Item(const Name &name,const std::string &type, const Value *defaults=nullptr,bool nested=false);

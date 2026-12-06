@@ -25,6 +25,39 @@ namespace fs=std::filesystem;
 
 namespace {
 
+/*
+ * position just after the last character of «token»: tokens spanning more
+ * lines (multi-line strings and comments) are taken into account, columns
+ * are counted in Unicode code points
+ */
+doc::Position endOf(const antlr4::Token *token) {
+  doc::Position p{token->getLine(),token->getCharPositionInLine()};
+  if (token->getType()==antlr4::Token::EOF)
+    return p;
+  for (auto c: token->getText()) {
+    if (c=='\n') {
+      ++p.line;
+      p.column = 0;
+    } else if ((static_cast<unsigned char>(c) & 0xC0)!=0x80)  // UTF-8 lead bytes only
+      ++p.column;
+  }
+  return p;
+}
+
+doc::Range rangeOf(const antlr4::Token *token) {
+  return {{token->getLine(),token->getCharPositionInLine()},endOf(token)};
+}
+
+doc::Range rangeOf(const antlr4::ParserRuleContext *ctx) {
+  const auto *start = ctx->getStart();
+  const auto *stop  = ctx->getStop();
+  doc::Position begin{start->getLine(),start->getCharPositionInLine()};
+  // empty rules have their stop token before the start one
+  if (!stop || stop->getTokenIndex()<start->getTokenIndex())
+    return {begin,begin};
+  return {begin,endOf(stop)};
+}
+
 /**
  * return the first annotation on the left of the current token (but NOT THE ROOT).
  *
@@ -112,6 +145,8 @@ Listener::Listener(const path &pkg_source,antlr4::BufferedTokenStream *s, Docume
 
 void Listener::enterPkg(Parser::PkgContext *ctx) {
   curr_package = new doc::Package(_pkg_path);
+  curr_package->range     = rangeOf(ctx);
+  curr_package->selection = {curr_package->range.start,curr_package->range.start};
   curr_item.push(::doc::Item::Owner(curr_package));
 
   // annotate if any root comment
@@ -170,6 +205,8 @@ void Listener::enterFunction_def(Parser::Function_defContext *ctx) {
   bool nested     = dynamic_cast<doc::Module*>(curr_item.top().get())!=nullptr;
   auto item       = new doc::Function(identifier,nested);
   item->parent    = curr_package;
+  item->range     = rangeOf(ctx);
+  item->selection = rangeOf(ctx->ID()->getSymbol());
   assert(curr_package);
   curr_item.emplace(item);
 }
@@ -196,6 +233,8 @@ void Listener::enterModule_def(Parser::Module_defContext * ctx) {
   auto item       = make_unique<doc::Module>(identifier,nested);
   assert(curr_package);
   item->parent    = curr_package;
+  item->range     = rangeOf(ctx);
+  item->selection = rangeOf(ctx->ID()->getSymbol());
   curr_item.emplace(item.release());
 }
 
@@ -219,6 +258,11 @@ void Listener::exitModule_def(Parser::Module_defContext * ctx) {
 void Listener::enterParameter(Parser::ParameterContext *ctx) {
   assert(curr_parameter.get()==nullptr);
   curr_parameter  = make_unique<::doc::Parameter>();
+  // the trailing comma is not part of the parameter
+  if (ctx->lookup())
+    curr_parameter->range = rangeOf(ctx->lookup());
+  else
+    curr_parameter->range = rangeOf(ctx->assignment());
 }
 
 void Listener::exitParameter(Parser::ParameterContext *ctx) {
@@ -240,8 +284,10 @@ void Listener::exitParameter(Parser::ParameterContext *ctx) {
 void Listener::enterLookup(Parser::LookupContext *ctx) {
   auto value = ctx->ID()->getText();
   if (curr_parameter) {
-    if (dynamic_cast<Parser::ParameterContext*>(ctx->parent))
-      curr_parameter->name = value;
+    if (dynamic_cast<Parser::ParameterContext*>(ctx->parent)) {
+      curr_parameter->name      = value;
+      curr_parameter->selection = rangeOf(ctx->ID()->getSymbol());
+    }
   }
 }
 
@@ -253,10 +299,13 @@ void Listener::enterAssignment(Parser::AssignmentContext *ctx) {
     auto variable = new doc::Variable(id,defaults,nested);
     assert(curr_package);
     variable->parent        = curr_package;
+    variable->range         = rangeOf(ctx);
+    variable->selection     = rangeOf(ctx->ID()->getSymbol());
     curr_variable.push(::doc::Item::Owner(variable));
   } else if (curr_parameter) {
     curr_parameter->name      = id;
     curr_parameter->defaults  = defaults;
+    curr_parameter->selection = rangeOf(ctx->ID()->getSymbol());
   }
 }
 
