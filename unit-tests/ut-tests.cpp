@@ -18,8 +18,11 @@
 #include <commons/config.h>
 #include <scad/extension.h>
 
+#include <algorithm>
 #include <cstdlib>
 #include <filesystem>
+#include <set>
+#include <stdexcept>
 
 using namespace boost::unit_test;
 using namespace std;
@@ -57,4 +60,70 @@ BOOST_AUTO_TEST_CASE( ut_custom_datadir ) {
   const auto &result = cli::dataDir.value;
   BOOST_REQUIRE(result==user_defined);
   cout << __PRETTY_FUNCTION__ << ": Option::dataDir()==" << result << endl;
+}
+
+// test only access to the command line option values
+struct ut_fixture {
+  static void srcRoot(const fs::path &root) {
+    cli::srcRoot.value = root;
+  }
+};
+
+namespace {
+
+using Diagnostic  = language::Extension::Diagnostic;
+using Diagnostics = language::Extension::Diagnostics;
+
+// parse a test source from unit-tests/errors
+Document::Owner parse_error_test(const char *source, Diagnostics &diagnostics) {
+  ut_fixture::srcRoot(fs::path(__FILE__).parent_path()/"errors");
+  doc::Graph graph;
+  return language::Extension::factory("scad")->parse(source,0,graph,diagnostics);
+}
+
+}
+
+BOOST_AUTO_TEST_CASE( ut_syntax_errors_collected ) {
+  Diagnostics diagnostics;
+  auto document = parse_error_test("multiple.scad",diagnostics);
+  BOOST_REQUIRE(!document);
+  set<size_t> parser_lines;
+  size_t      lexer_errors = 0;
+  for (const auto &d: diagnostics) {
+    cout << __PRETTY_FUNCTION__ << ": " << d.grammar << ' ' << d.line << ':' << d.column << ' ' << d.message << endl;
+    if (d.source==Diagnostic::Source::parser)
+      parser_lines.insert(d.line);
+    else {
+      BOOST_CHECK_EQUAL(d.grammar,"SCADLexer.g4");
+      BOOST_CHECK_EQUAL(d.line,3u);
+      BOOST_CHECK_EQUAL(d.column,6u);
+      ++lexer_errors;
+    }
+  }
+  // errors past the first one are collected too
+  BOOST_CHECK_EQUAL(lexer_errors,1u);
+  BOOST_CHECK(parser_lines.count(1));
+  BOOST_CHECK(parser_lines.count(3));
+  BOOST_CHECK(parser_lines.count(5));
+}
+
+BOOST_AUTO_TEST_CASE( ut_syntax_errors_lexer_only ) {
+  Diagnostics diagnostics;
+  auto document = parse_error_test("lexer-only.scad",diagnostics);
+  // the offending character is skipped: the document is still built
+  BOOST_REQUIRE(document);
+  BOOST_REQUIRE_EQUAL(diagnostics.size(),1u);
+  BOOST_CHECK(diagnostics[0].source==Diagnostic::Source::lexer);
+}
+
+BOOST_AUTO_TEST_CASE( ut_syntax_errors_cli ) {
+  ut_fixture::srcRoot(fs::path(__FILE__).parent_path()/"errors");
+  doc::Graph graph;
+  // command line flavour: the first parser error is thrown, as before
+  try {
+    language::Extension::factory("scad")->parse("multiple.scad",0,graph);
+    BOOST_FAIL("std::invalid_argument expected");
+  } catch(const invalid_argument &e) {
+    BOOST_CHECK_EQUAL(string(e.what()).rfind("Grammar(SCADParser.g4) Line(1:4) Error(",0),0u);
+  }
 }

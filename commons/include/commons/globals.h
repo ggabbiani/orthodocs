@@ -19,6 +19,7 @@
   #ifdef BOOST_TEST_MODULE
   extern int main(int argc, char *argv[]);
   struct ut_custom_datadir;
+  struct ut_fixture;
   #else
   extern int main(int argc, const char *argv[]);
   #endif
@@ -42,6 +43,7 @@ class Base {
   #ifdef BOOST_TEST_MODULE
   friend int ::main(int argc, char *argv[]);
   friend struct ::ut_custom_datadir;
+  friend struct ::ut_fixture;
   #else
   friend int ::main(int argc, const char *argv[]);
   #endif

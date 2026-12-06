@@ -17,6 +17,7 @@
 #include <filesystem>
 #include <map>
 #include <string>
+#include <vector>
 
 namespace language {
 
@@ -36,7 +37,33 @@ public:
    */
   static Extension *factory(const std::string &language_id);
 
-  virtual Document::Owner parse(const std::filesystem::path &source, Document::Id id, doc::Graph &graph) const = 0;
+  /**
+   * A syntax error found while parsing a source.
+   */
+  struct Diagnostic {
+    enum class Source {lexer, parser};
+
+    Source      source;
+    std::string grammar;  // grammar file name (i.e. "SCADParser.g4")
+    std::size_t line;     // 1-based
+    std::size_t column;   // 0-based, in Unicode code points
+    std::string message;
+  };
+  using Diagnostics = std::vector<Diagnostic>;
+
+  /**
+   * Parses «source» collecting ALL the syntax errors in «diagnostics» instead
+   * of stopping at the first one. When any PARSER error is found the document
+   * is not built and nullptr is returned (lexer errors just skip the offending
+   * characters, as before).
+   */
+  virtual Document::Owner parse(const std::filesystem::path &source, Document::Id id, doc::Graph &graph, Diagnostics &diagnostics) const = 0;
+
+  /**
+   * Command line flavour: lexer errors are printed on stderr, the first parser
+   * error is thrown as std::invalid_argument.
+   */
+  Document::Owner parse(const std::filesystem::path &source, Document::Id id, doc::Graph &graph) const;
 
   /**
    * Analyzes a document annotation for cross-references and enrich the

@@ -11,7 +11,31 @@
 #include <commons/bar.h>
 #include <commons/extensions.h>
 
+#include <iostream>
+#include <sstream>
+#include <stdexcept>
+
 using namespace std;
+
+namespace language {
+
+Document::Owner Extension::parse(const filesystem::path &source, Document::Id id, doc::Graph &graph) const {
+  Diagnostics diagnostics;
+  auto document = parse(source,id,graph,diagnostics);
+  for (const auto &d: diagnostics) {
+    if (d.source==Diagnostic::Source::lexer) {
+      // same format as the ANTLR ConsoleErrorListener
+      cerr << "line " << d.line << ':' << d.column << ' ' << d.message << endl;
+    } else {
+      ostringstream s;
+      s << "Grammar(" << d.grammar << ") Line(" << d.line << ':' << d.column << ") Error(" << d.message << ')';
+      throw invalid_argument(s.str());
+    }
+  }
+  return document;
+}
+
+} // namespace language
 
 namespace writer {
 

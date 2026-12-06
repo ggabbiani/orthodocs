@@ -32,18 +32,25 @@ namespace xref=::doc::xref;
 
 namespace {
 
-class ErrorHandler : public BaseErrorListener {
-  void syntaxError(Recognizer *recognizer, Token * offendingSymbol, size_t line, size_t charPositionInLine,
-    const string &msg, exception_ptr e) override;
+/*
+ * collects every syntax error, from both lexer and parser, leaving to ANTLR the
+ * error recovery
+ */
+class ErrorCollector : public BaseErrorListener {
+public:
+  using Diagnostic  = language::Extension::Diagnostic;
+  using Diagnostics = language::Extension::Diagnostics;
+
+  ErrorCollector(Diagnostic::Source source, Diagnostics &diagnostics) : _source{source}, _diagnostics{diagnostics} {}
+
+  void syntaxError(Recognizer *recognizer, Token *, size_t line, size_t charPositionInLine, const string &msg, exception_ptr) override {
+    _diagnostics.push_back({_source,recognizer->getGrammarFileName(),line,charPositionInLine,msg});
+  }
+
+private:
+  Diagnostic::Source  _source;
+  Diagnostics        &_diagnostics;
 };
-
-void ErrorHandler::syntaxError(Recognizer *recognizer, Token * offendingSymbol, size_t line, size_t charPositionInLine, const std::string &msg, std::exception_ptr e) {
-  ostringstream s;
-  s << "Grammar(" << recognizer->getGrammarFileName() << ") Line(" << line << ":" << charPositionInLine << ") Error(" << msg << ')';
-  throw std::invalid_argument(s.str());
-}
-
-ErrorHandler handler;
 
 } // namespace
 
@@ -104,7 +111,7 @@ Extension::Extension() : language::Extension(ID) {
   }
 }
 
-Document::Owner Extension::parse(const fs::path &source, Document::Id id, ::doc::Graph &graph) const {
+Document::Owner Extension::parse(const fs::path &source, Document::Id id, ::doc::Graph &graph, Diagnostics &diagnostics) const {
   // change to source root
   cwd source_root(cli::srcRoot());
   ifstream          is(source);
@@ -114,11 +121,18 @@ Document::Owner Extension::parse(const fs::path &source, Document::Id id, ::doc:
   CommonTokenStream tokens(&lexer);
   SCADParser        parser(&tokens);
 
-  // error management - FIXME: set once before this call
+  // error management: every syntax error is collected
+  ErrorCollector    lexer_errors(Diagnostic::Source::lexer,diagnostics);
+  ErrorCollector    parser_errors(Diagnostic::Source::parser,diagnostics);
+  lexer.removeErrorListeners();
+  lexer.addErrorListener(&lexer_errors);
   parser.removeErrorListeners();
-  parser.addErrorListener(&handler);
+  parser.addErrorListener(&parser_errors);
   // parsing
   auto tree = parser.pkg();
+  // lexer errors just skip the offending characters: the tree is still valid
+  if (parser.getNumberOfSyntaxErrors())
+    return nullptr;
 
 #ifndef ODOX_SCAD_VISITORS
 
