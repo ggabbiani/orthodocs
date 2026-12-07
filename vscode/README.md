@@ -4,10 +4,12 @@ VSCodium/VS Code client for `orthodocs-lsp`, the [OrthoDocs](https://github.com/
 
 ## Features
 
+- syntax highlighting, OpenSCAD 2026.11 included (hexadecimal numbers, bitwise operators, Unicode identifiers), with the `//!` and `/*!` documentation comments told apart;
+- comment toggling, bracket matching and auto-closing, indentation;
 - syntax errors, reported while typing;
 - document outline: public variables, functions and modules, with their parameters.
 
-Syntax highlighting is not provided: use it together with an OpenSCAD extension providing it.
+Highlighting and editing features work without the language server.
 
 ## Requirements
 
@@ -32,8 +34,9 @@ From this directory:
 
     npm install
     npm run compile
+    npm test
     npm run package
 
-produces `orthodocs-openscad-«version».vsix`, with the version of the last OrthoDocs release tag, to be installed with:
+`npm test` checks the syntax highlighting against the annotated sources in `tests/`, `npm run package` produces `orthodocs-openscad-«version».vsix`, with the version of the last OrthoDocs release tag, to be installed with:
 
     codium --install-extension orthodocs-openscad-«version».vsix

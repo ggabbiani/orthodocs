@@ -26,7 +26,8 @@
 
 - [ ] language server outline: it shows only what orthodocs documents, since the document index excludes private (`__` prefix) and nested items. Evaluate a server option to show them too;
 - [ ] language server: a duplicate definition in the same file makes the SCAD listener throw ("Duplicate key"). The server catches it, but reports it at the start of the file: it should point to the duplicate definition;
-- [ ] VSCodium client: provide its own OpenSCAD syntax highlighting, removing the dependency on other OpenSCAD extensions for it;
+- [x] VSCodium client: provide its own OpenSCAD syntax highlighting, removing the dependency on other OpenSCAD extensions for it;
+- [ ] VSCodium client: LSP semantic tokens from the ANTLR lexer, on top of the TextMate grammar (i.e. user defined functions, modules, variables and parameters told apart);
 - [ ] VSCodium client: multi-root workspaces use the first folder as source root for every file.
 
 ## Others

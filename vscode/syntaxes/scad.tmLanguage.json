@@ -1,0 +1,253 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "OpenSCAD",
+  "scopeName": "source.scad",
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#include"
+    },
+    {
+      "include": "#definitions"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#constants"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#special-variables"
+    },
+    {
+      "include": "#builtins"
+    },
+    {
+      "include": "#calls"
+    },
+    {
+      "include": "#operators"
+    },
+    {
+      "include": "#punctuation"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.block.documentation.scad",
+          "begin": "/\\*!",
+          "end": "\\*/",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.scad"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.scad"
+            }
+          }
+        },
+        {
+          "name": "comment.block.scad",
+          "begin": "/\\*",
+          "end": "\\*/",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.scad"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.scad"
+            }
+          }
+        },
+        {
+          "name": "comment.line.documentation.scad",
+          "match": "(//!).*$",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.comment.scad"
+            }
+          }
+        },
+        {
+          "name": "comment.line.double-slash.scad",
+          "match": "(//).*$",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.comment.scad"
+            }
+          }
+        }
+      ]
+    },
+    "strings": {
+      "name": "string.quoted.double.scad",
+      "begin": "\"",
+      "end": "\"",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.scad"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.scad"
+        }
+      },
+      "patterns": [
+        {
+          "name": "constant.character.escape.scad",
+          "match": "\\\\(?:x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{6}|.|$)"
+        }
+      ]
+    },
+    "include": {
+      "match": "\\b(include|use)\\s*(<)([^>\\t\\r\\n]*)(>)",
+      "captures": {
+        "1": {
+          "name": "keyword.control.import.scad"
+        },
+        "2": {
+          "name": "punctuation.definition.string.begin.scad"
+        },
+        "3": {
+          "name": "string.quoted.other.lt-gt.scad"
+        },
+        "4": {
+          "name": "punctuation.definition.string.end.scad"
+        }
+      }
+    },
+    "definitions": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{N}_$])(function)\\s+(\\$?[\\p{L}\\p{Nl}_][\\p{L}\\p{Nl}\\p{Mn}\\p{Mc}\\p{Nd}\\p{Pc}]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.function.scad"
+            },
+            "2": {
+              "name": "entity.name.function.scad"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_$])(module)\\s+(\\$?[\\p{L}\\p{Nl}_][\\p{L}\\p{Nl}\\p{Mn}\\p{Mc}\\p{Nd}\\p{Pc}]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.module.scad"
+            },
+            "2": {
+              "name": "entity.name.function.scad"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_$])function(?![\\p{L}\\p{N}_])",
+          "name": "storage.type.function.scad"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.hex.scad",
+          "match": "(?<![\\p{L}\\p{N}_$])0x[0-9A-Fa-f]+(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "constant.numeric.decimal.scad",
+          "match": "(?<![\\p{L}\\p{N}_$])(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?(?![\\p{L}\\p{N}_])"
+        }
+      ]
+    },
+    "constants": {
+      "name": "constant.language.scad",
+      "match": "(?<![\\p{L}\\p{N}_$])(?:true|false|undef|PI)(?![\\p{L}\\p{N}_])"
+    },
+    "keywords": {
+      "name": "keyword.control.scad",
+      "match": "(?<![\\p{L}\\p{N}_$])(?:if|else|for|intersection_for|let|each|assert|echo)(?![\\p{L}\\p{N}_])"
+    },
+    "special-variables": {
+      "name": "variable.language.special.scad",
+      "match": "(?<![\\p{L}\\p{N}_$])\\$[\\p{L}\\p{Nl}\\p{Mn}\\p{Mc}\\p{Nd}\\p{Pc}]+"
+    },
+    "builtins": {
+      "patterns": [
+        {
+          "name": "support.function.scad",
+          "match": "(?<![\\p{L}\\p{N}_$])(?:abs|acos|asin|atan|atan2|ceil|chr|concat|cos|cross|dxf_cross|dxf_dim|exp|floor|fontmetrics|fragments|has_key|is_bool|is_function|is_list|is_num|is_object|is_string|is_undef|len|ln|log|lookup|max|min|norm|object|ord|parent_module|pow|rands|round|search|sign|sin|sqrt|str|tan|textmetrics|version|version_num)(?![\\p{L}\\p{N}_])(?=\\s*\\()"
+        },
+        {
+          "name": "support.function.module.scad",
+          "match": "(?<![\\p{L}\\p{N}_$])(?:children|circle|color|cube|cylinder|difference|fill|group|hull|import|intersection|linear_extrude|minkowski|mirror|multmatrix|offset|polygon|polyhedron|projection|render|resize|roof|rotate|rotate_extrude|scale|sphere|square|surface|text|translate|union)(?![\\p{L}\\p{N}_])(?=\\s*\\()"
+        }
+      ]
+    },
+    "calls": {
+      "name": "entity.name.function.call.scad",
+      "match": "(?<![\\p{L}\\p{N}_$])[\\p{L}\\p{Nl}_][\\p{L}\\p{Nl}\\p{Mn}\\p{Mc}\\p{Nd}\\p{Pc}]*(?=\\s*\\()"
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.comparison.scad",
+          "match": "==|!=|<=|>=|<(?!<)|(?<!>)>(?!>)"
+        },
+        {
+          "name": "keyword.operator.logical.scad",
+          "match": "&&|\\|\\||!"
+        },
+        {
+          "name": "keyword.operator.bitwise.scad",
+          "match": "<<|>>|&|\\||~"
+        },
+        {
+          "name": "keyword.operator.assignment.scad",
+          "match": "="
+        },
+        {
+          "name": "keyword.operator.arithmetic.scad",
+          "match": "[-+*/%^]"
+        },
+        {
+          "name": "keyword.operator.ternary.scad",
+          "match": "[?:]"
+        },
+        {
+          "name": "keyword.operator.modifier.scad",
+          "match": "#"
+        }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "name": "punctuation.terminator.statement.scad",
+          "match": ";"
+        },
+        {
+          "name": "punctuation.separator.comma.scad",
+          "match": ","
+        },
+        {
+          "name": "punctuation.accessor.scad",
+          "match": "\\."
+        }
+      ]
+    }
+  }
+}

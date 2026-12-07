@@ -1,7 +1,7 @@
 {
   "name": "orthodocs-openscad",
   "displayName": "OrthoDocs for OpenSCAD",
-  "description": "OpenSCAD syntax errors and document outline from the OrthoDocs parser",
+  "description": "OpenSCAD language support from the OrthoDocs parser: syntax highlighting, syntax errors and document outline",
   "version": "0.0.0",
   "publisher": "ggabbiani",
   "license": "GPL-3.0-or-later",
@@ -35,7 +35,15 @@
         ],
         "extensions": [
           ".scad"
-        ]
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "scad",
+        "scopeName": "source.scad",
+        "path": "./syntaxes/scad.tmLanguage.json"
       }
     ],
     "configuration": {
@@ -91,7 +99,8 @@
   "scripts": {
     "compile": "tsc -p .",
     "watch": "tsc -watch -p .",
-    "package": "node scripts/package.js"
+    "package": "node scripts/package.js",
+    "test": "vscode-tmgrammar-test -g syntaxes/scad.tmLanguage.json \"tests/**/*.scad\""
   },
   "dependencies": {
     "vscode-languageclient": "^12.0.0"
@@ -100,6 +109,7 @@
     "@types/node": "^22.0.0",
     "@types/vscode": "~1.91.0",
     "@vscode/vsce": "^3.0.0",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "vscode-tmgrammar-test": "^0.1.3"
   }
 }
