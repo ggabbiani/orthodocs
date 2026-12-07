@@ -14,6 +14,7 @@
 #include <commons/config.h>
 #include <commons/globals.h>
 #include <commons/utils.h>
+#include <scad/document.h>
 
 #include <spdlog/spdlog.h>
 
@@ -77,6 +78,63 @@ lsp::json symbol(string_view text, const string &name, int kind, const string &d
   if (!detail.empty())
     result["detail"] = detail;
   return result;
+}
+
+bool callable(const doc::Item *item) {
+  return dynamic_cast<const scad::doc::Function*>(item) || dynamic_cast<const scad::doc::Module*>(item);
+}
+
+const scad::doc::Package *package(const Document *document) {
+  for (const auto &item: document->index)
+    if (auto pkg = dynamic_cast<const scad::doc::Package*>(item.get()))
+      return pkg;
+  return nullptr;
+}
+
+string code(const doc::Item *item) {
+  if (auto f = dynamic_cast<const scad::doc::Function*>(item))
+    return "function "+f->signature();
+  if (auto m = dynamic_cast<const scad::doc::Module*>(item))
+    return "module "+m->signature();
+  return item->defaults.empty() ? item->name : item->name+" = "+item->defaults;
+}
+
+// trailing new lines removed
+string trimmed(const string &s) {
+  auto end = s.find_last_not_of("\r\n");
+  return end==string::npos ? string() : s.substr(0,end+1);
+}
+
+// hover contents: same information as the generated documentation
+string markdown(const doc::Item *item, const Document *document) {
+  string result = "```scad\n"+code(item)+"\n```\n";
+  if (!item->annotation.empty())
+    result += "\n"+trimmed(item->annotation.data())+"\n";
+  bool header = false;
+  for (const auto &p: item->parameters) {
+    if (p->annotation.empty())
+      continue;
+    if (!header) {
+      result += "\n__Parameters:__\n";
+      header = true;
+    }
+    result += "\n__"+p->name+"__";
+    if (!p->defaults.empty())
+      result += " = `"+p->defaults+"`";
+    result += "  \n"+trimmed(p->annotation.data())+"\n";
+  }
+  return result+"\n---\n\n*"+document->source.generic_string()+"*";
+}
+
+string markdown(const doc::Parameter *param, const doc::Item *owner) {
+  string result = "```scad\n"+(param->defaults.empty() ? param->name : param->name+" = "+param->defaults)+"\n```\n";
+  if (!param->annotation.empty())
+    result += "\n"+trimmed(param->annotation.data())+"\n";
+  return result+"\n---\n\n*parameter of "+owner->type+" "+owner->name+"*";
+}
+
+bool contains(const doc::Range &range, const doc::Position &p) {
+  return tie(range.start.line,range.start.column)<=tie(p.line,p.column) && tie(p.line,p.column)<tie(range.end.line,range.end.column);
 }
 
 } // namespace
@@ -147,6 +205,8 @@ void Server::dispatch(const json &message) {
       didClose(params);
     } else if (method=="textDocument/documentSymbol") {
       reply(id,documentSymbol(params));
+    } else if (method=="textDocument/hover") {
+      reply(id,hover(params));
     } else if (request) {
       error(id,MethodNotFound,"Method not found: "+method);
     }
@@ -170,7 +230,8 @@ json Server::initialize(const json &) {
   return {
     {"capabilities",{
       {"textDocumentSync",{{"openClose",true},{"change",Full}}},
-      {"documentSymbolProvider",true}
+      {"documentSymbolProvider",true},
+      {"hoverProvider",true}
     }},
     {"serverInfo",{{"name","orthodocs-lsp"},{"version",ODOX_VERSION_STR}}}
   };
@@ -181,6 +242,9 @@ void Server::didOpen(const json &params) {
   const auto  uri = doc.at("uri").get<string>();
   _documents[uri] = {doc.at("text").get<string>(),doc.value("version",json())};
   analyze(uri);
+  // dependencies parsed in advance (diagnostics already published): the first
+  // hover won't wait for them
+  scope(_documents[uri].document.get(),true);
 }
 
 void Server::didChange(const json &params) {
@@ -279,6 +343,145 @@ json Server::documentSymbol(const json &params) const {
     result.push_back(s);
   }
   return result;
+}
+
+const Document *Server::dependency(const fs::path &source) {
+  // open documents first: their text may be unsaved
+  for (const auto &[uri,doc]: _documents)
+    if (Server::source(uri)==source)
+      return doc.document.get();
+
+  // checked once per scope(): documents already collected stay valid
+  if (auto i=_dependencies.find(source); i!=_dependencies.end() && _checked.count(source))
+    return i->second.document.get();
+  _checked.insert(source);
+
+  error_code  error;
+  auto        time = fs::last_write_time(cli::srcRoot()/source,error);
+  if (error)
+    return nullptr;
+  auto [i,inserted] = _dependencies.try_emplace(source);
+  auto &dep = i->second;
+  if (inserted || dep.time!=time) {
+    spdlog::debug("parsing dependency {}",source.string());
+    dep.time = time;
+    dep.document.reset();
+    try {
+      doc::Graph                        graph;
+      language::Extension::Diagnostics  diagnostics;
+      dep.document = _language->parse(source,0,graph,diagnostics);
+    } catch(const exception &e) {
+      spdlog::debug("{}: {}",source.string(),e.what());
+    }
+  }
+  return dep.document.get();
+}
+
+void Server::includes(const Document *document, vector<const Document*> &closure) {
+  if (!document || find(closure.begin(),closure.end(),document)!=closure.end())
+    return;
+  closure.push_back(document);
+  if (auto pkg = package(document))
+    for (const auto &included: pkg->includes)
+      includes(dependency(fs::path(included+_language->sourcePostfix())),closure);
+}
+
+vector<const Document*> Server::scope(const Document *document, bool callables) {
+  _checked.clear();
+  vector<const Document*> closure;
+  includes(document,closure);
+  if (!callables)
+    return closure;
+  // used packages (with their includes) after the include closure
+  const auto  included  = closure.size();
+  for (size_t i=0; i<included; ++i)
+    if (auto pkg = package(closure[i]))
+      for (const auto &used: pkg->uses)
+        includes(dependency(fs::path(used+_language->sourcePostfix())),closure);
+  return closure;
+}
+
+json Server::hover(const json &params) {
+  const auto uri  = params.at("textDocument").at("uri").get<string>();
+  auto       i    = _documents.find(uri);
+  if (i==_documents.end() || !i->second.document)
+    return nullptr;
+  const auto line   = params.at("position").at("line").get<size_t>();
+  const auto text   = lsp::line(i->second.text,line);
+  const auto id     = identifierAt(text,byteOffset(text,params.at("position").at("character").get<size_t>()));
+  if (!id)
+    return nullptr;
+  const auto name   = string(text.substr(id->begin,id->end-id->begin));
+  const json range  = {
+    {"start",{{"line",line},{"character",utf16Offset(text,id->begin)}}},
+    {"end",  {{"line",line},{"character",utf16Offset(text,id->end)}}}
+  };
+  const Document      *current  = i->second.document.get();
+  const doc::Position cursor{line+1,codePointOffset(text,id->begin)};
+  auto result = [&range](const string &value) -> json {
+    return {{"contents",{{"kind","markdown"},{"value",value}}},{"range",range}};
+  };
+  using Kind = doc::Reference::Kind;
+
+  // what the name is, according to the grammar; the document may be outdated
+  // while the text has syntax errors: the name must match
+  const doc::Reference *ref = nullptr;
+  for (const auto &r: current->references)
+    if (r.name==name && contains(r.range,cursor)) {
+      ref = &r;
+      break;
+    }
+  vector<Kind> kinds;
+  if (ref)
+    kinds = ref->kind==Kind::function
+          ? vector<Kind>{Kind::function,Kind::variable}  // a variable holding a function literal
+          : vector<Kind>{ref->kind};
+  else {
+    // no grammar information: followed by '(' means function or module
+    auto next = text.find_first_not_of(" \t",id->end);
+    kinds = next!=string_view::npos && text[next]=='('
+          ? vector<Kind>{Kind::function,Kind::module}
+          : vector<Kind>{Kind::variable};
+  }
+  auto is = [](const doc::Item *item, Kind kind) {
+    switch (kind) {
+      case Kind::function:  return dynamic_cast<const scad::doc::Function*>(item)!=nullptr;
+      case Kind::module:    return dynamic_cast<const scad::doc::Module*>(item)!=nullptr;
+      case Kind::variable:  return dynamic_cast<const scad::doc::Variable*>(item)!=nullptr;
+      default:              return false;
+    }
+  };
+
+  // named argument: the parameter of the called function or module
+  if (kinds.front()==Kind::argument) {
+    for (const auto *document: scope(current,true))
+      for (const auto &item: document->index)
+        if (item->name==ref->callee && is(item.get(),ref->calleeKind))
+          for (const auto &p: item->parameters)
+            if (p->name==name)
+              return result(markdown(p.get(),item.get()));
+    return nullptr;
+  }
+
+  // parameters shadow everything inside their function or module
+  if (kinds.front()==Kind::variable)
+    for (const auto &item: current->index)
+      if (callable(item.get()) && contains(item->range,cursor))
+        for (const auto &p: item->parameters)
+          if (p->name==name)
+            return result(markdown(p.get(),item.get()));
+
+  for (auto kind: kinds) {
+    for (const auto *document: scope(current,kind!=Kind::variable)) {
+      string value;
+      for (const auto &item: document->index)
+        if (item->name==name && (is(item.get(),kind) || (!ref && kinds.size()>1 && is(item.get(),kinds.back()))))
+          value += (value.empty() ? "" : "\n\n---\n\n")+markdown(item.get(),document);
+      if (!value.empty())
+        return result(value);
+    }
+  }
+  return nullptr;
 }
 
 void Server::publish(const string &uri, const json &diagnostics, const json &version) {

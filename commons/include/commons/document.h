@@ -89,6 +89,26 @@ struct Range {
   Position end;
 };
 
+/**
+ * an occurrence of a name in a source, as recognized by the grammar: used by
+ * the editor features (i.e. hover) to know what a name refers to
+ */
+struct Reference {
+  enum class Kind {
+    variable, //!< variable (or parameter) use or definition
+    function, //!< function call or definition
+    module,   //!< module instantiation or definition
+    argument  //!< named argument of a function call or module instantiation
+  };
+
+  Kind  kind;
+  Name  name;
+  Range range;
+  //! for named arguments: the called function or module
+  Kind  calleeKind = Kind::function;
+  Name  callee;
+};
+
 class Parameter {
 public:
   using Owner  = std::unique_ptr<Parameter>;
@@ -273,6 +293,8 @@ public:
   Index       index;
   const path  source;
   const int   id;
+  //! every name occurrence, in source order (filled by the language extension)
+  std::vector<doc::Reference> references;
 };
 
 namespace doc {

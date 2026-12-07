@@ -112,7 +112,8 @@ For more complex tasks consult the full command option list:
 `orthodocs-lsp`, installed next to `orthodocs`, brings the same OpenSCAD parser to any editor supporting the [Language Server Protocol](https://microsoft.github.io/language-server-protocol/). It speaks LSP over stdin/stdout and currently provides:
 
 - syntax errors, reported while typing;
-- the document outline: public variables, functions and modules, with their parameters.
+- the document outline: public variables, functions and modules, with their parameters;
+- documentation on hover: signature, annotation and parameters of variables, functions and modules, searched as OpenSCAD does in the document, in its includes and (functions and modules only) in its used packages. Functions and modules with the same name are told apart by the grammar, and named arguments show the documentation of the parameter they set.
 
 The editor starts it, usually with the workspace folder as source root:
 

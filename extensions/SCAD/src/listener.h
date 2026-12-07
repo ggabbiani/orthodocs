@@ -44,7 +44,10 @@ public:
   // return the Document's ownership to the calling environment
   Document::Owner releaseDocument() {return std::move(_document);};
 
+  void enterArgument(Parser::ArgumentContext *ctx)          override;
   void enterAssignment(Parser::AssignmentContext *ctx)      override;
+  void enterFunction_call(Parser::Function_callContext *ctx) override;
+  void enterModule_inst(Parser::Module_instContext *ctx)    override;
   void enterFunction_def(Parser::Function_defContext *ctx)  override;
   void enterIncl(Parser::InclContext *ctx)                  override;
   void enterLookup(Parser::LookupContext *ctx)              override;

@@ -48,6 +48,41 @@ bool isDrive(string_view s) {
   return s.size()>=2 && isAsciiAlnum(static_cast<unsigned char>(s[0])) && !isdigit(static_cast<unsigned char>(s[0])) && s[1]==':' && (s.size()==2 || s[2]=='/');
 }
 
+// size of the UTF-8 sequence starting with «c»
+size_t sequenceSize(unsigned char c) {
+  return c<0x80 ? 1 : c>=0xF0 ? 4 : c>=0xE0 ? 3 : c>=0xC0 ? 2 : 1;
+}
+
+// decodes the code point starting at byte «i» of «s»
+char32_t codePointAt(string_view s, size_t i) {
+  auto c    = static_cast<unsigned char>(s[i]);
+  auto size = sequenceSize(c);
+  if (size==1)
+    return c;
+  char32_t cp = c & (0xFF>>(size+1));
+  for (size_t k=1; k<size && i+k<s.size(); ++k)
+    cp = (cp<<6) | (static_cast<unsigned char>(s[i+k]) & 0x3F);
+  return cp;
+}
+
+/*
+ * identifier code points, as for the cross-references: ASCII letters, digits
+ * and '_', any non-ASCII code point but the blocks of spaces and punctuation
+ * (and emoji, never part of an identifier)
+ */
+bool isIdentifier(char32_t cp) {
+  if (cp<0x80)
+    return isAsciiAlnum(static_cast<unsigned char>(cp)) || cp=='_';
+  return !(cp<=0xBF || (cp>=0x2000 && cp<=0x2FFF) || (cp>=0x3000 && cp<=0x303F) || (cp>=0xF000 && cp<=0xFFFF)
+    || (cp>=0x1F000 && cp<=0x1FAFF));  // emoji and pictographs
+}
+
+// start of the code point preceding byte «i»
+size_t previous(string_view s, size_t i) {
+  do --i; while (i>0 && (static_cast<unsigned char>(s[i]) & 0xC0)==0x80);
+  return i;
+}
+
 } // namespace
 
 namespace lsp {
@@ -76,6 +111,59 @@ size_t utf16Column(string_view line, size_t codepoints) {
     i     += size;
   }
   return units;
+}
+
+size_t byteOffset(string_view line, size_t utf16) {
+  size_t i = 0;
+  while (i<line.size() && utf16) {
+    auto size = sequenceSize(static_cast<unsigned char>(line[i]));
+    auto units = size==4 ? 2u : 1u;
+    if (units>utf16)
+      break;  // in the middle of a surrogate pair
+    utf16 -= units;
+    i     += size;
+  }
+  return min(i,line.size());
+}
+
+size_t utf16Offset(string_view line, size_t bytes) {
+  size_t units = 0;
+  for (size_t i=0; i<line.size() && i<bytes; ) {
+    auto size = sequenceSize(static_cast<unsigned char>(line[i]));
+    units += size==4 ? 2 : 1;
+    i     += size;
+  }
+  return units;
+}
+
+size_t codePointOffset(string_view line, size_t bytes) {
+  size_t cps = 0;
+  for (size_t i=0; i<line.size() && i<bytes; i+=sequenceSize(static_cast<unsigned char>(line[i])))
+    ++cps;
+  return cps;
+}
+
+optional<Identifier> identifierAt(string_view line, size_t at) {
+  at = min(at,line.size());
+  // on the '$' of a special variable
+  if (at<line.size() && line[at]=='$')
+    ++at;
+  // the cursor may be just after the identifier
+  auto begin = at;
+  auto end   = at;
+  while (end<line.size() && isIdentifier(codePointAt(line,end)))
+    end += sequenceSize(static_cast<unsigned char>(line[end]));
+  while (begin>0) {
+    auto prev = previous(line,begin);
+    if (!isIdentifier(codePointAt(line,prev)))
+      break;
+    begin = prev;
+  }
+  if (begin>0 && line[begin-1]=='$')
+    --begin;
+  if (begin==end || (line[begin]=='$' && begin+1==end))
+    return nullopt;
+  return Identifier{begin,end};
 }
 
 optional<fs::path> uriToPath(string_view uri) {

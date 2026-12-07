@@ -255,3 +255,41 @@ BOOST_AUTO_TEST_CASE( ut_source_ranges ) {
   const auto &str = item_named(*document,"s");
   check_range(str.range,    6,0, 7,4);
 }
+
+BOOST_AUTO_TEST_CASE( ut_references ) {
+  using Kind = doc::Reference::Kind;
+  Diagnostics diagnostics;
+  // 'sq' is both a function and a module
+  auto document = parse_buffer_test("unsaved.scad",
+    "function sq(s=1) = s*s;\n"
+    "module sq(size=1) {square(size);}\n"
+    "a = sq(2);\n"
+    "sq(size=a);\n",
+    diagnostics);
+  BOOST_REQUIRE(diagnostics.empty());
+  BOOST_REQUIRE(document);
+  auto has = [&document](Kind kind, const string &name, size_t line, size_t column) {
+    return any_of(document->references.begin(),document->references.end(),[&](const doc::Reference &r) {
+      return r.kind==kind && r.name==name && r.range.start.line==line && r.range.start.column==column;
+    });
+  };
+  BOOST_CHECK(has(Kind::function,"sq",1,9));     // function definition
+  BOOST_CHECK(has(Kind::variable,"s",1,12));     // parameter
+  BOOST_CHECK(has(Kind::variable,"s",1,19));     // parameter use
+  BOOST_CHECK(has(Kind::module,"sq",2,7));       // module definition
+  BOOST_CHECK(has(Kind::module,"square",2,19));  // built-in instantiation
+  BOOST_CHECK(has(Kind::variable,"a",3,0));      // variable definition
+  BOOST_CHECK(has(Kind::function,"sq",3,4));     // function call
+  BOOST_CHECK(has(Kind::module,"sq",4,0));       // module instantiation
+  BOOST_CHECK(has(Kind::variable,"a",4,8));      // variable use
+  // named argument, with the called module
+  auto arg = find_if(document->references.begin(),document->references.end(),[](const doc::Reference &r) {return r.kind==Kind::argument;});
+  BOOST_REQUIRE(arg!=document->references.end());
+  BOOST_CHECK_EQUAL(arg->name,"size");
+  BOOST_CHECK_EQUAL(arg->callee,"sq");
+  BOOST_CHECK(arg->calleeKind==Kind::module);
+  BOOST_CHECK_EQUAL(arg->range.start.line,4u);
+  BOOST_CHECK_EQUAL(arg->range.start.column,3u);
+  // the 'size' parameter definition is not an argument
+  BOOST_CHECK_EQUAL(count_if(document->references.begin(),document->references.end(),[](const doc::Reference &r) {return r.kind==Kind::argument;}),1);
+}

@@ -66,3 +66,41 @@ BOOST_AUTO_TEST_CASE( ut_path_to_uri ) {
   for (auto p: {"/home/my dir/café.scad","c:/dir/a.scad"})
     BOOST_CHECK_EQUAL(uriToPath(pathToUri(p))->generic_string(),p);
 }
+
+BOOST_AUTO_TEST_CASE( ut_offsets ) {
+  const string_view s = "a😀è=1";   // bytes: a(1) 😀(4) è(2) =(1)
+  BOOST_CHECK_EQUAL(byteOffset(s,0),0u);
+  BOOST_CHECK_EQUAL(byteOffset(s,1),1u);
+  BOOST_CHECK_EQUAL(byteOffset(s,3),5u);    // after the surrogate pair
+  BOOST_CHECK_EQUAL(byteOffset(s,2),1u);    // in the middle of the pair
+  BOOST_CHECK_EQUAL(byteOffset(s,4),7u);
+  BOOST_CHECK_EQUAL(byteOffset(s,99),s.size());
+  BOOST_CHECK_EQUAL(utf16Offset(s,5),3u);
+  BOOST_CHECK_EQUAL(utf16Offset(s,7),4u);
+  BOOST_CHECK_EQUAL(codePointOffset(s,7),3u);
+}
+
+namespace {
+
+string identifier(string_view line, size_t at) {
+  auto id = identifierAt(line,at);
+  return id ? string(line.substr(id->begin,id->end-id->begin)) : "<none>";
+}
+
+}
+
+BOOST_AUTO_TEST_CASE( ut_identifier_at ) {
+  const string_view s = "x = fl_bb(size) + $fn*ñandú;";
+  BOOST_CHECK_EQUAL(identifier(s,0),"x");
+  BOOST_CHECK_EQUAL(identifier(s,1),"x");       // just after
+  BOOST_CHECK_EQUAL(identifier(s,2),"<none>");  // '='
+  BOOST_CHECK_EQUAL(identifier(s,4),"fl_bb");   // start
+  BOOST_CHECK_EQUAL(identifier(s,7),"fl_bb");   // middle
+  BOOST_CHECK_EQUAL(identifier(s,18),"$fn");    // on '$'
+  BOOST_CHECK_EQUAL(identifier(s,20),"$fn");
+  BOOST_CHECK_EQUAL(identifier(s,24),"ñandú");  // after '*', bytes
+  BOOST_CHECK_EQUAL(identifier("«name»",3),"name");       // quotes excluded
+  BOOST_CHECK_EQUAL(identifier("😀 x",0),"<none>");       // emoji is not a letter
+  BOOST_CHECK_EQUAL(identifier("$",0),"<none>");
+  BOOST_CHECK_EQUAL(identifier("",0),"<none>");
+}

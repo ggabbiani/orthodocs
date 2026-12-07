@@ -15,6 +15,8 @@
 
 #include <filesystem>
 #include <map>
+#include <set>
+#include <vector>
 #include <string>
 
 namespace lsp {
@@ -22,7 +24,8 @@ namespace lsp {
 /**
  * Dispatches LSP messages: lifecycle (initialize, initialized, shutdown and
  * exit), text document synchronization (full) publishing the syntax errors
- * of every open document, and document outline (textDocument/documentSymbol).
+ * of every open document, document outline (textDocument/documentSymbol) and
+ * documentation on hover (textDocument/hover).
  */
 class Server {
 public:
@@ -57,6 +60,27 @@ private:
 
   // language features
   json documentSymbol(const json &params) const;
+  json hover(const json &params);
+
+  /**
+   * the last valid document of the «source root» relative «source» package:
+   * from the editor when open (unsaved text), from the disk otherwise,
+   * parsed again only when modified; nullptr when not available
+   */
+  const Document *dependency(const std::filesystem::path &source);
+
+  /**
+   * appends to «closure» «document» and every document it includes,
+   * directly or not (OpenSCAD 'include <...>')
+   */
+  void includes(const Document *document, std::vector<const Document*> &closure);
+
+  /**
+   * the documents where names used in «document» are searched, in order, as
+   * OpenSCAD does: «document» and its include closure, then - for functions
+   * and modules only («callables») - the used packages with their includes
+   */
+  std::vector<const Document*> scope(const Document *document, bool callables);
 
   /**
    * parses the open document «uri» and publishes its diagnostics
@@ -80,6 +104,15 @@ private:
   Transport                           &_transport;
   const language::Extension           *_language;
   std::map<std::string,TextDocument>  _documents;
+
+  //! packages not open in the editor, parsed from the disk
+  struct Dependency {
+    std::filesystem::file_time_type time;
+    Document::Owner                 document;
+  };
+  std::map<std::filesystem::path,Dependency> _dependencies;
+  //! dependencies whose modification time was checked by the current scope()
+  std::set<std::filesystem::path>             _checked;
   bool       _initialized = false;
   bool       _shutdown    = false;
   bool       _exit        = false;

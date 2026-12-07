@@ -7,7 +7,8 @@ VSCodium/VS Code client for `orthodocs-lsp`, the [OrthoDocs](https://github.com/
 - syntax highlighting, OpenSCAD 2026.11 included (hexadecimal numbers, bitwise operators, Unicode identifiers), with the `//!` and `/*!` documentation comments told apart;
 - comment toggling, bracket matching and auto-closing, indentation;
 - syntax errors, reported while typing;
-- document outline: public variables, functions and modules, with their parameters.
+- document outline: public variables, functions and modules, with their parameters;
+- documentation on hover, from the same annotations used by OrthoDocs, for symbols defined in the document, in the included files and in the used ones: functions and modules with the same name are told apart, named arguments show the documentation of their parameter.
 
 Highlighting and editing features work without the language server.
 

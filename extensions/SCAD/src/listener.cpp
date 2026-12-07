@@ -135,6 +135,11 @@ string nextAnnoData(antlr4::BufferedTokenStream *stream, const antlr4::ParserRul
   return {};
 }
 
+void reference(Document &document, ::doc::Reference::Kind kind, antlr4::tree::TerminalNode *id) {
+  if (id)
+    document.references.push_back({kind,id->getText(),rangeOf(id->getSymbol())});
+}
+
 }
 
 namespace scad {
@@ -204,6 +209,7 @@ void Listener::enterFunction_def(Parser::Function_defContext *ctx) {
   auto identifier = ctx->ID()->getText();
   bool nested     = dynamic_cast<doc::Module*>(curr_item.top().get())!=nullptr;
   auto item       = new doc::Function(identifier,nested);
+  reference(*_document,::doc::Reference::Kind::function,ctx->ID());
   item->parent    = curr_package;
   item->range     = rangeOf(ctx);
   item->selection = rangeOf(ctx->ID()->getSymbol());
@@ -231,6 +237,7 @@ void Listener::enterModule_def(Parser::Module_defContext * ctx) {
   auto identifier = ctx->ID()->getText();
   bool nested     = dynamic_cast<doc::Module*>(curr_item.top().get());
   auto item       = make_unique<doc::Module>(identifier,nested);
+  reference(*_document,::doc::Reference::Kind::module,ctx->ID());
   assert(curr_package);
   item->parent    = curr_package;
   item->range     = rangeOf(ctx);
@@ -283,6 +290,7 @@ void Listener::exitParameter(Parser::ParameterContext *ctx) {
 
 void Listener::enterLookup(Parser::LookupContext *ctx) {
   auto value = ctx->ID()->getText();
+  reference(*_document,::doc::Reference::Kind::variable,ctx->ID());
   if (curr_parameter) {
     if (dynamic_cast<Parser::ParameterContext*>(ctx->parent)) {
       curr_parameter->name      = value;
@@ -294,6 +302,9 @@ void Listener::enterLookup(Parser::LookupContext *ctx) {
 void Listener::enterAssignment(Parser::AssignmentContext *ctx) {
   auto id       = ctx->ID()->getText();
   auto defaults = ctx->expr()->getText();
+  // named arguments are recorded by enterArgument()
+  if (!dynamic_cast<Parser::ArgumentContext*>(ctx->parent))
+    reference(*_document,::doc::Reference::Kind::variable,ctx->ID());
   if (dynamic_cast<Parser::StatContext*>(ctx->parent)) {
     auto nested   = dynamic_cast<doc::Module*>(curr_item.top().get())!=nullptr;
     auto variable = new doc::Variable(id,defaults,nested);
@@ -319,6 +330,32 @@ void Listener::exitAssignment(Parser::AssignmentContext *ctx) {
     }
     curr_variable.pop();
   }
+}
+
+void Listener::enterFunction_call(Parser::Function_callContext *ctx) {
+  reference(*_document,::doc::Reference::Kind::function,ctx->ID());
+}
+
+void Listener::enterModule_inst(Parser::Module_instContext *ctx) {
+  // echo, assert and the control statements have no ID
+  reference(*_document,::doc::Reference::Kind::module,ctx->ID());
+}
+
+void Listener::enterArgument(Parser::ArgumentContext *ctx) {
+  auto assignment = ctx->assignment();
+  if (!assignment)
+    return;
+  ::doc::Reference ref{::doc::Reference::Kind::argument,assignment->ID()->getText(),rangeOf(assignment->ID()->getSymbol())};
+  // argument → arguments → call (echo and assert have no ID)
+  auto *call = ctx->parent ? ctx->parent->parent : nullptr;
+  if (auto *f = dynamic_cast<Parser::Function_callContext*>(call); f && f->ID()) {
+    ref.calleeKind  = ::doc::Reference::Kind::function;
+    ref.callee      = f->ID()->getText();
+  } else if (auto *m = dynamic_cast<Parser::Module_instContext*>(call); m && m->ID()) {
+    ref.calleeKind  = ::doc::Reference::Kind::module;
+    ref.callee      = m->ID()->getText();
+  }
+  _document->references.push_back(move(ref));
 }
 
 }
