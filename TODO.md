@@ -32,7 +32,9 @@
 - [ ] language server hover: packages reached through OPENSCADPATH (library directories) are not searched, only the ones under the source root;
 - [ ] language server hover: cross-references inside annotations could become links to the referenced definitions;
 - [ ] language server hover: improve the Markdown rendering of the annotations, tables in particular;
-- [ ] once the VSCodium plugin is complete: add Dependabot (GitHub Actions, npm dependencies of vscode/).
+- [ ] once the VSCodium plugin is complete: add Dependabot (GitHub Actions, npm dependencies of vscode/);
+- [ ] VSCodium client: bundle the extension (i.e. esbuild), now 240 files of which 186 JavaScript;
+- [ ] VSCodium client: build the .vsix in the tag CI and attach it to the release, next to the other packages.
 
 ## Others
 
