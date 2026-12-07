@@ -83,6 +83,7 @@ if (ODOX_UNIT_TESTS AND Python_FOUND)
   endfunction()
 
   lsp_test(NAME lifecycle)
+  lsp_test(NAME definition)
   lsp_test(NAME diagnostics)
   lsp_test(NAME hover)
   lsp_test(NAME outline)

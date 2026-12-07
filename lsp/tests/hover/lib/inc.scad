@@ -13,3 +13,6 @@ function inc_f(
   a,
   b=2
 ) = a+b;
+
+//! private: not documented, but a definition
+function __inc_priv() = 0;

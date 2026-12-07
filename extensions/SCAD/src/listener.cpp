@@ -140,6 +140,36 @@ void reference(Document &document, ::doc::Reference::Kind kind, antlr4::tree::Te
     document.references.push_back({kind,id->getText(),rangeOf(id->getSymbol())});
 }
 
+/*
+ * records a definition, visible in the nearest enclosing block (or module
+ * definition when its body is not a block): global when there is none
+ */
+void definition(Document &document, ::doc::Reference::Kind kind, antlr4::tree::TerminalNode *id, antlr4::ParserRuleContext *ctx, antlr4::ParserRuleContext *body=nullptr) {
+  ::doc::Reference ref{kind,id->getText(),rangeOf(id->getSymbol())};
+  ref.definition = true;
+  if (body)
+    ref.body = rangeOf(body);
+  for (auto *p = dynamic_cast<antlr4::ParserRuleContext*>(ctx->parent); p; p = dynamic_cast<antlr4::ParserRuleContext*>(p->parent)) {
+    if (dynamic_cast<scad::SCADParser::BlockContext*>(p) || dynamic_cast<scad::SCADParser::Module_defContext*>(p)) {
+      ref.local = true;
+      ref.scope = rangeOf(p);
+      break;
+    }
+  }
+  document.references.push_back(std::move(ref));
+}
+
+/*
+ * records a parameter definition: visible only in its function or module
+ */
+void parameter(Document &document, antlr4::tree::TerminalNode *id, antlr4::ParserRuleContext *def) {
+  ::doc::Reference ref{::doc::Reference::Kind::variable,id->getText(),rangeOf(id->getSymbol())};
+  ref.definition  = true;
+  ref.local       = true;
+  ref.scope       = rangeOf(def);
+  document.references.push_back(std::move(ref));
+}
+
 }
 
 namespace scad {
@@ -209,7 +239,7 @@ void Listener::enterFunction_def(Parser::Function_defContext *ctx) {
   auto identifier = ctx->ID()->getText();
   bool nested     = dynamic_cast<doc::Module*>(curr_item.top().get())!=nullptr;
   auto item       = new doc::Function(identifier,nested);
-  reference(*_document,::doc::Reference::Kind::function,ctx->ID());
+  definition(*_document,::doc::Reference::Kind::function,ctx->ID(),ctx,ctx);
   item->parent    = curr_package;
   item->range     = rangeOf(ctx);
   item->selection = rangeOf(ctx->ID()->getSymbol());
@@ -237,7 +267,7 @@ void Listener::enterModule_def(Parser::Module_defContext * ctx) {
   auto identifier = ctx->ID()->getText();
   bool nested     = dynamic_cast<doc::Module*>(curr_item.top().get());
   auto item       = make_unique<doc::Module>(identifier,nested);
-  reference(*_document,::doc::Reference::Kind::module,ctx->ID());
+  definition(*_document,::doc::Reference::Kind::module,ctx->ID(),ctx,ctx);
   assert(curr_package);
   item->parent    = curr_package;
   item->range     = rangeOf(ctx);
@@ -290,7 +320,10 @@ void Listener::exitParameter(Parser::ParameterContext *ctx) {
 
 void Listener::enterLookup(Parser::LookupContext *ctx) {
   auto value = ctx->ID()->getText();
-  reference(*_document,::doc::Reference::Kind::variable,ctx->ID());
+  if (auto *param = dynamic_cast<Parser::ParameterContext*>(ctx->parent))
+    parameter(*_document,ctx->ID(),dynamic_cast<antlr4::ParserRuleContext*>(param->parent));
+  else
+    reference(*_document,::doc::Reference::Kind::variable,ctx->ID());
   if (curr_parameter) {
     if (dynamic_cast<Parser::ParameterContext*>(ctx->parent)) {
       curr_parameter->name      = value;
@@ -303,7 +336,11 @@ void Listener::enterAssignment(Parser::AssignmentContext *ctx) {
   auto id       = ctx->ID()->getText();
   auto defaults = ctx->expr()->getText();
   // named arguments are recorded by enterArgument()
-  if (!dynamic_cast<Parser::ArgumentContext*>(ctx->parent))
+  if (auto *param = dynamic_cast<Parser::ParameterContext*>(ctx->parent))
+    parameter(*_document,ctx->ID(),dynamic_cast<antlr4::ParserRuleContext*>(param->parent));
+  else if (dynamic_cast<Parser::StatContext*>(ctx->parent))
+    definition(*_document,::doc::Reference::Kind::variable,ctx->ID(),ctx);
+  else if (!dynamic_cast<Parser::ArgumentContext*>(ctx->parent))
     reference(*_document,::doc::Reference::Kind::variable,ctx->ID());
   if (dynamic_cast<Parser::StatContext*>(ctx->parent)) {
     auto nested   = dynamic_cast<doc::Module*>(curr_item.top().get())!=nullptr;

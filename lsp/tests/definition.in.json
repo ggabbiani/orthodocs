@@ -1,0 +1,21 @@
+[
+  {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"processId": null, "rootUri": "${SRC_ROOT}", "capabilities": {}}},
+  {"jsonrpc": "2.0", "method": "initialized", "params": {}},
+  {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/definition.scad", "languageId": "scad", "version": 1, "text": "include <lib/inc.scad>\nuse <lib/used.scad>\n\n//! local function\nfunction local_f(\n  //! the value\n  x=1\n) = x*INC_K + DEEP_K + __inc_priv();\nmodule outer() {\n  module inner(n=1) {}\n  inner(n=2);\n  s = \"😀\"; z = local_f(2);\n}\ninner();\nused_m(size=used_m(1));\ncube(1);\nunknown();\n"}}},
+  {"jsonrpc": "2.0", "id": 10, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/definition.scad"}, "position": {"line": 4, "character": 10}}},
+  {"jsonrpc": "2.0", "id": 11, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/definition.scad"}, "position": {"line": 7, "character": 4}}},
+  {"jsonrpc": "2.0", "id": 12, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/definition.scad"}, "position": {"line": 7, "character": 7}}},
+  {"jsonrpc": "2.0", "id": 13, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/definition.scad"}, "position": {"line": 7, "character": 15}}},
+  {"jsonrpc": "2.0", "id": 14, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/definition.scad"}, "position": {"line": 7, "character": 25}}},
+  {"jsonrpc": "2.0", "id": 15, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/definition.scad"}, "position": {"line": 10, "character": 3}}},
+  {"jsonrpc": "2.0", "id": 16, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/definition.scad"}, "position": {"line": 10, "character": 9}}},
+  {"jsonrpc": "2.0", "id": 17, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/definition.scad"}, "position": {"line": 11, "character": 16}}},
+  {"jsonrpc": "2.0", "id": 18, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/definition.scad"}, "position": {"line": 13, "character": 1}}},
+  {"jsonrpc": "2.0", "id": 19, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/definition.scad"}, "position": {"line": 14, "character": 2}}},
+  {"jsonrpc": "2.0", "id": 20, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/definition.scad"}, "position": {"line": 14, "character": 13}}},
+  {"jsonrpc": "2.0", "id": 21, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/definition.scad"}, "position": {"line": 14, "character": 8}}},
+  {"jsonrpc": "2.0", "id": 22, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/definition.scad"}, "position": {"line": 15, "character": 1}}},
+  {"jsonrpc": "2.0", "id": 23, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/definition.scad"}, "position": {"line": 16, "character": 2}}},
+  {"jsonrpc": "2.0", "id": 2, "method": "shutdown"},
+  {"jsonrpc": "2.0", "method": "exit"}
+]

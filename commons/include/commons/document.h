@@ -107,6 +107,18 @@ struct Reference {
   //! for named arguments: the called function or module
   Kind  calleeKind = Kind::function;
   Name  callee;
+
+  //! definition of a variable, parameter, function or module
+  bool  definition  = false;
+  /**
+   * definitions only: visible only inside «scope» (the enclosing block, or the
+   * function/module definition for parameters) when «local», everywhere in
+   * the document (and in the ones including or using it) otherwise
+   */
+  bool  local       = false;
+  Range scope;
+  //! function and module definitions only: the whole definition
+  Range body;
 };
 
 class Parameter {

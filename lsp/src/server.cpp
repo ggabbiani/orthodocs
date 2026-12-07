@@ -20,6 +20,8 @@
 
 #include <algorithm>
 #include <exception>
+#include <fstream>
+#include <iterator>
 #include <tuple>
 #include <vector>
 
@@ -207,6 +209,8 @@ void Server::dispatch(const json &message) {
       reply(id,documentSymbol(params));
     } else if (method=="textDocument/hover") {
       reply(id,hover(params));
+    } else if (method=="textDocument/definition") {
+      reply(id,definition(params));
     } else if (request) {
       error(id,MethodNotFound,"Method not found: "+method);
     }
@@ -231,7 +235,8 @@ json Server::initialize(const json &) {
     {"capabilities",{
       {"textDocumentSync",{{"openClose",true},{"change",Full}}},
       {"documentSymbolProvider",true},
-      {"hoverProvider",true}
+      {"hoverProvider",true},
+      {"definitionProvider",true}
     }},
     {"serverInfo",{{"name","orthodocs-lsp"},{"version",ODOX_VERSION_STR}}}
   };
@@ -367,9 +372,12 @@ const Document *Server::dependency(const fs::path &source) {
     dep.time = time;
     dep.document.reset();
     try {
+      // read here: the text is needed for the UTF-16 positions
+      ifstream is(cli::srcRoot()/source);  // text mode, as the command line
+      dep.text.assign(istreambuf_iterator<char>(is),istreambuf_iterator<char>());
       doc::Graph                        graph;
       language::Extension::Diagnostics  diagnostics;
-      dep.document = _language->parse(source,0,graph,diagnostics);
+      dep.document = _language->parse(source,dep.text,0,graph,diagnostics);
     } catch(const exception &e) {
       spdlog::debug("{}: {}",source.string(),e.what());
     }
@@ -401,26 +409,64 @@ vector<const Document*> Server::scope(const Document *document, bool callables) 
   return closure;
 }
 
-json Server::hover(const json &params) {
+Server::Target Server::target(const Document *document, const doc::Reference *definition) {
+  Target t{document,definition};
+  for (const auto &item: document->index) {
+    // the documented item defined here
+    if (item->name==definition->name && item->selection.start.line==definition->range.start.line && item->selection.start.column==definition->range.start.column)
+      t.item = item.get();
+    // a parameter of a documented function or module
+    else if (definition->local && callable(item.get()) && item->range.start.line==definition->scope.start.line && item->range.start.column==definition->scope.start.column)
+      for (const auto &p: item->parameters)
+        if (p->name==definition->name) {
+          t.param = p.get();
+          t.owner = item.get();
+        }
+  }
+  return t;
+}
+
+vector<Server::Target> Server::lookup(const Document *current, const string &name, const vector<doc::Reference::Kind> &kinds, const doc::Position &cursor) {
+  using Kind = doc::Reference::Kind;
+  for (auto kind: kinds) {
+    // local definitions visible at the cursor: the innermost scope wins
+    const doc::Reference *local = nullptr;
+    for (const auto &r: current->references)
+      if (r.definition && r.local && r.kind==kind && r.name==name && contains(r.scope,cursor))
+        if (!local || tie(r.scope.start.line,r.scope.start.column)>tie(local->scope.start.line,local->scope.start.column))
+          local = &r;
+    if (local)
+      return {target(current,local)};
+    // global definitions: the first document defining the name
+    for (const auto *document: scope(current,kind!=Kind::variable)) {
+      vector<Target> found;
+      for (const auto &r: document->references)
+        if (r.definition && !r.local && r.kind==kind && r.name==name)
+          found.push_back(target(document,&r));
+      if (!found.empty())
+        return found;
+    }
+  }
+  return {};
+}
+
+optional<Server::Resolution> Server::resolve(const json &params) {
   const auto uri  = params.at("textDocument").at("uri").get<string>();
   auto       i    = _documents.find(uri);
   if (i==_documents.end() || !i->second.document)
-    return nullptr;
+    return nullopt;
   const auto line   = params.at("position").at("line").get<size_t>();
   const auto text   = lsp::line(i->second.text,line);
   const auto id     = identifierAt(text,byteOffset(text,params.at("position").at("character").get<size_t>()));
   if (!id)
-    return nullptr;
+    return nullopt;
   const auto name   = string(text.substr(id->begin,id->end-id->begin));
-  const json range  = {
+  Resolution result{{
     {"start",{{"line",line},{"character",utf16Offset(text,id->begin)}}},
     {"end",  {{"line",line},{"character",utf16Offset(text,id->end)}}}
-  };
+  },{}};
   const Document      *current  = i->second.document.get();
   const doc::Position cursor{line+1,codePointOffset(text,id->begin)};
-  auto result = [&range](const string &value) -> json {
-    return {{"contents",{{"kind","markdown"},{"value",value}}},{"range",range}};
-  };
   using Kind = doc::Reference::Kind;
 
   // what the name is, according to the grammar; the document may be outdated
@@ -431,6 +477,17 @@ json Server::hover(const json &params) {
       ref = &r;
       break;
     }
+
+  if (ref && ref->kind==Kind::argument) {
+    // named argument: the parameter of the called function or module
+    for (const auto &callee: lookup(current,ref->callee,{ref->calleeKind},cursor))
+      for (const auto &r: callee.document->references)
+        if (r.definition && r.local && r.name==name
+        && r.scope.start.line==callee.definition->body.start.line && r.scope.start.column==callee.definition->body.start.column)
+          result.targets.push_back(target(callee.document,&r));
+    return result;
+  }
+
   vector<Kind> kinds;
   if (ref)
     kinds = ref->kind==Kind::function
@@ -443,45 +500,55 @@ json Server::hover(const json &params) {
           ? vector<Kind>{Kind::function,Kind::module}
           : vector<Kind>{Kind::variable};
   }
-  auto is = [](const doc::Item *item, Kind kind) {
-    switch (kind) {
-      case Kind::function:  return dynamic_cast<const scad::doc::Function*>(item)!=nullptr;
-      case Kind::module:    return dynamic_cast<const scad::doc::Module*>(item)!=nullptr;
-      case Kind::variable:  return dynamic_cast<const scad::doc::Variable*>(item)!=nullptr;
-      default:              return false;
-    }
-  };
+  result.targets = lookup(current,name,kinds,cursor);
+  return result;
+}
 
-  // named argument: the parameter of the called function or module
-  if (kinds.front()==Kind::argument) {
-    for (const auto *document: scope(current,true))
-      for (const auto &item: document->index)
-        if (item->name==ref->callee && is(item.get(),ref->calleeKind))
-          for (const auto &p: item->parameters)
-            if (p->name==name)
-              return result(markdown(p.get(),item.get()));
+json Server::hover(const json &params) {
+  auto resolution = resolve(params);
+  if (!resolution)
     return nullptr;
+  string value;
+  for (const auto &t: resolution->targets) {
+    string md;
+    if (t.param)
+      md = markdown(t.param,t.owner);
+    else if (t.item)
+      md = markdown(t.item,t.document);
+    if (!md.empty())
+      value += (value.empty() ? "" : "\n\n---\n\n")+md;
   }
+  if (value.empty())
+    return nullptr;
+  return {{"contents",{{"kind","markdown"},{"value",value}}},{"range",resolution->range}};
+}
 
-  // parameters shadow everything inside their function or module
-  if (kinds.front()==Kind::variable)
-    for (const auto &item: current->index)
-      if (callable(item.get()) && contains(item->range,cursor))
-        for (const auto &p: item->parameters)
-          if (p->name==name)
-            return result(markdown(p.get(),item.get()));
+json Server::definition(const json &params) {
+  auto resolution = resolve(params);
+  if (!resolution || resolution->targets.empty())
+    return nullptr;
+  auto result = json::array();
+  for (const auto &t: resolution->targets)
+    if (const auto *txt = text(t.document))
+      result.push_back({{"uri",uri(t.document)},{"range",range(*txt,t.definition->range)}});
+  return result;
+}
 
-  for (auto kind: kinds) {
-    for (const auto *document: scope(current,kind!=Kind::variable)) {
-      string value;
-      for (const auto &item: document->index)
-        if (item->name==name && (is(item.get(),kind) || (!ref && kinds.size()>1 && is(item.get(),kinds.back()))))
-          value += (value.empty() ? "" : "\n\n---\n\n")+markdown(item.get(),document);
-      if (!value.empty())
-        return result(value);
-    }
-  }
+const string *Server::text(const Document *document) const {
+  for (const auto &[uri,doc]: _documents)
+    if (doc.document.get()==document)
+      return &doc.text;
+  for (const auto &[source,dep]: _dependencies)
+    if (dep.document.get()==document)
+      return &dep.text;
   return nullptr;
+}
+
+string Server::uri(const Document *document) const {
+  for (const auto &[uri,doc]: _documents)
+    if (doc.document.get()==document)
+      return uri;
+  return pathToUri(document->source.is_absolute() ? document->source : cli::srcRoot()/document->source);
 }
 
 void Server::publish(const string &uri, const json &diagnostics, const json &version) {

@@ -292,4 +292,62 @@ BOOST_AUTO_TEST_CASE( ut_references ) {
   BOOST_CHECK_EQUAL(arg->range.start.column,3u);
   // the 'size' parameter definition is not an argument
   BOOST_CHECK_EQUAL(count_if(document->references.begin(),document->references.end(),[](const doc::Reference &r) {return r.kind==Kind::argument;}),1);
+
+  // definitions
+  auto at = [&document](const string &name, size_t line, size_t column) -> const doc::Reference & {
+    auto i = find_if(document->references.begin(),document->references.end(),[&](const doc::Reference &r) {
+      return r.name==name && r.range.start.line==line && r.range.start.column==column;
+    });
+    BOOST_REQUIRE(i!=document->references.end());
+    return *i;
+  };
+  const auto &f = at("sq",1,9);     // global function
+  BOOST_CHECK(f.definition && !f.local);
+  BOOST_CHECK_EQUAL(f.body.start.column,0u);
+  const auto &s = at("s",1,12);     // parameter: local to its function
+  BOOST_CHECK(s.definition && s.local);
+  BOOST_CHECK_EQUAL(s.scope.start.line,1u);
+  BOOST_CHECK_EQUAL(s.scope.start.column,0u);
+  BOOST_CHECK(!at("s",1,19).definition);
+  const auto &m = at("sq",2,7);     // global module
+  BOOST_CHECK(m.definition && !m.local);
+  BOOST_CHECK_EQUAL(m.body.start.line,2u);
+  const auto &size = at("size",2,10);
+  BOOST_CHECK(size.definition && size.local);
+  BOOST_CHECK_EQUAL(size.scope.start.line,2u);
+  BOOST_CHECK(!at("size",2,26).definition);
+  const auto &a = at("a",3,0);      // global variable
+  BOOST_CHECK(a.definition && !a.local);
+  BOOST_CHECK(!at("sq",3,4).definition);
+  BOOST_CHECK(!at("sq",4,0).definition);
+}
+
+BOOST_AUTO_TEST_CASE( ut_references_scopes ) {
+  Diagnostics diagnostics;
+  auto document = parse_buffer_test("unsaved.scad",
+    "module outer() {\n"
+    "  inner_v = 1;\n"
+    "  module inner() {}\n"
+    "  if (true) { b = 2; }\n"
+    "}\n",
+    diagnostics);
+  BOOST_REQUIRE(diagnostics.empty());
+  BOOST_REQUIRE(document);
+  auto def = [&document](const string &name) -> const doc::Reference & {
+    auto i = find_if(document->references.begin(),document->references.end(),[&](const doc::Reference &r) {return r.name==name && r.definition;});
+    BOOST_REQUIRE(i!=document->references.end());
+    return *i;
+  };
+  BOOST_CHECK(!def("outer").local);
+  // visible only in the body of 'outer'
+  for (auto name: {"inner_v","inner"}) {
+    BOOST_CHECK(def(name).local);
+    BOOST_CHECK_EQUAL(def(name).scope.start.line,1u);
+    BOOST_CHECK_EQUAL(def(name).scope.start.column,15u);
+    BOOST_CHECK_EQUAL(def(name).scope.end.line,5u);
+  }
+  // visible only in the 'if' block
+  BOOST_CHECK(def("b").local);
+  BOOST_CHECK_EQUAL(def("b").scope.start.line,4u);
+  BOOST_CHECK_EQUAL(def("b").scope.start.column,12u);
 }

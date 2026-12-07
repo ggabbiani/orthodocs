@@ -15,6 +15,7 @@
 
 #include <filesystem>
 #include <map>
+#include <optional>
 #include <set>
 #include <vector>
 #include <string>
@@ -24,8 +25,9 @@ namespace lsp {
 /**
  * Dispatches LSP messages: lifecycle (initialize, initialized, shutdown and
  * exit), text document synchronization (full) publishing the syntax errors
- * of every open document, document outline (textDocument/documentSymbol) and
- * documentation on hover (textDocument/hover).
+ * of every open document, document outline (textDocument/documentSymbol),
+ * documentation on hover (textDocument/hover) and go to definition
+ * (textDocument/definition).
  */
 class Server {
 public:
@@ -61,6 +63,45 @@ private:
   // language features
   json documentSymbol(const json &params) const;
   json hover(const json &params);
+  json definition(const json &params);
+
+  //! a definition a name refers to
+  struct Target {
+    const Document        *document;
+    //! the definition reference (name position)
+    const doc::Reference  *definition;
+    //! the documented item, if any (private and nested items are not)
+    const doc::Item       *item   = nullptr;
+    //! the documented parameter and its function or module, if any
+    const doc::Parameter  *param  = nullptr;
+    const doc::Item       *owner  = nullptr;
+  };
+  struct Resolution {
+    //! the name under the cursor (LSP range)
+    json                range;
+    std::vector<Target> targets;
+  };
+
+  /**
+   * resolves the name at the position of a textDocument/* request as
+   * OpenSCAD does: local definitions visible at that point (innermost first),
+   * then the global ones of the document, of its include closure and - for
+   * functions and modules only - of the used packages
+   */
+  std::optional<Resolution> resolve(const json &params);
+
+  /**
+   * the definitions named «name» of one of «kinds» (tried in order) visible
+   * at «cursor» of «current»
+   */
+  std::vector<Target> lookup(const Document *current, const std::string &name, const std::vector<doc::Reference::Kind> &kinds, const doc::Position &cursor);
+
+  //! «definition» of «document» with its documentation, when available
+  static Target target(const Document *document, const doc::Reference *definition);
+
+  //! text and URI of a document, open or dependency
+  const std::string *text(const Document *document) const;
+  std::string uri(const Document *document) const;
 
   /**
    * the last valid document of the «source root» relative «source» package:
@@ -108,6 +149,7 @@ private:
   //! packages not open in the editor, parsed from the disk
   struct Dependency {
     std::filesystem::file_time_type time;
+    std::string                     text;
     Document::Owner                 document;
   };
   std::map<std::filesystem::path,Dependency> _dependencies;
