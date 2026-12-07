@@ -30,7 +30,8 @@
 - [ ] VSCodium client: LSP semantic tokens from the ANTLR lexer, on top of the TextMate grammar (i.e. user defined functions, modules, variables and parameters told apart);
 - [ ] VSCodium client: multi-root workspaces use the first folder as source root for every file;
 - [ ] language server hover: packages reached through OPENSCADPATH (library directories) are not searched, only the ones under the source root;
-- [ ] language server hover: cross-references inside annotations could become links to the referenced definitions.
+- [ ] language server hover: cross-references inside annotations could become links to the referenced definitions;
+- [ ] language server hover: improve the Markdown rendering of the annotations, tables in particular.
 
 ## Others
 

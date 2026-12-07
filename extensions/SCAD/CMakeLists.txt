@@ -1,5 +1,3 @@
-include_directories(${ANTLR4_INCLUDE_DIRS})
-
 ###############################################################################
 # C++ split parser
 
@@ -33,6 +31,7 @@ target_include_directories(${LANGUAGE_LIB}
   PUBLIC
     $<INSTALL_INTERFACE:include>
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    ${ANTLR4_INCLUDE_DIRS}
   PRIVATE
     src
     ${ANTLR_${LEXER}_OUTPUT_DIR}

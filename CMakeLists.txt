@@ -206,8 +206,10 @@ endif()
 set(ANTLR4_WITH_STATIC_CRT OFF)
 # add external build for antlrcpp
 include(ExternalAntlr4Cpp)
-# add antrl4cpp artifacts to project environment
-include_directories(${ANTLR4_INCLUDE_DIRS})
+# NOTE: the antlr4 runtime headers are NOT added globally: other dependencies
+# (i.e. spdlog) would search them while the runtime is still being cloned
+# (failing on Windows). They come with the targets linking antlr4::runtime
+# (language::scad, spdx::parser).
 # set variable pointing to the antlr tool that supports C++
 # this is not required if the jar file can be found under PATH environment
 # set(ANTLR_EXECUTABLE /home/user/antlr-4.10.1-complete.jar)
