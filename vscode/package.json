@@ -1,0 +1,105 @@
+{
+  "name": "orthodocs-openscad",
+  "displayName": "OrthoDocs for OpenSCAD",
+  "description": "OpenSCAD syntax errors and document outline from the OrthoDocs parser",
+  "version": "0.0.0",
+  "publisher": "ggabbiani",
+  "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ggabbiani/orthodocs"
+  },
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters"
+  ],
+  "keywords": [
+    "openscad",
+    "scad",
+    "lsp"
+  ],
+  "activationEvents": [
+    "onLanguage:scad"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "scad",
+        "aliases": [
+          "OpenSCAD",
+          "scad"
+        ],
+        "extensions": [
+          ".scad"
+        ]
+      }
+    ],
+    "configuration": {
+      "title": "OrthoDocs",
+      "properties": {
+        "orthodocs.server.path": {
+          "type": "string",
+          "default": "orthodocs-lsp",
+          "description": "Path to the orthodocs-lsp executable (searched in PATH when not absolute)."
+        },
+        "orthodocs.decorations": {
+          "type": "string",
+          "default": "!",
+          "description": "Prefix used inside comments to distinguish a simple comment from an annotation ('' means every comment is an annotation)."
+        },
+        "orthodocs.private": {
+          "type": "string",
+          "default": "__",
+          "description": "Prefix of the private items, left out of the outline."
+        },
+        "orthodocs.unorthodox": {
+          "type": "boolean",
+          "default": false,
+          "description": "Comments for parameters follow their formal definition (orthodox: they precede it)."
+        },
+        "orthodocs.verbosity": {
+          "type": "string",
+          "enum": [
+            "trace",
+            "debug",
+            "info",
+            "warn",
+            "error",
+            "critical",
+            "off"
+          ],
+          "default": "error",
+          "description": "Language server log verbosity (shown in the 'OrthoDocs' output channel)."
+        },
+        "orthodocs.trace.server": {
+          "type": "string",
+          "enum": [
+            "off",
+            "messages",
+            "verbose"
+          ],
+          "default": "off",
+          "description": "Traces the LSP messages between VSCodium and the language server."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -watch -p .",
+    "package": "node scripts/package.js"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^12.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "~1.91.0",
+    "@vscode/vsce": "^3.0.0",
+    "typescript": "^5.9.0"
+  }
+}

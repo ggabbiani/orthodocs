@@ -1,0 +1,6 @@
+src/**
+scripts/**
+tsconfig.json
+**/*.map
+**/*.ts
+.gitignore
