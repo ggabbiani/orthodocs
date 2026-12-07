@@ -36,8 +36,8 @@
 - [ ] language server: unknown variables too (needs the local scopes of for, let, list comprehensions and function literals; '$' variables are dynamic);
 - [ ] language server: unknown names in files meant to be included are reported as if standalone (OpenSCAD looks them up in the including file): evaluate a lower severity for them (needs to know who includes whom).
 - [ ] once the VSCodium plugin is complete: add Dependabot (GitHub Actions, npm dependencies of vscode/);
-- [ ] VSCodium client: bundle the extension (i.e. esbuild), now 240 files of which 186 JavaScript;
-- [ ] VSCodium client: build the .vsix in the tag CI and attach it to the release, next to the other packages.
+- [x] VSCodium client: bundle the extension (i.e. esbuild), now 240 files of which 186 JavaScript;
+- [x] VSCodium client: build the .vsix in the tag CI and attach it to the release, next to the other packages.
 
 ## Others
 

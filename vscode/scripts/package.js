@@ -20,4 +20,4 @@ if (!match) {
 }
 const version = match[1];
 const vsce    = path.join(__dirname, '..', 'node_modules', '@vscode', 'vsce', 'vsce');
-execFileSync(process.execPath, [vsce, 'package', version, '--no-update-package-json', '--out', `orthodocs-openscad-${version}.vsix`], { stdio: 'inherit' });
+execFileSync(process.execPath, [vsce, 'package', version, '--no-update-package-json', '--no-dependencies', '--out', `orthodocs-openscad-${version}.vsix`], { stdio: 'inherit' });

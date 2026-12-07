@@ -52,7 +52,7 @@
         "orthodocs.server.path": {
           "type": "string",
           "default": "orthodocs-lsp",
-          "description": "Path to the orthodocs-lsp executable (searched in PATH when not absolute)."
+          "description": "Path to the orthodocs-lsp executable. When left to its default, it is searched in PATH and then in the installation directories of the OrthoDocs packages (per-user first, then system-wide)."
         },
         "orthodocs.decorations": {
           "type": "string",
@@ -97,10 +97,12 @@
     }
   },
   "scripts": {
-    "compile": "tsc -p .",
-    "watch": "tsc -watch -p .",
-    "package": "node scripts/package.js",
-    "test": "vscode-tmgrammar-test -g syntaxes/scad.tmLanguage.json \"tests/**/*.scad\""
+    "check": "tsc --noEmit -p .",
+    "bundle": "esbuild src/extension.ts --bundle --outfile=out/extension.js --external:vscode --format=cjs --platform=node --target=node20 --minify --sourcemap",
+    "compile": "npm run check && npm run bundle",
+    "vscode:prepublish": "npm run compile",
+    "test": "vscode-tmgrammar-test -g syntaxes/scad.tmLanguage.json \"tests/**/*.scad\" && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/*.test.ts\"",
+    "package": "node scripts/package.js"
   },
   "dependencies": {
     "vscode-languageclient": "^12.0.0"
@@ -109,6 +111,7 @@
     "@types/node": "^22.0.0",
     "@types/vscode": "~1.91.0",
     "@vscode/vsce": "^3.0.0",
+    "esbuild": "^0.28.2",
     "typescript": "^5.9.0",
     "vscode-tmgrammar-test": "^0.1.3"
   }

@@ -117,6 +117,8 @@ For more complex tasks consult the full command option list:
 - documentation on hover: signature, annotation and parameters of variables, functions and modules, searched as OpenSCAD does in the document, in its includes and (functions and modules only) in its used packages. Functions and modules with the same name are told apart by the grammar, and named arguments show the documentation of the parameter they set;
 - go to definition, in the same file or in another one, private and nested definitions included.
 
+For VSCodium and VS Code there is the *OrthoDocs for OpenSCAD* extension, attached to every release: see [Installing the extension](INSTALL.md#vscodium--vs-code-extension).
+
 The editor starts it, usually with the workspace folder as source root:
 
     orthodocs-lsp --src-root «path to the workspace folder»

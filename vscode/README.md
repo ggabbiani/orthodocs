@@ -14,15 +14,15 @@ VSCodium/VS Code client for `orthodocs-lsp`, the [OrthoDocs](https://github.com/
 
 Highlighting and editing features work without the language server.
 
-## Requirements
+## Installation
 
-`orthodocs-lsp` is installed with the OrthoDocs packages, see [Installing OrthoDocs](https://github.com/ggabbiani/orthodocs/blob/trunk/INSTALL.md). The extension and the server versions are the same: a warning is shown when they differ.
+Download `orthodocs-openscad-«version».vsix` from the [OrthoDocs releases](https://github.com/ggabbiani/orthodocs/releases) and install it together with OrthoDocs of the same version, which provides the `orthodocs-lsp` language server: see [the extension installation](https://github.com/ggabbiani/orthodocs/blob/trunk/INSTALL.md#vscodium--vs-code-extension) for the details.
 
 ## Settings
 
 | Setting                  | Description
 | ------------------------ | -----------
-| `orthodocs.server.path`  | Path to the `orthodocs-lsp` executable (default: searched in `PATH`)
+| `orthodocs.server.path`  | Path to the `orthodocs-lsp` executable (default: searched in `PATH`, then in the OrthoDocs installation directories)
 | `orthodocs.decorations`  | Same as the `--decorations` option of `orthodocs`
 | `orthodocs.private`      | Same as the `--private` option of `orthodocs`
 | `orthodocs.unorthodox`   | Same as the `--unorthodox` option of `orthodocs`
@@ -36,8 +36,8 @@ The server is restarted on any settings change. The source root is the first wor
 From this directory:
 
     npm install
-    npm run compile
-    npm test
+    npm run compile   # type check and bundle (esbuild)
+    npm test          # syntax highlighting and client tests
     npm run package
 
 `npm test` checks the syntax highlighting against the annotated sources in `tests/`, `npm run package` produces `orthodocs-openscad-«version».vsix`, with the version of the last OrthoDocs release tag, to be installed with:

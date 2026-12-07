@@ -1,6 +1,6 @@
 # Installing OrthoDocs
 
-This project uses CMake as build system, the minimum required version is CMake 3.24.
+This project uses CMake as build system: use a version as recent as possible.
 
 ## Per-user installation
 
@@ -62,6 +62,35 @@ With this kind of installation remember that:
 - the `orthodocs` command will be available to all users
 - system-domain is modified in both the filesystem and - depending on the target OS - the system path
 
+## VSCodium / VS Code extension
+
+The *OrthoDocs for OpenSCAD* extension brings syntax highlighting, syntax errors, unknown modules and functions, document outline, documentation on hover and go to definition to VSCodium and VS Code. The language features come from `orthodocs-lsp`, installed together with `orthodocs` by every package.
+
+1. Install OrthoDocs (a package, or one of the installations above). The extension and OrthoDocs must have the **same version**: a warning is shown when they differ.
+2. Download `orthodocs-openscad-«version».vsix` from the [release](https://github.com/ggabbiani/orthodocs/releases) of that same version.
+3. Install it, either from the command line:
+
+   ```bash
+   codium --install-extension orthodocs-openscad-«version».vsix   # VSCodium
+   code   --install-extension orthodocs-openscad-«version».vsix   # VS Code
+   ```
+
+   or from the editor: *Extensions* view → `…` menu → *Install from VSIX…*
+
+4. Reload the window, or restart the editor.
+
+The extension looks for `orthodocs-lsp` in `PATH` first, then in the installation directories of the OrthoDocs packages, per-user installations first:
+
+| Os        | searched after `PATH`                                                                                     |
+| --------- | --------------------------------------------------------------------------------------------------------- |
+| Linux     | `$HOME/.local/bin`                                                                                        |
+| macOS     | `$HOME/.local/bin`, `/opt/OrthoDocs/bin` [^6]                                                             |
+| Windows   | `%LOCALAPPDATA%\OrthoDocs\bin`, `%PROGRAMFILES%\OrthoDocs\bin`                                          |
+
+When `orthodocs-lsp` is somewhere else (i.e. a build directory), set its full path in the `orthodocs.server.path` setting.
+
+Other OpenSCAD extensions are not needed: disable them, otherwise highlighting, errors and outline could show up twice.
+
 [^1]: on Linux systems `$HOME/.local/bin` and `/usr/bin` are assumed to be in system path **by default**
 
 [^2]: on macOS systems `$HOME/.local/bin` is not in user path, to use `orthodocs` either call its full path or modify the **user default-shell profile**
@@ -71,3 +100,5 @@ With this kind of installation remember that:
 [^4]: On Windows %LOCALAPPDATA% corresponds to `C:\Users\{user name}\AppData\Local`. The bin directory `C:\Users\{user name}\AppData\Local\OrthoDocs\bin` must be set manually in the **user path**
 
 [^5]: On Windows %PROGRAMFILES% corresponds to `C:\Program Files`. The bin directory `C:\Program Files\OrthoDocs\bin` can be set in **system path** during the package installation
+
+[^6]: on macOS applications started from the Finder don't see the paths added in `/etc/paths.d/`: that's why the extension searches `/opt/OrthoDocs/bin` by itself

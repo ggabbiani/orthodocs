@@ -8,9 +8,12 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { LanguageClient, LanguageClientOptions, ServerOptions } from 'vscode-languageclient/node';
+import { SERVER, locate } from './locate';
 
 let client: LanguageClient | undefined;
 let output: vscode.LogOutputChannel;
@@ -30,9 +33,30 @@ function sourceRoot(): string | undefined {
 }
 
 /**
+ * true when «file» exists and is executable
+ */
+function executable(file: string): boolean {
+  try {
+    fs.accessSync(file, process.platform === 'win32' ? fs.constants.F_OK : fs.constants.X_OK);
+    return fs.statSync(file).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * the server executable: the setting when changed, otherwise PATH and then
+ * the installation directories of the OrthoDocs packages
+ */
+function serverPath(): string | undefined {
+  const setting = vscode.workspace.getConfiguration('orthodocs').get<string>('server.path', SERVER);
+  return locate(setting, { platform: process.platform, env: process.env, home: os.homedir(), executable });
+}
+
+/**
  * the orthodocs-lsp command line, from the settings (same names as orthodocs)
  */
-function serverOptions(): ServerOptions {
+function serverOptions(command: string): ServerOptions {
   const config  = vscode.workspace.getConfiguration('orthodocs');
   const args: string[] = [];
   const root    = sourceRoot();
@@ -43,7 +67,7 @@ function serverOptions(): ServerOptions {
   if (config.get<boolean>('unorthodox', false))
     args.push('--unorthodox');
   args.push('--verbosity', config.get<string>('verbosity', 'error'));
-  return { command: config.get<string>('server.path', 'orthodocs-lsp'), args };
+  return { command, args };
 }
 
 /**
@@ -60,6 +84,12 @@ function checkVersion(context: vscode.ExtensionContext) {
 }
 
 async function start(context: vscode.ExtensionContext) {
+  const command = serverPath();
+  if (!command) {
+    vscode.window.showErrorMessage(`${SERVER} not found: install OrthoDocs or set orthodocs.server.path`);
+    return;
+  }
+  output.info(`starting ${command}`);
   const clientOptions: LanguageClientOptions = {
     documentSelector: [
       { scheme: 'file', language: 'scad' },
@@ -67,7 +97,7 @@ async function start(context: vscode.ExtensionContext) {
     ],
     outputChannel: output
   };
-  client = new LanguageClient('orthodocs', 'OrthoDocs', serverOptions(), clientOptions);
+  client = new LanguageClient('orthodocs', 'OrthoDocs', serverOptions(command), clientOptions);
   try {
     await client.start();
     checkVersion(context);

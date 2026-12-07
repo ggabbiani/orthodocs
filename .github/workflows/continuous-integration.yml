@@ -247,12 +247,54 @@ jobs:
         name: ${{env.ARTIFACTS}}-windows
         path: ${{github.workspace}}\build\*.exe
 
+  # VSCodium/VS Code extension: grammar and client tests, then the .vsix
+  # (version from the last git tag, as the other packages)
+  vscode-extension:
+    name: VSCodium extension
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{github.workspace}}/vscode
+
+    steps:
+
+    - name: Project checkout
+      uses: actions/checkout@v7
+      with:
+        # all the tags: the extension version comes from 'git describe'
+        fetch-depth: '0'
+
+    - name: Node.js setup
+      uses: actions/setup-node@v7
+      with:
+        node-version: '22'
+        cache: npm
+        cache-dependency-path: vscode/package-lock.json
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Type check and bundle
+      run: npm run compile
+
+    - name: Tests
+      run: npm test
+
+    - name: Create the extension package
+      run: npm run package
+
+    - name: Upload produced artifacts
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{env.ARTIFACTS}}-vscode
+        path: ${{github.workspace}}/vscode/*.vsix
+
   # Runs only when a version tag is pushed: creates the pre-release for that
   # tag (if missing) and attaches the packages built from the tagged commit.
   # Plain trunk pushes and pull requests never publish anything.
   deployment:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [fedora-integration, macos-integration, ubuntu-integration, windows-integration]
+    needs: [fedora-integration, macos-integration, ubuntu-integration, windows-integration, vscode-extension]
     runs-on: ubuntu-latest
     permissions:
       contents: write
