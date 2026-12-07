@@ -98,6 +98,7 @@ BOOST_AUTO_TEST_CASE( ut_syntax_errors_collected ) {
       BOOST_CHECK_EQUAL(d.grammar,"SCADLexer.g4");
       BOOST_CHECK_EQUAL(d.line,3u);
       BOOST_CHECK_EQUAL(d.column,6u);
+      BOOST_CHECK_EQUAL(d.length,1u);   // the rejected '@'
       ++lexer_errors;
     }
   }
@@ -171,6 +172,25 @@ BOOST_AUTO_TEST_CASE( ut_parse_buffer_errors ) {
   BOOST_CHECK(diagnostics[0].source==Diagnostic::Source::parser);
   BOOST_CHECK_EQUAL(diagnostics[0].line,2u);
   BOOST_CHECK_EQUAL(diagnostics[0].column,6u);
+  BOOST_CHECK_EQUAL(diagnostics[0].length,1u);  // the offending ';'
+}
+
+BOOST_AUTO_TEST_CASE( ut_diagnostic_length ) {
+  // offending token length in code points, not in bytes
+  {
+    Diagnostics diagnostics;
+    parse_buffer_test("unsaved.scad","x = 1 àèì;\n",diagnostics);
+    BOOST_REQUIRE_EQUAL(diagnostics.size(),1u);
+    BOOST_CHECK_EQUAL(diagnostics[0].column,6u);
+    BOOST_CHECK_EQUAL(diagnostics[0].length,3u);
+  }
+  // end of file: no characters to underline
+  {
+    Diagnostics diagnostics;
+    parse_buffer_test("unsaved.scad","x = 1",diagnostics);
+    BOOST_REQUIRE_EQUAL(diagnostics.size(),1u);
+    BOOST_CHECK_EQUAL(diagnostics[0].length,0u);
+  }
 }
 
 namespace {

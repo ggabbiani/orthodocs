@@ -1,0 +1,12 @@
+[
+  {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"processId": null, "rootUri": "${SRC_ROOT}", "capabilities": {}}},
+  {"jsonrpc": "2.0", "method": "initialized", "params": {}},
+  {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "${SRC_ROOT}/unsaved.scad", "languageId": "openscad", "version": 1, "text": "a = ;\nb = 3;\nc = 1 @ 2;\nd = 1 àèì;\n"}}},
+  {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": "${SRC_ROOT}/unsaved.scad", "version": 2}, "contentChanges": [{"text": "a = 1;\nb = 3;\n"}]}},
+  {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": "${SRC_ROOT}/unsaved.scad", "version": 3}, "contentChanges": [{"text": "s = \"😀\" x;\nt = 1\n"}]}},
+  {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": "${SRC_ROOT}/unsaved.scad", "version": 4}, "contentChanges": [{"text": "function f() = 1;\nfunction f() = 2;\n"}]}},
+  {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "untitled:Untitled-1", "languageId": "openscad", "version": 1, "text": "x = ;"}}},
+  {"jsonrpc": "2.0", "method": "textDocument/didClose", "params": {"textDocument": {"uri": "${SRC_ROOT}/unsaved.scad"}}},
+  {"jsonrpc": "2.0", "id": 2, "method": "shutdown"},
+  {"jsonrpc": "2.0", "method": "exit"}
+]

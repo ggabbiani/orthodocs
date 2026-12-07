@@ -24,6 +24,8 @@
 #include <commons/globals.h>
 #include <commons/utils.h>
 
+#include <algorithm>
+
 using namespace std;
 using namespace antlr4;
 
@@ -43,11 +45,31 @@ public:
 
   ErrorCollector(Diagnostic::Source source, Diagnostics &diagnostics) : _source{source}, _diagnostics{diagnostics} {}
 
-  void syntaxError(Recognizer *recognizer, Token *, size_t line, size_t charPositionInLine, const string &msg, exception_ptr) override {
-    _diagnostics.push_back({_source,recognizer->getGrammarFileName(),line,charPositionInLine,msg});
+  void syntaxError(Recognizer *recognizer, Token *offending, size_t line, size_t charPositionInLine, const string &msg, exception_ptr) override {
+    _diagnostics.push_back({_source,recognizer->getGrammarFileName(),line,charPositionInLine,length(recognizer,offending),msg});
   }
 
 private:
+  /*
+   * length in code points of the error: the offending token for the parser,
+   * the characters rejected so far for the lexer (no token there)
+   */
+  static size_t length(Recognizer *recognizer, Token *offending) {
+    if (offending)
+      return offending->getType()==Token::EOF ? 0 : codePoints(offending->getText());
+    if (auto lexer = dynamic_cast<Lexer*>(recognizer)) {
+      auto start  = lexer->tokenStartCharIndex;
+      auto index  = lexer->getInputStream()->index();
+      return index>=start ? index-start+1 : 1;
+    }
+    return 1;
+  }
+
+  // UTF-8 lead bytes only
+  static size_t codePoints(const string &text) {
+    return count_if(text.begin(),text.end(),[](char c) {return (static_cast<unsigned char>(c) & 0xC0)!=0x80;});
+  }
+
   Diagnostic::Source  _source;
   Diagnostics        &_diagnostics;
 };

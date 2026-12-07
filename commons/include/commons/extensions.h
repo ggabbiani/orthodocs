@@ -48,6 +48,7 @@ public:
     std::string grammar;  // grammar file name (i.e. "SCADParser.g4")
     std::size_t line;     // 1-based
     std::size_t column;   // 0-based, in Unicode code points
+    std::size_t length;   // in Unicode code points, 0 at end of file
     std::string message;
   };
   using Diagnostics = std::vector<Diagnostic>;

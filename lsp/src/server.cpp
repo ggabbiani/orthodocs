@@ -9,8 +9,11 @@
  */
 
 #include "server.h"
+#include "convert.h"
 
 #include <commons/config.h>
+#include <commons/globals.h>
+#include <commons/utils.h>
 
 #include <spdlog/spdlog.h>
 
@@ -18,7 +21,42 @@
 
 using namespace std;
 
+namespace fs=std::filesystem;
+
+namespace {
+
+// LSP constants
+enum TextDocumentSyncKind {Full=1};
+enum DiagnosticSeverity {Error=1};
+
+/*
+ * the innermost message of a (possibly nested) exception, without the
+ * 'file:line - ' prefix added by error::info()
+ */
+string message(const exception &e) {
+  try {
+    rethrow_if_nested(e);
+  } catch(const exception &nested) {
+    return message(nested);
+  }
+  string result = e.what();
+  if (auto pos = result.find(" - "); pos!=string::npos)
+    result.erase(0,pos+3);
+  return result;
+}
+
+lsp::json position(string_view text, size_t line, size_t column) {
+  return {{"line",line},{"character",lsp::utf16Column(lsp::line(text,line),column)}};
+}
+
+} // namespace
+
 namespace lsp {
+
+Server::Server(Transport &transport) : _transport{transport}, _language{language::Extension::factory("scad")} {
+  if (!_language)
+    throw runtime_error("SCAD language extension not available");
+}
 
 int Server::run() {
   while (!_exit) {
@@ -71,6 +109,12 @@ void Server::dispatch(const json &message) {
       reply(id,nullptr);
     } else if (method=="initialized") {
       // nothing to do
+    } else if (method=="textDocument/didOpen") {
+      didOpen(params);
+    } else if (method=="textDocument/didChange") {
+      didChange(params);
+    } else if (method=="textDocument/didClose") {
+      didClose(params);
     } else if (request) {
       error(id,MethodNotFound,"Method not found: "+method);
     }
@@ -92,9 +136,89 @@ void Server::error(const json &id, int code, const string &message) {
 
 json Server::initialize(const json &) {
   return {
-    {"capabilities",json::object()},
+    {"capabilities",{
+      {"textDocumentSync",{{"openClose",true},{"change",Full}}}
+    }},
     {"serverInfo",{{"name","orthodocs-lsp"},{"version",ODOX_VERSION_STR}}}
   };
+}
+
+void Server::didOpen(const json &params) {
+  const auto &doc = params.at("textDocument");
+  const auto  uri = doc.at("uri").get<string>();
+  _documents[uri] = {doc.at("text").get<string>(),doc.value("version",json())};
+  analyze(uri);
+}
+
+void Server::didChange(const json &params) {
+  const auto uri  = params.at("textDocument").at("uri").get<string>();
+  auto       i    = _documents.find(uri);
+  if (i==_documents.end()) {
+    spdlog::warn("didChange on not open document {}",uri);
+    return;
+  }
+  // full synchronization: the last change carries the whole text
+  const auto &changes = params.at("contentChanges");
+  if (!changes.empty())
+    i->second.text  = changes.back().at("text").get<string>();
+  i->second.version = params["textDocument"].value("version",json());
+  analyze(uri);
+}
+
+void Server::didClose(const json &params) {
+  const auto uri = params.at("textDocument").at("uri").get<string>();
+  _documents.erase(uri);
+  // clear the client diagnostics
+  publish(uri,json::array());
+}
+
+void Server::analyze(const string &uri) {
+  const auto                        &doc = _documents.at(uri);
+  language::Extension::Diagnostics  diagnostics;
+  auto                              result = json::array();
+  try {
+    doc::Graph graph;  // dependencies are not used yet
+    _language->parse(source(uri),doc.text,0,graph,diagnostics);
+  } catch(const exception &e) {
+    // semantic errors (i.e. duplicate definitions) have no position yet
+    spdlog::debug("{}: {}",uri,e.what());
+    result.push_back({
+      {"range",{{"start",position(doc.text,0,0)},{"end",position(doc.text,0,0)}}},
+      {"severity",Error},
+      {"source","orthodocs"},
+      {"message",message(e)}
+    });
+  }
+  for (const auto &d: diagnostics) {
+    auto line = d.line ? d.line-1 : 0;  // LSP lines are 0-based
+    result.push_back({
+      {"range",{
+        {"start",position(doc.text,line,d.column)},
+        {"end",  position(doc.text,line,d.column+d.length)}
+      }},
+      {"severity",Error},
+      {"source","orthodocs"},
+      {"message",d.message}
+    });
+  }
+  publish(uri,result,doc.version);
+}
+
+void Server::publish(const string &uri, const json &diagnostics, const json &version) {
+  json params = {{"uri",uri},{"diagnostics",diagnostics}};
+  if (!version.is_null())
+    params["version"] = version;
+  _transport.write({{"jsonrpc","2.0"},{"method","textDocument/publishDiagnostics"},{"params",params}});
+}
+
+fs::path Server::source(const string &uri) {
+  auto path = uriToPath(uri);
+  if (!path)
+    return "untitled.scad";
+  auto normal = fs::weakly_canonical(*path);
+  if (is_sub_of(normal,cli::srcRoot()))
+    return fs::relative(normal,cli::srcRoot());
+  return normal;
 }
 
 } // namespace lsp

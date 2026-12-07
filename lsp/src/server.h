@@ -11,17 +11,22 @@
 
 #include "transport.h"
 
+#include <commons/extensions.h>
+
+#include <filesystem>
+#include <map>
 #include <string>
 
 namespace lsp {
 
 /**
- * Dispatches LSP messages. Only the lifecycle is managed for now:
- * initialize, initialized, shutdown and exit.
+ * Dispatches LSP messages: lifecycle (initialize, initialized, shutdown and
+ * exit) and text document synchronization (full), publishing the syntax
+ * errors of every open document.
  */
 class Server {
 public:
-  explicit Server(Transport &transport) : _transport{transport} {}
+  explicit Server(Transport &transport);
 
   /**
    * processes messages until 'exit' or end of input; returns the process exit
@@ -45,7 +50,31 @@ private:
 
   json initialize(const json &params);
 
-  Transport &_transport;
+  // text document synchronization
+  void didOpen(const json &params);
+  void didChange(const json &params);
+  void didClose(const json &params);
+
+  /**
+   * parses the open document «uri» and publishes its diagnostics
+   */
+  void analyze(const std::string &uri);
+  void publish(const std::string &uri, const json &diagnostics, const json &version=nullptr);
+
+  /**
+   * the path passed to the parser for «uri»: «source root» relative when
+   * inside it, absolute when outside, a dummy name for non 'file:' URIs
+   */
+  static std::filesystem::path source(const std::string &uri);
+
+  struct TextDocument {
+    std::string text;
+    json        version;
+  };
+
+  Transport                           &_transport;
+  const language::Extension           *_language;
+  std::map<std::string,TextDocument>  _documents;
   bool       _initialized = false;
   bool       _shutdown    = false;
   bool       _exit        = false;

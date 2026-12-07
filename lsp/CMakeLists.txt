@@ -10,6 +10,7 @@
 
 # protocol library: kept apart from main() for testing
 add_library(lsp STATIC
+  src/convert.cpp
   src/server.cpp
   src/transport.cpp
 )
@@ -32,6 +33,21 @@ target_link_libraries(${ODOX_LSP}
     CLI11::CLI11
     lsp
 )
+
+###############################################################################
+# unit tests
+###############################################################################
+if (ODOX_UNIT_TESTS)
+  add_executable(ut-lsp tests/ut-lsp.cpp)
+  target_link_libraries(ut-lsp
+    PRIVATE
+      Boost::unit_test_framework
+      lsp
+      $<$<PLATFORM_ID:Windows>:ICU::in ICU::dt ICU::uc>
+  )
+  add_test(NAME lsp-unit COMMAND ut-lsp)
+  set_tests_properties(lsp-unit PROPERTIES LABELS "LSP;UNIT_TEST")
+endif()
 
 ###############################################################################
 # end-to-end tests: a message sequence sent to the server, the replies
@@ -59,5 +75,6 @@ if (ODOX_UNIT_TESTS AND Python_FOUND)
   endfunction()
 
   lsp_test(NAME lifecycle)
+  lsp_test(NAME diagnostics)
   lsp_test(NAME protocol-errors EXIT 1)
 endif()
