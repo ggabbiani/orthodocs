@@ -264,7 +264,8 @@ json Server::initialize(const json &) {
 void Server::didOpen(const json &params) {
   const auto &doc = params.at("textDocument");
   const auto  uri = doc.at("uri").get<string>();
-  _documents[uri] = {doc.at("text").get<string>(),doc.value("version",json())};
+  // the source path costs filesystem calls: computed once
+  _documents[uri] = {doc.at("text").get<string>(),doc.value("version",json()),nullptr,source(uri)};
   analyze(uri);
   // dependencies parsed in advance (diagnostics already published): the first
   // hover won't wait for them
@@ -301,7 +302,7 @@ void Server::analyze(const string &uri) {
   try {
     doc::Graph graph;  // dependencies are not used yet
     // on syntax errors the last valid document is kept (outline)
-    if (auto document = _language->parse(source(uri),doc.text,0,graph,diagnostics)) {
+    if (auto document = _language->parse(doc.source,doc.text,0,graph,diagnostics)) {
       doc.document  = std::move(document);
       valid         = true;
     }
@@ -410,7 +411,8 @@ json Server::documentSymbol(const json &params) const {
   auto       i    = _documents.find(uri);
   if (i==_documents.end())
     return nullptr;
-  const auto &[text,version,document] = i->second;
+  const auto &text     = i->second.text;
+  const auto &document = i->second.document;
   auto result = json::array();
   if (!document)
     return result;
@@ -473,7 +475,7 @@ json Server::documentSymbol(const json &params) const {
 const Document *Server::dependency(const fs::path &source) {
   // open documents first: their text may be unsaved
   for (const auto &[uri,doc]: _documents)
-    if (Server::source(uri)==source)
+    if (doc.source==source)
       return doc.document.get();
 
   // checked once per scope(): documents already collected stay valid
@@ -538,18 +540,23 @@ vector<const Document*> Server::scope(const Document *document, bool callables) 
 
 Server::Target Server::target(const Document *document, const doc::Reference *definition) {
   Target t{document,definition};
-  for (const auto &item: document->index) {
-    // the documented item defined here
+  auto match = [&](const doc::Item::Owner &item) {
+    // the item defined here
     if (item->name==definition->name && item->selection.start.line==definition->range.start.line && item->selection.start.column==definition->range.start.column)
       t.item = item.get();
-    // a parameter of a documented function or module
+    // a parameter of a function or module
     else if (definition->local && callable(item.get()) && item->range.start.line==definition->scope.start.line && item->range.start.column==definition->scope.start.column)
       for (const auto &p: item->parameters)
         if (p->name==definition->name) {
           t.param = p.get();
           t.owner = item.get();
         }
-  }
+  };
+  // documented items first, then the private and nested ones
+  for (const auto &item: document->index)
+    match(item);
+  for (const auto &item: document->undocumented)
+    match(item);
   return t;
 }
 

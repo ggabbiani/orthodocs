@@ -19,6 +19,13 @@
   {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/main.scad", "version": 2}, "contentChanges": [{"text": "include <lib/inc.scad>\nuse <lib/used.scad>\n\n//! local function, changed\nfunction local_f(\n  //! the value\n  x=1\n) = x*INC_K + DEEP_K;\ny = inc_f(1) + local_f(USED_K);\nused_m();\ns = \"😀\"; z = local_f(2);\nunknown();\nw = used_m(1);\nused_m(size=2);\nfunction wrap(\n  //! wrapped value\n  x\n) = local_f(x);\n"}]}},
   {"jsonrpc": "2.0", "id": 20, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/main.scad"}, "position": {"line": 4, "character": 12}}},
   {"jsonrpc": "2.0", "id": 21, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/never-opened.scad"}, "position": {"line": 0, "character": 0}}},
+  {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/private.scad", "languageId": "scad", "version": 1, "text": "include <lib/inc.scad>\n//! private module\nmodule __pm(\n  //! the size\n  size=1\n) {\n  //! nested function\n  function nf(k) = k;\n  //! nested constant\n  NK = nf(3);\n  cube(NK);\n}\n__pm(size=2);\nx = __inc_priv();\n"}}},
+  {"jsonrpc": "2.0", "id": 40, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/private.scad"}, "position": {"line": 12, "character": 1}}},
+  {"jsonrpc": "2.0", "id": 41, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/private.scad"}, "position": {"line": 12, "character": 6}}},
+  {"jsonrpc": "2.0", "id": 42, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/private.scad"}, "position": {"line": 13, "character": 6}}},
+  {"jsonrpc": "2.0", "id": 43, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/private.scad"}, "position": {"line": 9, "character": 8}}},
+  {"jsonrpc": "2.0", "id": 44, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/private.scad"}, "position": {"line": 10, "character": 8}}},
+  {"jsonrpc": "2.0", "id": 45, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/private.scad"}, "position": {"line": 7, "character": 12}}},
   {"jsonrpc": "2.0", "id": 2, "method": "shutdown"},
   {"jsonrpc": "2.0", "method": "exit"}
 ]

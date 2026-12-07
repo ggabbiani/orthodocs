@@ -315,6 +315,11 @@ public:
   };
 
   Index       index;
+  /**
+   * items left out of the generated documentation (private and nested ones),
+   * annotated as the others: used by the language server only
+   */
+  std::vector<doc::Item::Owner> undocumented;
   const path  source;
   const int   id;
   //! every name occurrence, in source order (filled by the language extension)

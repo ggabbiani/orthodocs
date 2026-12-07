@@ -18,5 +18,12 @@
   {"jsonrpc": "2.0", "method": "textDocument/publishDiagnostics", "params": {"diagnostics": [{"message": "unknown module 'unknown'", "range": {"end": {"character": 7, "line": 11}, "start": {"character": 0, "line": 11}}, "severity": 2, "source": "orthodocs"}], "uri": "${SRC_ROOT}/hover/main.scad", "version": 2}},
   {"id": 20, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nfunction local_f(x=1)\n```\n\nlocal function, changed\n\n__Parameters:__\n\n__x__ = `1`  \nthe value\n\n---\n\n*hover/main.scad*"}, "range": {"end": {"character": 16, "line": 4}, "start": {"character": 9, "line": 4}}}},
   {"id": 21, "jsonrpc": "2.0", "result": null},
+  {"jsonrpc": "2.0", "method": "textDocument/publishDiagnostics", "params": {"diagnostics": [], "uri": "${SRC_ROOT}/hover/private.scad", "version": 1}},
+  {"id": 40, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nmodule __pm(size=1)\n```\n\nprivate module\n\n__Parameters:__\n\n__size__ = `1`  \nthe size\n\n---\n\n*hover/private.scad*"}, "range": {"end": {"character": 4, "line": 12}, "start": {"character": 0, "line": 12}}}},
+  {"id": 41, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nsize = 1\n```\n\nthe size\n\n---\n\n*parameter of module __pm*"}, "range": {"end": {"character": 9, "line": 12}, "start": {"character": 5, "line": 12}}}},
+  {"id": 42, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nfunction __inc_priv()\n```\n\nprivate: not documented, but a definition\n\n---\n\n*hover/lib/inc.scad*"}, "range": {"end": {"character": 14, "line": 13}, "start": {"character": 4, "line": 13}}}},
+  {"id": 43, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nfunction nf(k)\n```\n\nnested function\n\n---\n\n*hover/private.scad*"}, "range": {"end": {"character": 9, "line": 9}, "start": {"character": 7, "line": 9}}}},
+  {"id": 44, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nNK = nf(3)\n```\n\nnested constant\n\n---\n\n*hover/private.scad*"}, "range": {"end": {"character": 9, "line": 10}, "start": {"character": 7, "line": 10}}}},
+  {"id": 45, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nfunction nf(k)\n```\n\nnested function\n\n---\n\n*hover/private.scad*"}, "range": {"end": {"character": 13, "line": 7}, "start": {"character": 11, "line": 7}}}},
   {"id": 2, "jsonrpc": "2.0", "result": null}
 ]

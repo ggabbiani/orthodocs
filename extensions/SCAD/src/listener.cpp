@@ -289,14 +289,15 @@ void Listener::exitFunction_def(Parser::Function_defContext *ctx)  {
   auto key  = func->documentKey();
 #endif // NDEBUG
 
+  // annotate if any comment just before function definition
+  if (auto data  = prevAnnoData(_tokens, ctx); !data.empty())
+    annotate(func.get(), data);
   if (!func->nested && !func->privateId()) {
-    // annotate if any comment just before function definition
-    if (auto data  = prevAnnoData(_tokens, ctx); !data.empty())
-      annotate(func.get(), data);
     // duplicates are recorded: the command line treats them as fatal
     if (auto [i,success] = _document->index.emplace(move(func)); !success)
       _document->errors.push_back(error::info("Duplicate key «"+(*i)->documentKey()+"» in same document"));
-  }
+  } else
+    _document->undocumented.push_back(move(func));
   curr_item.pop();
 }
 
@@ -318,13 +319,14 @@ void Listener::exitModule_def(Parser::Module_defContext * ctx) {
   auto  key = mod->documentKey();
 #endif // NDEBUG
 
+  // annotate if any comment just before module definition
+  if (auto data  = prevAnnoData(_tokens, ctx); !data.empty())
+    annotate(mod.get(), data);
   if (!mod->nested && !mod->privateId()) {
-    // annotate if any comment just before function definition
-    if (auto data  = prevAnnoData(_tokens, ctx); !data.empty())
-      annotate(mod.get(), data);
     if (auto [i,success] = _document->index.emplace(move(mod)); !success)
       _document->errors.push_back(error::info("Key «"+(*i)->documentKey()+"» already present in document"));
-  }
+  } else
+    _document->undocumented.push_back(move(mod));
   curr_item.pop();
 }
 
@@ -399,12 +401,14 @@ void Listener::enterAssignment(Parser::AssignmentContext *ctx) {
 
 void Listener::exitAssignment(Parser::AssignmentContext *ctx) {
   if (dynamic_cast<Parser::StatContext*>(ctx->parent) && curr_variable.size()) {
-    if (auto &var = curr_variable.top(); !var->nested && !var->privateId()) {
-      if (auto data = prevAnnoData(_tokens, ctx); !data.empty())
-        annotate(curr_variable.top().get(),data);
+    auto &var = curr_variable.top();
+    if (auto data = prevAnnoData(_tokens, ctx); !data.empty())
+      annotate(var.get(),data);
+    if (!var->nested && !var->privateId()) {
       if (auto [i,success] = _document->index.emplace(move(var)); !success)
         _document->errors.push_back(error::info("Key «"+(*i)->documentKey()+"» already present in document"));
-    }
+    } else
+      _document->undocumented.push_back(move(var));
     curr_variable.pop();
   }
 }

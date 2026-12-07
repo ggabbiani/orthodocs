@@ -112,9 +112,26 @@ For more complex tasks consult the full command option list:
 
 - syntax errors, reported while typing;
 - unknown modules and functions (warnings), checked against the definitions visible as OpenSCAD sees them, built-ins included. Files with an unresolved `include`/`use` (missing, or outside the source root) are not checked, the unresolved path being reported instead;
-- the document outline: public variables, functions and modules, with their parameters;
-- documentation on hover: signature, annotation and parameters of variables, functions and modules, searched as OpenSCAD does in the document, in its includes and (functions and modules only) in its used packages. Functions and modules with the same name are told apart by the grammar, and named arguments show the documentation of the parameter they set;
+- duplicate definitions and parameters (warnings);
+- the document outline: variables, functions and modules, private and nested ones included, with their parameters;
+- documentation on hover: signature, annotation and parameters of variables, functions and modules (private and nested ones included), searched as OpenSCAD does in the document, in its includes and (functions and modules only) in its used packages. Functions and modules with the same name are told apart by the grammar, and named arguments show the documentation of the parameter they set;
 - go to definition, in the same file or in another one, private and nested definitions included.
+
+### Source analysis
+
+The server does not look at the open file alone: it follows its `include` and `use` statements through the source tree, with the same visibility rules as OpenSCAD:
+
+- `include` is textual and transitive: everything in the included file becomes visible, together with what that file includes;
+- `use` brings in functions and modules only, and is not transitive;
+- nested definitions are visible only inside the block that contains them.
+
+A name is then checked against what OpenSCAD would actually see at that point, not against every definition in the project. This finds real errors that OpenSCAD reports only at run time, and only on the code paths that are executed. On [OFL](https://github.com/ggabbiani/OFL) it found:
+
+- a module that used a function visible only through an `include` of the caller, so it failed when used from another file;
+- calls to a function that was not defined anywhere;
+- a function with the same parameter declared twice, where OpenSCAD silently keeps the last one.
+
+When the scope can't be fully known (an `include`/`use` that can't be resolved, or a dependency with syntax errors) the unknown names are not reported, to avoid false warnings.
 
 For VSCodium and VS Code there is the *OrthoDocs for OpenSCAD* extension, attached to every release: see [Installing the extension](INSTALL.md#vscodium--vs-code-extension).
 
@@ -128,7 +145,7 @@ The editor starts it, usually with the workspace folder as source root:
 | -h,--help          | **FLAG** - Print the help message and exit
 | -o,--orthodox      | **FLAG** - Same as `orthodocs`
 | --unorthodox       | **FLAG** - Same as `orthodocs`
-| -p,--private       | **OPTION** - Same as `orthodocs`: private items are left out of the outline
+| -p,--private       | **OPTION** - Same as `orthodocs`: the prefix of the private items, left out of the generated documentation but not of the editor features
 | -s,--src-root      | **OPTION** - Source tree root: an existing directory, the current one when missing
 | -V,--verbosity     | **OPTION** - Same as `orthodocs`: the messages go to stderr, stdout being reserved to the protocol
 | -v,--version       | **FLAG** - Display program version information and exit

@@ -70,7 +70,7 @@ private:
     const Document        *document;
     //! the definition reference (name position)
     const doc::Reference  *definition;
-    //! the documented item, if any (private and nested items are not)
+    //! the item with its annotation, if any
     const doc::Item       *item   = nullptr;
     //! the documented parameter and its function or module, if any
     const doc::Parameter  *param  = nullptr;
@@ -150,6 +150,8 @@ private:
     json            version;
     //! the last document built without syntax errors (nullptr if none)
     Document::Owner document;
+    //! source path, computed once (see source())
+    std::filesystem::path source;
   };
 
   Transport                           &_transport;

@@ -427,3 +427,46 @@ BOOST_AUTO_TEST_CASE( ut_duplicate_cli ) {
     BOOST_CHECK(string(e.what()).find("Key «variable x» already present in document")!=string::npos);
   }
 }
+
+BOOST_AUTO_TEST_CASE( ut_undocumented ) {
+  Diagnostics diagnostics;
+  auto document = parse_buffer_test("unsaved.scad",
+    "//! public module\n"
+    "module m() {\n"
+    "  //! nested constant\n"
+    "  K = 1;\n"
+    "  //! nested module\n"
+    "  module n(a) {}\n"
+    "}\n"
+    "//! private function\n"
+    "function __f(\n"
+    "  //! the value\n"
+    "  x\n"
+    ") = x;\n"
+    "__V = 2;\n",
+    diagnostics);
+  BOOST_REQUIRE(diagnostics.empty());
+  BOOST_REQUIRE(document);
+  BOOST_CHECK(document->errors.empty());
+  // the generated documentation is unchanged
+  BOOST_CHECK(has_item(*document,"m"));
+  for (const auto *name: {"K","n","__f","__V"})
+    BOOST_CHECK_MESSAGE(!has_item(*document,name),name);
+  // the others are kept, annotated, for the language server
+  auto undocumented = [&document](const string &name) -> const doc::Item * {
+    for (const auto &item: document->undocumented)
+      if (item->name==name)
+        return item.get();
+    return nullptr;
+  };
+  for (const auto *name: {"K","n","__f","__V"})
+    BOOST_CHECK_MESSAGE(undocumented(name),name);
+  BOOST_CHECK(!undocumented("m"));
+  const auto *f = undocumented("__f");
+  BOOST_REQUIRE(f);
+  BOOST_CHECK(f->annotation.data().find("private function")!=string::npos);
+  BOOST_REQUIRE_EQUAL(f->parameters.size(),1u);
+  BOOST_CHECK(f->parameters[0]->annotation.data().find("the value")!=string::npos);
+  BOOST_REQUIRE(undocumented("K"));
+  BOOST_CHECK(undocumented("K")->annotation.data().find("nested constant")!=string::npos);
+}
