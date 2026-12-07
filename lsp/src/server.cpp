@@ -17,7 +17,10 @@
 
 #include <spdlog/spdlog.h>
 
+#include <algorithm>
 #include <exception>
+#include <tuple>
+#include <vector>
 
 using namespace std;
 
@@ -28,6 +31,7 @@ namespace {
 // LSP constants
 enum TextDocumentSyncKind {Full=1};
 enum DiagnosticSeverity {Error=1};
+enum SymbolKind {Module=2, Function=12, Variable=13};
 
 /*
  * the innermost message of a (possibly nested) exception, without the
@@ -47,6 +51,32 @@ string message(const exception &e) {
 
 lsp::json position(string_view text, size_t line, size_t column) {
   return {{"line",line},{"character",lsp::utf16Column(lsp::line(text,line),column)}};
+}
+
+// model range (1-based lines, code point columns) to LSP range
+lsp::json range(string_view text, const doc::Range &r) {
+  return {
+    {"start",position(text,r.start.line ? r.start.line-1 : 0,r.start.column)},
+    {"end",  position(text,r.end.line   ? r.end.line-1   : 0,r.end.column)}
+  };
+}
+
+// only the first line of multi-line values
+string firstLine(const string &value) {
+  auto nl = value.find_first_of("\r\n");
+  return nl==string::npos ? value : value.substr(0,nl)+"…";
+}
+
+lsp::json symbol(string_view text, const string &name, int kind, const string &detail, const doc::Range &whole, const doc::Range &selection) {
+  lsp::json result = {
+    {"name",name},
+    {"kind",kind},
+    {"range",range(text,whole)},
+    {"selectionRange",range(text,selection)}
+  };
+  if (!detail.empty())
+    result["detail"] = detail;
+  return result;
 }
 
 } // namespace
@@ -115,6 +145,8 @@ void Server::dispatch(const json &message) {
       didChange(params);
     } else if (method=="textDocument/didClose") {
       didClose(params);
+    } else if (method=="textDocument/documentSymbol") {
+      reply(id,documentSymbol(params));
     } else if (request) {
       error(id,MethodNotFound,"Method not found: "+method);
     }
@@ -137,7 +169,8 @@ void Server::error(const json &id, int code, const string &message) {
 json Server::initialize(const json &) {
   return {
     {"capabilities",{
-      {"textDocumentSync",{{"openClose",true},{"change",Full}}}
+      {"textDocumentSync",{{"openClose",true},{"change",Full}}},
+      {"documentSymbolProvider",true}
     }},
     {"serverInfo",{{"name","orthodocs-lsp"},{"version",ODOX_VERSION_STR}}}
   };
@@ -173,12 +206,14 @@ void Server::didClose(const json &params) {
 }
 
 void Server::analyze(const string &uri) {
-  const auto                        &doc = _documents.at(uri);
+  auto                              &doc = _documents.at(uri);
   language::Extension::Diagnostics  diagnostics;
   auto                              result = json::array();
   try {
     doc::Graph graph;  // dependencies are not used yet
-    _language->parse(source(uri),doc.text,0,graph,diagnostics);
+    // on syntax errors the last valid document is kept (outline)
+    if (auto document = _language->parse(source(uri),doc.text,0,graph,diagnostics))
+      doc.document = std::move(document);
   } catch(const exception &e) {
     // semantic errors (i.e. duplicate definitions) have no position yet
     spdlog::debug("{}: {}",uri,e.what());
@@ -202,6 +237,48 @@ void Server::analyze(const string &uri) {
     });
   }
   publish(uri,result,doc.version);
+}
+
+json Server::documentSymbol(const json &params) const {
+  const auto uri  = params.at("textDocument").at("uri").get<string>();
+  auto       i    = _documents.find(uri);
+  if (i==_documents.end())
+    return nullptr;
+  const auto &[text,version,document] = i->second;
+  auto result = json::array();
+  if (!document)
+    return result;
+
+  // the index holds only the public, not nested items: sorted by position
+  vector<const doc::Item*> items;
+  for (const auto &item: document->index)
+    if (item->type!="package")
+      items.push_back(item.get());
+  sort(items.begin(),items.end(),[](const doc::Item *a, const doc::Item *b) {
+    return tie(a->range.start.line,a->range.start.column)<tie(b->range.start.line,b->range.start.column);
+  });
+
+  for (const auto *item: items) {
+    if (item->type=="variable") {
+      result.push_back(symbol(text,item->name,Variable,firstLine(item->defaults),item->range,item->selection));
+      continue;
+    }
+    string signature = "(";
+    auto   children  = json::array();
+    for (const auto &p: item->parameters) {
+      if (signature.size()>1)
+        signature += ", ";
+      signature += p->name;
+      if (!p->defaults.empty())
+        signature += '='+firstLine(p->defaults);
+      children.push_back(symbol(text,p->name,Variable,firstLine(p->defaults),p->range,p->selection));
+    }
+    signature += ')';
+    auto s = symbol(text,item->name,item->type=="function" ? Function : Module,signature,item->range,item->selection);
+    s["children"] = children;
+    result.push_back(s);
+  }
+  return result;
 }
 
 void Server::publish(const string &uri, const json &diagnostics, const json &version) {

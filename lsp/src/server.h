@@ -21,8 +21,8 @@ namespace lsp {
 
 /**
  * Dispatches LSP messages: lifecycle (initialize, initialized, shutdown and
- * exit) and text document synchronization (full), publishing the syntax
- * errors of every open document.
+ * exit), text document synchronization (full) publishing the syntax errors
+ * of every open document, and document outline (textDocument/documentSymbol).
  */
 class Server {
 public:
@@ -55,6 +55,9 @@ private:
   void didChange(const json &params);
   void didClose(const json &params);
 
+  // language features
+  json documentSymbol(const json &params) const;
+
   /**
    * parses the open document «uri» and publishes its diagnostics
    */
@@ -68,8 +71,10 @@ private:
   static std::filesystem::path source(const std::string &uri);
 
   struct TextDocument {
-    std::string text;
-    json        version;
+    std::string     text;
+    json            version;
+    //! the last document built without syntax errors (nullptr if none)
+    Document::Owner document;
   };
 
   Transport                           &_transport;

@@ -76,5 +76,6 @@ if (ODOX_UNIT_TESTS AND Python_FOUND)
 
   lsp_test(NAME lifecycle)
   lsp_test(NAME diagnostics)
+  lsp_test(NAME outline)
   lsp_test(NAME protocol-errors EXIT 1)
 endif()

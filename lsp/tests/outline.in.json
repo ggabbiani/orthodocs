@@ -1,0 +1,11 @@
+[
+  {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"processId": null, "rootUri": "${SRC_ROOT}", "capabilities": {}}},
+  {"jsonrpc": "2.0", "method": "initialized", "params": {}},
+  {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "${SRC_ROOT}/outline.scad", "languageId": "openscad", "version": 1, "text": "// outline sample\nw = [\n  1,\n  2\n];\nfunction f(a, b=1) = a+b;\nmodule m(size=\"a\nb\", c) {\n  inner = 1;\n  module nested() {}\n}\n__hidden = 0;\ns = \"😀\"; ñandú = 2;\n"}}},
+  {"jsonrpc": "2.0", "id": 2, "method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "${SRC_ROOT}/outline.scad"}}},
+  {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": "${SRC_ROOT}/outline.scad", "version": 2}, "contentChanges": [{"text": "// outline sample\nw = [\n  1,\n  2\n];\nfunction f(a, b=1) = a+b;\nmodule m(size=\"a\nb\", c) {\n  inner = 1;\n  module nested() {}\n}\n__hidden = 0;\ns = \"😀\"; ñandú = 2;\nx = ;\n"}]}},
+  {"jsonrpc": "2.0", "id": 3, "method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "${SRC_ROOT}/outline.scad"}}},
+  {"jsonrpc": "2.0", "id": 4, "method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "${SRC_ROOT}/never-opened.scad"}}},
+  {"jsonrpc": "2.0", "id": 5, "method": "shutdown"},
+  {"jsonrpc": "2.0", "method": "exit"}
+]
