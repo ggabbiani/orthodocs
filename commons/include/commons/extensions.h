@@ -74,7 +74,8 @@ public:
 
   /**
    * Command line flavour: lexer errors are printed on stderr, the first parser
-   * error is thrown as std::invalid_argument.
+   * error is thrown as std::invalid_argument, the first Document::errors one
+   * (i.e. a duplicate definition) as std::domain_error.
    */
   Document::Owner parse(const std::filesystem::path &source, Document::Id id, doc::Graph &graph) const;
 

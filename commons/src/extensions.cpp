@@ -35,6 +35,9 @@ Document::Owner Extension::parse(const filesystem::path &source, Document::Id id
 Document::Owner Extension::parse(const filesystem::path &source, Document::Id id, doc::Graph &graph) const {
   Diagnostics diagnostics;
   auto document = parse(source,id,graph,diagnostics);
+  // i.e. duplicate definitions
+  if (document && !document->errors.empty())
+    throw domain_error(document->errors.front());
   for (const auto &d: diagnostics) {
     if (d.source==Diagnostic::Source::lexer) {
       // same format as the ANTLR ConsoleErrorListener

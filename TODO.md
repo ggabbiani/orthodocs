@@ -24,15 +24,16 @@
 
 ## TODOs for v1.6
 
-- [ ] language server outline: it shows only what orthodocs documents, since the document index excludes private (`__` prefix) and nested items. Evaluate a server option to show them too;
-- [ ] language server: a duplicate definition in the same file makes the SCAD listener throw ("Duplicate key"). The server catches it, but reports it at the start of the file: it should point to the duplicate definition;
+- [x] language server outline: it shows only what orthodocs documents, since the document index excludes private (`__` prefix) and nested items. Evaluate a server option to show them too;
+- [x] language server: a duplicate definition in the same file makes the SCAD listener throw ("Duplicate key"). The server catches it, but reports it at the start of the file: it should point to the duplicate definition;
 - [x] VSCodium client: provide its own OpenSCAD syntax highlighting, removing the dependency on other OpenSCAD extensions for it;
 - [ ] VSCodium client: LSP semantic tokens from the ANTLR lexer, on top of the TextMate grammar (i.e. user defined functions, modules, variables and parameters told apart);
 - [ ] VSCodium client: multi-root workspaces use the first folder as source root for every file;
 - [ ] language server hover: packages reached through OPENSCADPATH (library directories) are not searched, only the ones under the source root;
 - [ ] language server hover: cross-references inside annotations could become links to the referenced definitions;
 - [ ] language server hover: improve the Markdown rendering of the annotations, tables in particular;
-- [ ] language server hover: a name passed as a positional argument (i.e. 'octant' in 'fl_octant(octant, bbox=bbox)') shows only the variable it refers to; show also the documentation of the callee parameter it is bound to (needs the positional arguments recorded with their index and callee);
+- [x] language server hover: a name passed as a positional argument (i.e. 'octant' in 'fl_octant(octant, bbox=bbox)') shows only the variable it refers to; show also the documentation of the callee parameter it is bound to (needs the positional arguments recorded with their index and callee);
+- [ ] README: highlight the source analysis of the language server and its ability to find real errors (i.e. on OFL: names not visible as OpenSCAD sees them, undefined functions, duplicate parameters, stacked modifiers rejected before the grammar fix);
 - [ ] language server: unknown variables too (needs the local scopes of for, let, list comprehensions and function literals; '$' variables are dynamic);
 - [ ] language server: unknown names in files meant to be included are reported as if standalone (OpenSCAD looks them up in the including file): evaluate a lower severity for them (needs to know who includes whom).
 - [ ] once the VSCodium plugin is complete: add Dependabot (GitHub Actions, npm dependencies of vscode/);

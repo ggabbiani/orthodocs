@@ -117,8 +117,20 @@ struct Reference {
    */
   bool  local       = false;
   Range scope;
-  //! function and module definitions only: the whole definition
+  /**
+   * definitions only: the whole definition (function or module definition,
+   * assignment, parameter)
+   */
   Range body;
+  //! variable and parameter definitions only: the assigned (default) value
+  std::string value;
+
+  /**
+   * a name passed as positional argument (i.e. 'a' in 'f(a)'): the 0-based
+   * position among the positional arguments of the call to «callee», -1
+   * otherwise
+   */
+  int position = -1;
 };
 
 class Parameter {
@@ -307,6 +319,11 @@ public:
   const int   id;
   //! every name occurrence, in source order (filled by the language extension)
   std::vector<doc::Reference> references;
+  /**
+   * errors that don't prevent the document creation, but that the command
+   * line treats as fatal (i.e. duplicate definitions)
+   */
+  std::vector<std::string> errors;
 };
 
 namespace doc {

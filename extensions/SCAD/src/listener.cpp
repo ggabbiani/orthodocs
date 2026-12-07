@@ -144,11 +144,11 @@ void reference(Document &document, ::doc::Reference::Kind kind, antlr4::tree::Te
  * records a definition, visible in the nearest enclosing block (or module
  * definition when its body is not a block): global when there is none
  */
-void definition(Document &document, ::doc::Reference::Kind kind, antlr4::tree::TerminalNode *id, antlr4::ParserRuleContext *ctx, antlr4::ParserRuleContext *body=nullptr) {
+void definition(Document &document, ::doc::Reference::Kind kind, antlr4::tree::TerminalNode *id, antlr4::ParserRuleContext *ctx, antlr4::ParserRuleContext *body, const std::string &value={}) {
   ::doc::Reference ref{kind,id->getText(),rangeOf(id->getSymbol())};
-  ref.definition = true;
-  if (body)
-    ref.body = rangeOf(body);
+  ref.definition  = true;
+  ref.body        = rangeOf(body);
+  ref.value       = value;
   for (auto *p = dynamic_cast<antlr4::ParserRuleContext*>(ctx->parent); p; p = dynamic_cast<antlr4::ParserRuleContext*>(p->parent)) {
     if (dynamic_cast<scad::SCADParser::BlockContext*>(p) || dynamic_cast<scad::SCADParser::Module_defContext*>(p)) {
       ref.local = true;
@@ -160,12 +160,46 @@ void definition(Document &document, ::doc::Reference::Kind kind, antlr4::tree::T
 }
 
 /*
+ * the call a positional argument made only of a name belongs to, with its
+ * position among the positional arguments: «lookup» → expr → argument →
+ * arguments → function call or module instantiation
+ */
+void positional(::doc::Reference &ref, scad::SCADParser::LookupContext *lookup) {
+  using Parser = scad::SCADParser;
+  auto *expr = dynamic_cast<Parser::ExprContext*>(lookup->parent);
+  if (!expr || expr->children.size()!=1)
+    return;
+  auto *argument  = dynamic_cast<Parser::ArgumentContext*>(expr->parent);
+  auto *arguments = argument ? dynamic_cast<Parser::ArgumentsContext*>(argument->parent) : nullptr;
+  if (!arguments)
+    return;
+  auto *call = arguments->parent;
+  if (auto *f = dynamic_cast<Parser::Function_callContext*>(call); f && f->ID()) {
+    ref.calleeKind  = ::doc::Reference::Kind::function;
+    ref.callee      = f->ID()->getText();
+  } else if (auto *m = dynamic_cast<Parser::Module_instContext*>(call); m && m->ID()) {
+    ref.calleeKind  = ::doc::Reference::Kind::module;
+    ref.callee      = m->ID()->getText();
+  } else
+    return;
+  ref.position = 0;
+  for (auto *a: arguments->argument()) {
+    if (a==argument)
+      break;
+    if (!a->assignment())
+      ++ref.position;
+  }
+}
+
+/*
  * records a parameter definition: visible only in its function or module
  */
-void parameter(Document &document, antlr4::tree::TerminalNode *id, antlr4::ParserRuleContext *def) {
+void parameter(Document &document, antlr4::tree::TerminalNode *id, antlr4::ParserRuleContext *def, antlr4::ParserRuleContext *body, const std::string &value={}) {
   ::doc::Reference ref{::doc::Reference::Kind::variable,id->getText(),rangeOf(id->getSymbol())};
   ref.definition  = true;
   ref.local       = true;
+  ref.body        = rangeOf(body);
+  ref.value       = value;
   ref.scope       = rangeOf(def);
   document.references.push_back(std::move(ref));
 }
@@ -259,8 +293,9 @@ void Listener::exitFunction_def(Parser::Function_defContext *ctx)  {
     // annotate if any comment just before function definition
     if (auto data  = prevAnnoData(_tokens, ctx); !data.empty())
       annotate(func.get(), data);
+    // duplicates are recorded: the command line treats them as fatal
     if (auto [i,success] = _document->index.emplace(move(func)); !success)
-      throw std::domain_error(error::info("Duplicate key «"+(*i)->documentKey()+"» in same document"));
+      _document->errors.push_back(error::info("Duplicate key «"+(*i)->documentKey()+"» in same document"));
   }
   curr_item.pop();
 }
@@ -288,7 +323,7 @@ void Listener::exitModule_def(Parser::Module_defContext * ctx) {
     if (auto data  = prevAnnoData(_tokens, ctx); !data.empty())
       annotate(mod.get(), data);
     if (auto [i,success] = _document->index.emplace(move(mod)); !success)
-      throw std::domain_error(error::info("Key «"+(*i)->documentKey()+"» already present in document"));
+      _document->errors.push_back(error::info("Key «"+(*i)->documentKey()+"» already present in document"));
   }
   curr_item.pop();
 }
@@ -323,9 +358,12 @@ void Listener::exitParameter(Parser::ParameterContext *ctx) {
 void Listener::enterLookup(Parser::LookupContext *ctx) {
   auto value = ctx->ID()->getText();
   if (auto *param = dynamic_cast<Parser::ParameterContext*>(ctx->parent))
-    parameter(*_document,ctx->ID(),dynamic_cast<antlr4::ParserRuleContext*>(param->parent));
-  else
-    reference(*_document,::doc::Reference::Kind::variable,ctx->ID());
+    parameter(*_document,ctx->ID(),dynamic_cast<antlr4::ParserRuleContext*>(param->parent),ctx);
+  else {
+    ::doc::Reference ref{::doc::Reference::Kind::variable,value,rangeOf(ctx->ID()->getSymbol())};
+    positional(ref,ctx);
+    _document->references.push_back(std::move(ref));
+  }
   if (curr_parameter) {
     if (dynamic_cast<Parser::ParameterContext*>(ctx->parent)) {
       curr_parameter->name      = value;
@@ -339,9 +377,9 @@ void Listener::enterAssignment(Parser::AssignmentContext *ctx) {
   auto defaults = ctx->expr()->getText();
   // named arguments are recorded by enterArgument()
   if (auto *param = dynamic_cast<Parser::ParameterContext*>(ctx->parent))
-    parameter(*_document,ctx->ID(),dynamic_cast<antlr4::ParserRuleContext*>(param->parent));
+    parameter(*_document,ctx->ID(),dynamic_cast<antlr4::ParserRuleContext*>(param->parent),ctx,defaults);
   else if (dynamic_cast<Parser::StatContext*>(ctx->parent))
-    definition(*_document,::doc::Reference::Kind::variable,ctx->ID(),ctx);
+    definition(*_document,::doc::Reference::Kind::variable,ctx->ID(),ctx,ctx,defaults);
   else if (!dynamic_cast<Parser::ArgumentContext*>(ctx->parent))
     reference(*_document,::doc::Reference::Kind::variable,ctx->ID());
   if (dynamic_cast<Parser::StatContext*>(ctx->parent)) {
@@ -365,7 +403,7 @@ void Listener::exitAssignment(Parser::AssignmentContext *ctx) {
       if (auto data = prevAnnoData(_tokens, ctx); !data.empty())
         annotate(curr_variable.top().get(),data);
       if (auto [i,success] = _document->index.emplace(move(var)); !success)
-        throw std::domain_error(error::info("Key «"+(*i)->documentKey()+"» already present in document"));
+        _document->errors.push_back(error::info("Key «"+(*i)->documentKey()+"» already present in document"));
     }
     curr_variable.pop();
   }

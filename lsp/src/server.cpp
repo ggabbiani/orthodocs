@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <exception>
+#include <functional>
 #include <set>
 #include <fstream>
 #include <iterator>
@@ -352,6 +353,20 @@ json Server::semantic(const Document *document, const string &text) {
         ? "'"+u.path+"' not found: names defined there are not checked"
         : "'"+u.path+"' is outside the source root: names defined there are not checked");
 
+  // definitions repeated in the same scope: OpenSCAD keeps the last one
+  {
+    map<tuple<int,string,bool,size_t,size_t>,const doc::Reference*> seen;
+    for (const auto &r: document->references) {
+      if (!r.definition)
+        continue;
+      auto key = make_tuple(static_cast<int>(r.kind),r.name,r.local,r.scope.start.line,r.scope.start.column);
+      if (auto [i,inserted] = seen.try_emplace(key,&r); !inserted) {
+        const char *what = r.kind==Kind::function ? "function" : r.kind==Kind::module ? "module" : "variable";
+        diagnostic(r.range,Warning,string(what)+" '"+r.name+"' already defined at line "+to_string(i->second->range.start.line));
+      }
+    }
+  }
+
   // global functions and modules visible: document, includes, used packages
   set<string,less<>> functions, modules, variables;
   for (const auto *d: scope(document,true))
@@ -390,6 +405,7 @@ json Server::semantic(const Document *document, const string &text) {
 }
 
 json Server::documentSymbol(const json &params) const {
+  using Kind = doc::Reference::Kind;
   const auto uri  = params.at("textDocument").at("uri").get<string>();
   auto       i    = _documents.find(uri);
   if (i==_documents.end())
@@ -399,36 +415,59 @@ json Server::documentSymbol(const json &params) const {
   if (!document)
     return result;
 
-  // the index holds only the public, not nested items: sorted by position
-  vector<const doc::Item*> items;
-  for (const auto &item: document->index)
-    if (item->type!="package")
-      items.push_back(item.get());
-  sort(items.begin(),items.end(),[](const doc::Item *a, const doc::Item *b) {
-    return tie(a->range.start.line,a->range.start.column)<tie(b->range.start.line,b->range.start.column);
-  });
-
-  for (const auto *item: items) {
-    if (item->type=="variable") {
-      result.push_back(symbol(text,item->name,Variable,firstLine(item->defaults),item->range,item->selection));
+  // every definition, private and nested ones included, in source order
+  vector<const doc::Reference*> defs;
+  for (const auto &r: document->references)
+    if (r.definition)
+      defs.push_back(&r);
+  auto starts = [](const doc::Range &a, const doc::Range &b) {
+    return a.start.line==b.start.line && a.start.column==b.start.column;
+  };
+  auto callable = [](const doc::Reference *r) {return r->kind==Kind::function || r->kind==Kind::module;};
+  // parameters of a function or module: local definitions whose scope is it
+  auto parameter = [&](const doc::Reference *r, const doc::Reference *owner) {
+    return r->local && starts(r->scope,owner->body);
+  };
+  // parent: the function or module defining the parameter, or the innermost
+  // one containing the (block) scope of a nested definition
+  vector<int> parent(defs.size(),-1);
+  for (size_t d=0; d<defs.size(); ++d) {
+    if (!defs[d]->local)
       continue;
-    }
-    string signature = "(";
-    auto   children  = json::array();
-    for (const auto &p: item->parameters) {
-      if (signature.size()>1)
-        signature += ", ";
-      signature += p->name;
-      if (!p->defaults.empty())
-        signature += '='+firstLine(p->defaults);
-      children.push_back(symbol(text,p->name,Variable,firstLine(p->defaults),p->range,p->selection));
-    }
-    signature += ')';
-    auto s = symbol(text,item->name,item->type=="function" ? Function : Module,signature,item->range,item->selection);
-    s["children"] = children;
-    result.push_back(s);
+    for (size_t o=0; o<defs.size(); ++o)
+      if (o!=d && callable(defs[o]) && (parameter(defs[d],defs[o]) || contains(defs[o]->body,defs[d]->scope.start))) {
+        if (parent[d]<0 || tie(defs[o]->body.start.line,defs[o]->body.start.column)>tie(defs[parent[d]]->body.start.line,defs[parent[d]]->body.start.column))
+          parent[d] = o;
+      }
   }
-  return result;
+  // signatures from the parameter definitions
+  auto signature = [&](size_t o) {
+    string result = "(";
+    for (size_t d=0; d<defs.size(); ++d)
+      if (parent[d]==(int)o && parameter(defs[d],defs[o])) {
+        if (result.size()>1)
+          result += ", ";
+        result += defs[d]->name;
+        if (!defs[d]->value.empty())
+          result += '='+firstLine(defs[d]->value);
+      }
+    return result+')';
+  };
+  function<json(int)> children = [&](int o) {
+    auto nodes = json::array();
+    for (size_t d=0; d<defs.size(); ++d) {
+      if (parent[d]!=o)
+        continue;
+      const auto *r = defs[d];
+      auto kind = r->kind==Kind::function ? Function : r->kind==Kind::module ? Module : Variable;
+      auto node = symbol(text,r->name,kind,callable(r) ? signature(d) : firstLine(r->value),r->body,r->range);
+      if (callable(r))
+        node["children"] = children(d);
+      nodes.push_back(node);
+    }
+    return nodes;
+  };
+  return children(-1);
 }
 
 const Document *Server::dependency(const fs::path &source) {
@@ -566,6 +605,7 @@ optional<Server::Resolution> Server::resolve(const json &params) {
       break;
     }
 
+  result.ref = ref;
   if (ref && ref->kind==Kind::argument) {
     // named argument: the parameter of the called function or module
     for (const auto &callee: lookup(current,ref->callee,{ref->calleeKind},cursor))
@@ -593,6 +633,7 @@ optional<Server::Resolution> Server::resolve(const json &params) {
 }
 
 json Server::hover(const json &params) {
+  using Kind = doc::Reference::Kind;
   auto resolution = resolve(params);
   if (!resolution)
     return nullptr;
@@ -605,6 +646,27 @@ json Server::hover(const json &params) {
       md = markdown(t.item,t.document);
     if (!md.empty())
       value += (value.empty() ? "" : "\n\n---\n\n")+md;
+  }
+  // a name passed as positional argument: the parameter it is bound to
+  if (const auto *ref = resolution->ref; ref && ref->position>=0) {
+    const auto  &uri    = params.at("textDocument").at("uri").get_ref<const string&>();
+    const auto  *current= _documents.at(uri).document.get();
+    for (const auto &callee: lookup(current,ref->callee,{ref->calleeKind},ref->range.start)) {
+      // parameters in definition order
+      int position = 0;
+      for (const auto &r: callee.document->references)
+        if (r.definition && r.local && r.scope.start.line==callee.definition->body.start.line && r.scope.start.column==callee.definition->body.start.column) {
+          if (position++!=ref->position)
+            continue;
+          auto t = target(callee.document,&r);
+          string md = "*passed as parameter `"+r.name+"` of "+(ref->calleeKind==Kind::function ? "function" : "module")+" `"+ref->callee+"`*";
+          if (t.param && !t.param->annotation.empty())
+            md += "\n\n"+trimmed(t.param->annotation.data());
+          value += (value.empty() ? "" : "\n\n---\n\n")+md;
+          break;
+        }
+      break;  // the first callee found, as OpenSCAD
+    }
   }
   if (value.empty())
     return nullptr;

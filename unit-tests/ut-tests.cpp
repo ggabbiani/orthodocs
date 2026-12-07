@@ -379,3 +379,51 @@ BOOST_AUTO_TEST_CASE( ut_unresolved_dependencies ) {
   // resolved: under the source root
   BOOST_CHECK_EQUAL(pkg->includes.count("multiple"),1u);
 }
+
+BOOST_AUTO_TEST_CASE( ut_references_values_positional ) {
+  using Kind = doc::Reference::Kind;
+  Diagnostics diagnostics;
+  auto document = parse_buffer_test("unsaved.scad",
+    "function g(p, q=[1, 2]) = p;\n"
+    "x = g(y, q=z);\n"
+    "module m(a, b) {}\n"
+    "m(1, w);\n"
+    "x = 2;\n",
+    diagnostics);
+  BOOST_REQUIRE(diagnostics.empty());
+  BOOST_REQUIRE(document);
+  auto at = [&document](const string &name, size_t line) -> const doc::Reference & {
+    auto i = find_if(document->references.begin(),document->references.end(),[&](const doc::Reference &r) {return r.name==name && r.range.start.line==line;});
+    BOOST_REQUIRE(i!=document->references.end());
+    return *i;
+  };
+  // values and whole definitions
+  BOOST_CHECK_EQUAL(at("q",1).value,"[1,2]");
+  BOOST_CHECK_EQUAL(at("q",1).body.start.column,14u);
+  BOOST_CHECK_EQUAL(at("x",2).value,"g(y,q=z)");
+  BOOST_CHECK_EQUAL(at("x",2).body.end.column,13u);   // ';' excluded
+  BOOST_CHECK_EQUAL(at("g",1).body.start.column,0u);
+  // positional arguments
+  const auto &y = at("y",2);
+  BOOST_CHECK(y.kind==Kind::variable && y.callee=="g" && y.calleeKind==Kind::function);
+  BOOST_CHECK_EQUAL(y.position,0);
+  const auto &w = at("w",4);
+  BOOST_CHECK(w.callee=="m" && w.calleeKind==Kind::module);
+  BOOST_CHECK_EQUAL(w.position,1);
+  BOOST_CHECK_EQUAL(at("z",2).position,-1);           // value of a named argument
+  // the duplicate variable doesn't prevent the document
+  BOOST_REQUIRE_EQUAL(document->errors.size(),1u);
+  BOOST_CHECK(document->errors[0].find("Key «variable x» already present in document")!=string::npos);
+}
+
+BOOST_AUTO_TEST_CASE( ut_duplicate_cli ) {
+  ut_fixture::srcRoot(fs::path(__FILE__).parent_path()/"errors");
+  doc::Graph graph;
+  // command line flavour: duplicates are still fatal, same message
+  try {
+    language::Extension::factory("scad")->parse("duplicate.scad",0,graph);
+    BOOST_FAIL("std::domain_error expected");
+  } catch(const domain_error &e) {
+    BOOST_CHECK(string(e.what()).find("Key «variable x» already present in document")!=string::npos);
+  }
+}

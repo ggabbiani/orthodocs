@@ -78,8 +78,10 @@ private:
   };
   struct Resolution {
     //! the name under the cursor (LSP range)
-    json                range;
-    std::vector<Target> targets;
+    json                  range;
+    std::vector<Target>   targets;
+    //! what the grammar says about the name (nullptr when not known)
+    const doc::Reference  *ref = nullptr;
   };
 
   /**
