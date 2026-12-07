@@ -31,7 +31,8 @@
 - [ ] VSCodium client: multi-root workspaces use the first folder as source root for every file;
 - [ ] language server hover: packages reached through OPENSCADPATH (library directories) are not searched, only the ones under the source root;
 - [ ] language server hover: cross-references inside annotations could become links to the referenced definitions;
-- [ ] language server hover: improve the Markdown rendering of the annotations, tables in particular.
+- [ ] language server hover: improve the Markdown rendering of the annotations, tables in particular;
+- [ ] once the VSCodium plugin is complete: add Dependabot (GitHub Actions, npm dependencies of vscode/).
 
 ## Others
 
@@ -40,6 +41,7 @@
 - [ ] set -i,--ignore-prefix cli option as a regex
 - [x] fix heading id bug on items containing dollar ('$') character inside
 - [ ] implementing code coverage
+- [ ] CI Windows: MSYS2 deprecates the MINGW64 environment, migrate to UCRT64 (or CLANG64)
 - [x] fix problem with Markdown paragraph ids containing the '$' character. In that case the link resolution can fail depending on the backend engine used. While GitHub manages this cases properly, other engines like mkdocs fail.  A possible solution is to modify the function headingId() in the markdown extension.cpp substituting the '$' character with a well defined pattern like **_DOLLAR_** for example.
   Fixed with deterministic explicit heading ids ('{#id}', needs the mkdocs 'attr_list' extension): '$' becomes 'dollar-', case and non-ASCII characters are preserved.
 - [x] orthodocs's grammar rejects if (...) each [...] inside lists

@@ -183,8 +183,10 @@ optional<fs::path> uriToPath(string_view uri) {
 }
 
 string pathToUri(const fs::path &path) {
-  auto generic = path.generic_u8string();
-  string s(generic.begin(),generic.end());
+  // not generic_u8string(): libstdc++ collapses the leading '//' of UNC paths
+  auto native = path.u8string();
+  string s(native.begin(),native.end());
+  replace(s.begin(),s.end(),'\\','/');
   string result = "file://";
   if (s.rfind("//",0)==0) {  // UNC: '//host/share' → 'file://host/share'
     s.erase(0,2);

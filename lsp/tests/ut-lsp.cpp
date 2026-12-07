@@ -13,10 +13,24 @@
 
 #include "convert.h"
 
+#include <algorithm>
+
 using namespace std;
 using namespace lsp;
 
 namespace fs=std::filesystem;
+
+namespace {
+
+// '/' separated path: generic_string() collapses the leading '//' of UNC paths
+string slashed(const optional<fs::path> &path) {
+  auto u8 = path->u8string();
+  string s(u8.begin(),u8.end());
+  replace(s.begin(),s.end(),'\\','/');
+  return s;
+}
+
+}
 
 BOOST_AUTO_TEST_CASE( ut_line ) {
   const string_view text = "first\r\nsecond\n\nlast";
@@ -48,7 +62,7 @@ BOOST_AUTO_TEST_CASE( ut_uri_to_path ) {
   BOOST_CHECK_EQUAL(uriToPath("file:///C:/dir/a.scad")->generic_string(),"C:/dir/a.scad");
 #if defined(_WIN32)
   // UNC paths exist only on Windows (POSIX collapses the leading '//')
-  BOOST_CHECK_EQUAL(uriToPath("file://server/share/a.scad")->generic_string(),"//server/share/a.scad");
+  BOOST_CHECK_EQUAL(slashed(uriToPath("file://server/share/a.scad")),"//server/share/a.scad");
 #endif
   BOOST_CHECK_EQUAL(uriToPath("file:///100%/a.scad")->generic_string(),"/100%/a.scad");  // invalid escape kept
 }
@@ -60,11 +74,11 @@ BOOST_AUTO_TEST_CASE( ut_path_to_uri ) {
   BOOST_CHECK_EQUAL(pathToUri("c:/dir/a.scad"),"file:///c:/dir/a.scad");
 #if defined(_WIN32)
   BOOST_CHECK_EQUAL(pathToUri("//server/share/a.scad"),"file://server/share/a.scad");
-  BOOST_CHECK_EQUAL(uriToPath(pathToUri("//server/share/a.scad"))->generic_string(),"//server/share/a.scad");
+  BOOST_CHECK_EQUAL(slashed(uriToPath(pathToUri("//server/share/a.scad"))),"//server/share/a.scad");
 #endif
   // round trip
   for (auto p: {"/home/my dir/café.scad","c:/dir/a.scad"})
-    BOOST_CHECK_EQUAL(uriToPath(pathToUri(p))->generic_string(),p);
+    BOOST_CHECK_EQUAL(slashed(uriToPath(pathToUri(p))),p);
 }
 
 BOOST_AUTO_TEST_CASE( ut_offsets ) {
