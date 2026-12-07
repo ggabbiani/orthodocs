@@ -214,7 +214,8 @@ void Listener::enterIncl(Parser::InclContext *ctx) {
     if (!static_cast<bool>(error) && is_sub_of(inc_canonical,cli::srcRoot())) {
       auto requisite = fs::relative(inc_canonical,cli::srcRoot());
       curr_package->includes.emplace((requisite.parent_path()/requisite.stem()).string());
-    }
+    } else
+      unresolved(ctx->FILE(),static_cast<bool>(error));
   } catch(...) {
     throw_with_nested(runtime_error(ERR_CALL(ctx)));
   }
@@ -232,7 +233,8 @@ void Listener::enterUse(SCADParser::UseContext *ctx) {
   if (!static_cast<bool>(error) && is_sub_of(use_canonical,cli::srcRoot())) {
     auto requisite = fs::relative(use_canonical,cli::srcRoot());
     curr_package->uses.emplace((requisite.parent_path()/requisite.stem()).string());
-  }
+  } else
+    unresolved(ctx->FILE(),static_cast<bool>(error));
 }
 
 void Listener::enterFunction_def(Parser::Function_defContext *ctx) {
@@ -393,6 +395,15 @@ void Listener::enterArgument(Parser::ArgumentContext *ctx) {
     ref.callee      = m->ID()->getText();
   }
   _document->references.push_back(move(ref));
+}
+
+void Listener::unresolved(antlr4::tree::TerminalNode *file, bool missing) {
+  auto text = file->getText();
+  curr_package->unresolved.push_back({
+    text.substr(1,text.length()-2),
+    rangeOf(file->getSymbol()),
+    missing ? doc::Package::Unresolved::Reason::missing : doc::Package::Unresolved::Reason::outside
+  });
 }
 
 }

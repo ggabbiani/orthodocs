@@ -1,6 +1,6 @@
 [
-  {"id": 1, "jsonrpc": "2.0", "result": {"capabilities": {"documentSymbolProvider": true, "hoverProvider": true, "textDocumentSync": {"change": 1, "openClose": true}, "definitionProvider": true}, "serverInfo": {"name": "orthodocs-lsp", "version": "<any>"}}},
-  {"jsonrpc": "2.0", "method": "textDocument/publishDiagnostics", "params": {"diagnostics": [], "uri": "${SRC_ROOT}/hover/main.scad", "version": 1}},
+  {"id": 1, "jsonrpc": "2.0", "result": {"capabilities": {"definitionProvider": true, "documentSymbolProvider": true, "hoverProvider": true, "textDocumentSync": {"change": 1, "openClose": true}}, "serverInfo": {"name": "orthodocs-lsp", "version": "<any>"}}},
+  {"jsonrpc": "2.0", "method": "textDocument/publishDiagnostics", "params": {"diagnostics": [{"message": "unknown module 'unknown'", "range": {"end": {"character": 7, "line": 11}, "start": {"character": 0, "line": 11}}, "severity": 2, "source": "orthodocs"}], "uri": "${SRC_ROOT}/hover/main.scad", "version": 1}},
   {"id": 10, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nfunction local_f(x=1)\n```\n\nlocal function\n\n__Parameters:__\n\n__x__ = `1`  \nthe value\n\n---\n\n*hover/main.scad*"}, "range": {"end": {"character": 16, "line": 4}, "start": {"character": 9, "line": 4}}}},
   {"id": 11, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nx = 1\n```\n\nthe value\n\n---\n\n*parameter of function local_f*"}, "range": {"end": {"character": 5, "line": 7}, "start": {"character": 4, "line": 7}}}},
   {"id": 12, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nINC_K = 42\n```\n\nincluded constant\n\n---\n\n*hover/lib/inc.scad*"}, "range": {"end": {"character": 11, "line": 7}, "start": {"character": 6, "line": 7}}}},
@@ -14,7 +14,7 @@
   {"id": 30, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nmodule used_m(size=1)\n```\n\nused module\n\n---\n\n*hover/lib/used.scad*"}, "range": {"end": {"character": 6, "line": 9}, "start": {"character": 0, "line": 9}}}},
   {"id": 31, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nfunction used_m(v)\n```\n\nused function, same name as the module\n\n__Parameters:__\n\n__v__  \nthe value\n\n---\n\n*hover/lib/used.scad*"}, "range": {"end": {"character": 10, "line": 12}, "start": {"character": 4, "line": 12}}}},
   {"id": 32, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nsize = 1\n```\n\n---\n\n*parameter of module used_m*"}, "range": {"end": {"character": 11, "line": 13}, "start": {"character": 7, "line": 13}}}},
-  {"jsonrpc": "2.0", "method": "textDocument/publishDiagnostics", "params": {"diagnostics": [], "uri": "${SRC_ROOT}/hover/main.scad", "version": 2}},
+  {"jsonrpc": "2.0", "method": "textDocument/publishDiagnostics", "params": {"diagnostics": [{"message": "unknown module 'unknown'", "range": {"end": {"character": 7, "line": 11}, "start": {"character": 0, "line": 11}}, "severity": 2, "source": "orthodocs"}], "uri": "${SRC_ROOT}/hover/main.scad", "version": 2}},
   {"id": 20, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nfunction local_f(x=1)\n```\n\nlocal function, changed\n\n__Parameters:__\n\n__x__ = `1`  \nthe value\n\n---\n\n*hover/main.scad*"}, "range": {"end": {"character": 16, "line": 4}, "start": {"character": 9, "line": 4}}}},
   {"id": 21, "jsonrpc": "2.0", "result": null},
   {"id": 2, "jsonrpc": "2.0", "result": null}

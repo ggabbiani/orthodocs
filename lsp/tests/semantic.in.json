@@ -1,0 +1,9 @@
+[
+  {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"processId": null, "rootUri": "${SRC_ROOT}", "capabilities": {}}},
+  {"jsonrpc": "2.0", "method": "initialized", "params": {}},
+  {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "${SRC_ROOT}/semantic/main.scad", "languageId": "scad", "version": 1, "text": "include <lib/inc.scad>\nuse <lib/used.scad>\n\nmodule outer() {\n  module inner() {}\n  inner();\n}\ninner();\nmissing_m();\nx = missing_f(1);\ncube(inc_f());\ninc_m();\nused_m();\ny = used_f() + len([1]);\nlit = function(a) a;\nz = lit(1);\nw = let(g = function(b) b) g(2);\nv = used_v;\n*%square(1);\n"}}},
+  {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": "${SRC_ROOT}/semantic/main.scad", "version": 2}, "contentChanges": [{"text": "include <lib/inc.scad>\nuse <lib/used.scad>\n\nmodule outer() {\n  module inner() {}\n  inner();\n}\ninner();\nmissing_m();\nx = missing_f(1);\ncube(inc_f());\ninc_m();\nused_m();\ny = used_f() + len([1]);\nlit = function(a) a;\nz = lit(1);\nw = let(g = function(b) b) g(2);\nv = used_v;\n*%square(1);\nmodule missing_m() {}\n"}]}},
+  {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "${SRC_ROOT}/semantic/unresolved.scad", "languageId": "scad", "version": 1, "text": "include <nowhere.scad>\nmissing_m();\n"}}},
+  {"jsonrpc": "2.0", "id": 2, "method": "shutdown"},
+  {"jsonrpc": "2.0", "method": "exit"}
+]

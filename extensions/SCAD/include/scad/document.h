@@ -73,6 +73,19 @@ public:
   std::filesystem::path path;
   std::set<std::string,std::less<>> uses;
   std::set<std::string,std::less<>> includes;
+
+  /**
+   * include/use statements not resolved: the file is missing (relative to the
+   * package directory) or outside the source root (i.e. a library found
+   * through OPENSCADPATH)
+   */
+  struct Unresolved {
+    enum class Reason {missing, outside};
+    std::string   path;   // as written, without angle brackets
+    ::doc::Range  range;  // of the path, angle brackets included
+    Reason        reason;
+  };
+  std::vector<Unresolved> unresolved;
 };
 
 class Variable : public ::doc::Item {

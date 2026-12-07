@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <exception>
+#include <set>
 #include <fstream>
 #include <iterator>
 #include <tuple>
@@ -33,7 +34,24 @@ namespace {
 
 // LSP constants
 enum TextDocumentSyncKind {Full=1};
-enum DiagnosticSeverity {Error=1};
+enum DiagnosticSeverity {Error=1, Warning=2, Information=3};
+
+// OpenSCAD built-ins (from its sources), deprecated ones still accepted included
+const set<string,less<>> builtinModules{
+  "children","circle","color","cube","cylinder","difference","fill","group","hull","import",
+  "intersection","linear_extrude","minkowski","mirror","multmatrix","offset","polygon",
+  "polyhedron","projection","render","resize","roof","rotate","rotate_extrude","scale",
+  "sphere","square","surface","text","translate","union",
+  // deprecated
+  "assign","child","dxf_linear_extrude","dxf_rotate_extrude","import_dxf","import_off","import_stl"
+};
+const set<string,less<>> builtinFunctions{
+  "abs","acos","asin","atan","atan2","ceil","chr","concat","cos","cross","dxf_cross","dxf_dim",
+  "exp","floor","fontmetrics","fragments","has_key","import","is_bool","is_function","is_list",
+  "is_num","is_object","is_string","is_undef","len","ln","log","lookup","max","min","norm",
+  "object","ord","parent_module","pow","rands","round","search","sign","sin","sqrt","str",
+  "tan","textmetrics","version","version_num"
+};
 enum SymbolKind {Module=2, Function=12, Variable=13};
 
 /*
@@ -278,11 +296,14 @@ void Server::analyze(const string &uri) {
   auto                              &doc = _documents.at(uri);
   language::Extension::Diagnostics  diagnostics;
   auto                              result = json::array();
+  bool valid = false;  // the current text was parsed without errors
   try {
     doc::Graph graph;  // dependencies are not used yet
     // on syntax errors the last valid document is kept (outline)
-    if (auto document = _language->parse(source(uri),doc.text,0,graph,diagnostics))
-      doc.document = std::move(document);
+    if (auto document = _language->parse(source(uri),doc.text,0,graph,diagnostics)) {
+      doc.document  = std::move(document);
+      valid         = true;
+    }
   } catch(const exception &e) {
     // semantic errors (i.e. duplicate definitions) have no position yet
     spdlog::debug("{}: {}",uri,e.what());
@@ -305,7 +326,67 @@ void Server::analyze(const string &uri) {
       {"message",d.message}
     });
   }
+  // semantic checks need positions matching the text
+  if (valid)
+    for (auto &d: semantic(doc.document.get(),doc.text))
+      result.push_back(std::move(d));
   publish(uri,result,doc.version);
+}
+
+json Server::semantic(const Document *document, const string &text) {
+  using Kind = doc::Reference::Kind;
+  auto result = json::array();
+  auto diagnostic = [&text,&result](const doc::Range &r, int severity, const string &message) {
+    result.push_back({
+      {"range",range(text,r)},
+      {"severity",severity},
+      {"source","orthodocs"},
+      {"message",message}
+    });
+  };
+
+  // include/use not resolved here: names could be defined there
+  if (auto pkg = package(document))
+    for (const auto &u: pkg->unresolved)
+      diagnostic(u.range,Information,u.reason==scad::doc::Package::Unresolved::Reason::missing
+        ? "'"+u.path+"' not found: names defined there are not checked"
+        : "'"+u.path+"' is outside the source root: names defined there are not checked");
+
+  // global functions and modules visible: document, includes, used packages
+  set<string,less<>> functions, modules, variables;
+  for (const auto *d: scope(document,true))
+    for (const auto &r: d->references)
+      if (r.definition && !r.local) {
+        if (r.kind==Kind::function)
+          functions.insert(r.name);
+        else if (r.kind==Kind::module)
+          modules.insert(r.name);
+      }
+  if (_incomplete)
+    return result;  // a dependency is missing, unresolved or has syntax errors
+  // variables possibly holding a function literal: global ones of the include
+  // closure, any one of this document (let, for, parameters...)
+  for (const auto *d: scope(document,false))
+    for (const auto &r: d->references)
+      if (r.kind==Kind::variable && (d==document || (r.definition && !r.local)))
+        variables.insert(r.name);
+
+  auto visible = [document](const doc::Reference &use, Kind kind) {
+    for (const auto &r: document->references)
+      if (r.definition && r.local && r.kind==kind && r.name==use.name && contains(r.scope,use.range.start))
+        return true;
+    return false;
+  };
+  for (const auto &r: document->references) {
+    if (r.definition)
+      continue;
+    if (r.kind==Kind::module && !modules.count(r.name) && !builtinModules.count(r.name) && !visible(r,Kind::module))
+      diagnostic(r.range,Warning,"unknown module '"+r.name+"'");
+    else if (r.kind==Kind::function && !functions.count(r.name) && !builtinFunctions.count(r.name)
+         && !variables.count(r.name) && !visible(r,Kind::function))
+      diagnostic(r.range,Warning,"unknown function '"+r.name+"'");
+  }
+  return result;
 }
 
 json Server::documentSymbol(const json &params) const {
@@ -386,8 +467,14 @@ const Document *Server::dependency(const fs::path &source) {
 }
 
 void Server::includes(const Document *document, vector<const Document*> &closure) {
-  if (!document || find(closure.begin(),closure.end(),document)!=closure.end())
+  if (!document) {
+    _incomplete = true;  // missing or with syntax errors
     return;
+  }
+  if (find(closure.begin(),closure.end(),document)!=closure.end())
+    return;
+  if (auto pkg = package(document); pkg && !pkg->unresolved.empty())
+    _incomplete = true;
   closure.push_back(document);
   if (auto pkg = package(document))
     for (const auto &included: pkg->includes)
@@ -396,6 +483,7 @@ void Server::includes(const Document *document, vector<const Document*> &closure
 
 vector<const Document*> Server::scope(const Document *document, bool callables) {
   _checked.clear();
+  _incomplete = false;
   vector<const Document*> closure;
   includes(document,closure);
   if (!callables)

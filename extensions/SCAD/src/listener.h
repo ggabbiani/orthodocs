@@ -62,6 +62,9 @@ public:
   void exitPkg(Parser::PkgContext *ctx)                     override;
 
 private:
+  //! records an include/use path not resolved
+  void unresolved(antlr4::tree::TerminalNode *file, bool missing);
+
   /*
    * Enrich the item with annotation data (a valid decorated comment)
    */

@@ -127,6 +127,14 @@ private:
    * parses the open document «uri» and publishes its diagnostics
    */
   void analyze(const std::string &uri);
+
+  /**
+   * semantic diagnostics of a document parsed from «text» without errors:
+   * unknown modules and functions (warnings), unresolved include/use
+   * (information). Unknown names are not reported when a dependency is
+   * missing, unresolved or has syntax errors.
+   */
+  json semantic(const Document *document, const std::string &text);
   void publish(const std::string &uri, const json &diagnostics, const json &version=nullptr);
 
   /**
@@ -155,6 +163,8 @@ private:
   std::map<std::filesystem::path,Dependency> _dependencies;
   //! dependencies whose modification time was checked by the current scope()
   std::set<std::filesystem::path>             _checked;
+  //! the last scope() met a missing, unresolved or invalid dependency
+  bool                                        _incomplete = false;
   bool       _initialized = false;
   bool       _shutdown    = false;
   bool       _exit        = false;

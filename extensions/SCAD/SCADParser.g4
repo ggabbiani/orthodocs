@@ -23,7 +23,7 @@ stat
 	| function_def SEMI					# statFuncDef
 	| module_def						# statModDef
 	| let_clause stat_or_block			# statLet
-	| ('%'|'#'|'!'|'*')? module_inst	# statModInst
+	| ('%'|'#'|'!'|'*')* module_inst	# statModInst
 	| SEMI								# statEmpty
 	;
 

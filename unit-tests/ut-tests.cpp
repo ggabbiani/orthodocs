@@ -16,6 +16,7 @@
 #include <boost/test/unit_test.hpp>
 
 #include <commons/config.h>
+#include <scad/document.h>
 #include <scad/extension.h>
 
 #include <algorithm>
@@ -350,4 +351,31 @@ BOOST_AUTO_TEST_CASE( ut_references_scopes ) {
   BOOST_CHECK(def("b").local);
   BOOST_CHECK_EQUAL(def("b").scope.start.line,4u);
   BOOST_CHECK_EQUAL(def("b").scope.start.column,12u);
+}
+
+BOOST_AUTO_TEST_CASE( ut_unresolved_dependencies ) {
+  using Reason = scad::doc::Package::Unresolved::Reason;
+  Diagnostics diagnostics;
+  // source root: unit-tests/errors
+  auto document = parse_buffer_test("unsaved.scad",
+    "include <missing.scad>\n"
+    "use <../ut-tests.cpp>\n"
+    "include <multiple.scad>\n",
+    diagnostics);
+  BOOST_REQUIRE(diagnostics.empty());
+  BOOST_REQUIRE(document);
+  const scad::doc::Package *pkg = nullptr;
+  for (const auto &item: document->index)
+    if (auto p = dynamic_cast<const scad::doc::Package*>(item.get()))
+      pkg = p;
+  BOOST_REQUIRE(pkg);
+  BOOST_REQUIRE_EQUAL(pkg->unresolved.size(),2u);
+  BOOST_CHECK_EQUAL(pkg->unresolved[0].path,"missing.scad");
+  BOOST_CHECK(pkg->unresolved[0].reason==Reason::missing);
+  BOOST_CHECK_EQUAL(pkg->unresolved[0].range.start.line,1u);
+  BOOST_CHECK_EQUAL(pkg->unresolved[0].range.start.column,8u);   // '<'
+  BOOST_CHECK_EQUAL(pkg->unresolved[1].path,"../ut-tests.cpp");
+  BOOST_CHECK(pkg->unresolved[1].reason==Reason::outside);
+  // resolved: under the source root
+  BOOST_CHECK_EQUAL(pkg->includes.count("multiple"),1u);
 }
