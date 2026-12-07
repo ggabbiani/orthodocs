@@ -32,6 +32,7 @@
 - [ ] language server hover: packages reached through OPENSCADPATH (library directories) are not searched, only the ones under the source root;
 - [ ] language server hover: cross-references inside annotations could become links to the referenced definitions;
 - [ ] language server hover: improve the Markdown rendering of the annotations, tables in particular;
+- [ ] language server hover: a name passed as a positional argument (i.e. 'octant' in 'fl_octant(octant, bbox=bbox)') shows only the variable it refers to; show also the documentation of the callee parameter it is bound to (needs the positional arguments recorded with their index and callee);
 - [ ] language server: unknown variables too (needs the local scopes of for, let, list comprehensions and function literals; '$' variables are dynamic);
 - [ ] language server: unknown names in files meant to be included are reported as if standalone (OpenSCAD looks them up in the including file): evaluate a lower severity for them (needs to know who includes whom).
 - [ ] once the VSCodium plugin is complete: add Dependabot (GitHub Actions, npm dependencies of vscode/);
