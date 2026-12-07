@@ -106,6 +106,28 @@ For more complex tasks consult the full command option list:
 | -V,--verbosity     | **OPTION** - Set the message log verbosity: **trace**, **debug**, **info**, **warn**, **error**, **critical** or **off** (default to **error**)
 | -v,--version       | **FLAG** - Display program version information and exit
 
+## The language server
+
+`orthodocs-lsp`, installed next to `orthodocs`, brings the same OpenSCAD parser to any editor supporting the [Language Server Protocol](https://microsoft.github.io/language-server-protocol/). It speaks LSP over stdin/stdout and currently provides:
+
+- syntax errors, reported while typing;
+- the document outline: public variables, functions and modules, with their parameters.
+
+The editor starts it, usually with the workspace folder as source root:
+
+    orthodocs-lsp --src-root «path to the workspace folder»
+
+| Option             | Description
+| ------------------ | -----------
+| --decorations      | **OPTION** - Same as `orthodocs`
+| -h,--help          | **FLAG** - Print the help message and exit
+| -o,--orthodox      | **FLAG** - Same as `orthodocs`
+| --unorthodox       | **FLAG** - Same as `orthodocs`
+| -p,--private       | **OPTION** - Same as `orthodocs`: private items are left out of the outline
+| -s,--src-root      | **OPTION** - Source tree root: an existing directory, the current one when missing
+| -V,--verbosity     | **OPTION** - Same as `orthodocs`: the messages go to stderr, stdout being reserved to the protocol
+| -v,--version       | **FLAG** - Display program version information and exit
+
 ## Project status
 
 The list of features expected in the v1 release with their current status:

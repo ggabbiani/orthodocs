@@ -33,6 +33,14 @@ target_link_libraries(${ODOX_LSP}
     CLI11::CLI11
     lsp
 )
+# no wrapper needed: the data directory (SPDX database) is not used by parsing
+install(
+  TARGETS
+    ${ODOX_LSP}
+  RUNTIME
+    DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    COMPONENT runtime
+)
 
 ###############################################################################
 # unit tests
