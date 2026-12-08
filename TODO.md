@@ -22,7 +22,7 @@
 - [x] move bin(s) from bash to python
 - [x] implement reverse comment annotation;
 
-## TODOs for v1.6
+## TODOs for v1.7
 
 - [x] language server outline: it shows only what orthodocs documents, since the document index excludes private (`__` prefix) and nested items. Evaluate a server option to show them too;
 - [x] language server: a duplicate definition in the same file makes the SCAD listener throw ("Duplicate key"). The server catches it, but reports it at the start of the file: it should point to the duplicate definition;
@@ -30,7 +30,7 @@
 - [ ] VSCodium client: LSP semantic tokens from the ANTLR lexer, on top of the TextMate grammar (i.e. user defined functions, modules, variables and parameters told apart);
 - [ ] VSCodium client: multi-root workspaces use the first folder as source root for every file;
 - [ ] language server hover: packages reached through OPENSCADPATH (library directories) are not searched, only the ones under the source root;
-- [ ] language server hover: cross-references inside annotations could become links to the referenced definitions;
+- [x] language server hover: cross-references inside annotations ('name()', 'name{}', 'variable name') are links to the definitions visible from the annotated file; 'package name' is not linked yet (needs a map of the package names);
 - [x] language server hover: Markdown tables have no borders and no spacing between columns. Not a plugin issue: the hover CSS of VS Code (and so of VSCodium) has no rules for tables. Nothing to change on our side, see [microsoft/vscode#143884](https://github.com/microsoft/vscode/issues/143884);
 - [x] language server hover: a name passed as a positional argument (i.e. 'octant' in 'fl_octant(octant, bbox=bbox)') shows only the variable it refers to; show also the documentation of the callee parameter it is bound to (needs the positional arguments recorded with their index and callee);
 - [x] README: highlight the source analysis of the language server and its ability to find real errors (i.e. on OFL: names not visible as OpenSCAD sees them, undefined functions, duplicate parameters, stacked modifiers rejected before the grammar fix);

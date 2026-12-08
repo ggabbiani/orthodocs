@@ -10,8 +10,13 @@
 
 #include "convert.h"
 
+#include <scad/extension.h>
+
 #include <algorithm>
 #include <cctype>
+#include <regex>
+#include <tuple>
+#include <vector>
 
 using namespace std;
 
@@ -203,6 +208,71 @@ string pathToUri(const fs::path &path) {
       result += digits[c>>4];
       result += digits[c&0xF];
     }
+  }
+  return result;
+}
+
+string linkXrefs(string_view text, const XrefResolver &resolve) {
+  using Extension = scad::Extension;
+  static const pair<XrefKind,const regex*> kinds[] = {
+    {XrefKind::function,  &Extension::slot[Extension::TYPE_FUNCTION].regularExpression},
+    {XrefKind::module,    &Extension::slot[Extension::TYPE_MODULE].regularExpression},
+    {XrefKind::variable,  &Extension::slot[Extension::TYPE_VARIABLE].regularExpression}
+  };
+  // ranges not to be touched in a line: code spans and existing links
+  static const regex code{R"((`+)[^`]*?\1|\[[^\]]*\]\([^)]*\))"};
+
+  string  result;
+  bool    fenced = false;
+  size_t  begin  = 0;
+  while (begin<=text.size()) {
+    auto end  = text.find('\n',begin);
+    auto last = end==string_view::npos;
+    string line(text.substr(begin,last ? string_view::npos : end-begin));
+    auto first = line.find_first_not_of(" \t");
+    bool fence = first!=string::npos && (line.compare(first,3,"```")==0 || line.compare(first,3,"~~~")==0);
+    // indented code block: 4 spaces or a tab
+    bool indented = line.rfind("    ",0)==0 || line.rfind("\t",0)==0;
+    if (fence)
+      fenced = !fenced;
+    else if (!fenced && !indented) {
+      vector<pair<size_t,size_t>> skip;
+      for (sregex_iterator i(line.begin(),line.end(),code),e; i!=e; ++i)
+        skip.emplace_back(i->position(0),i->position(0)+i->length(0));
+      // [position,length,kind,name], not overlapping
+      vector<tuple<size_t,size_t,XrefKind,string>> refs;
+      auto free = [&](size_t b, size_t e) {
+        for (const auto &[sb,se]: skip)
+          if (b<se && sb<e)
+            return false;
+        for (const auto &[rb,rl,k,n]: refs)
+          if (b<rb+rl && rb<e)
+            return false;
+        return true;
+      };
+      for (const auto &[kind,re]: kinds)
+        for (sregex_iterator i(line.begin(),line.end(),*re),e; i!=e; ++i) {
+          size_t b = i->position(0), l = i->length(0);
+          if (free(b,b+l))
+            refs.emplace_back(b,l,kind,(*i)[1].str());
+        }
+      sort(refs.begin(),refs.end());
+      string linked;
+      size_t pos = 0;
+      for (const auto &[b,l,kind,name]: refs) {
+        auto target = resolve(kind,name);
+        if (!target)
+          continue;
+        linked += line.substr(pos,b-pos)+"["+line.substr(b,l)+"]("+*target+")";
+        pos = b+l;
+      }
+      line = linked+line.substr(pos);
+    }
+    result += line;
+    if (last)
+      break;
+    result += '\n';
+    begin = end+1;
   }
   return result;
 }

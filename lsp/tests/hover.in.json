@@ -26,6 +26,9 @@
   {"jsonrpc": "2.0", "id": 43, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/private.scad"}, "position": {"line": 9, "character": 8}}},
   {"jsonrpc": "2.0", "id": 44, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/private.scad"}, "position": {"line": 10, "character": 8}}},
   {"jsonrpc": "2.0", "id": 45, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/private.scad"}, "position": {"line": 7, "character": 12}}},
+  {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/xref.scad", "languageId": "scad", "version": 1, "text": "include <lib/inc.scad>\nuse <lib/used.scad>\n/*!\n * see inc_f(), used_m{}, used_m(), variable INC_K, xr{} and nope()\n *\n * not visible through use: variable USED_K\n *\n * `inc_f()` is code\n *\n *     inc_f()\n */\nmodule xr(\n  //! like used_m()\n  p\n) {}\nxr(p=1);\n"}}},
+  {"jsonrpc": "2.0", "id": 50, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/xref.scad"}, "position": {"line": 15, "character": 1}}},
+  {"jsonrpc": "2.0", "id": 51, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/xref.scad"}, "position": {"line": 15, "character": 3}}},
   {"jsonrpc": "2.0", "id": 2, "method": "shutdown"},
   {"jsonrpc": "2.0", "method": "exit"}
 ]

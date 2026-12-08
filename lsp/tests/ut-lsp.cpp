@@ -118,3 +118,23 @@ BOOST_AUTO_TEST_CASE( ut_identifier_at ) {
   BOOST_CHECK_EQUAL(identifier("$",0),"<none>");
   BOOST_CHECK_EQUAL(identifier("",0),"<none>");
 }
+
+BOOST_AUTO_TEST_CASE( ut_link_xrefs ) {
+  // f, m and V are known (one per kind), anything else is not
+  auto resolve = [](XrefKind kind, const string &name) -> optional<string> {
+    if ((kind==XrefKind::function && name=="f") || (kind==XrefKind::module && name=="m") || (kind==XrefKind::variable && name=="V"))
+      return "u#"+name;
+    return nullopt;
+  };
+  auto link = [&resolve](const string &text) {return linkXrefs(text,resolve);};
+  // every kind, in a table cell too
+  BOOST_CHECK_EQUAL(link("see f(), m{} and variable V"),"see [f()](u#f), [m{}](u#m) and [variable V](u#V)");
+  BOOST_CHECK_EQUAL(link("| a | see m{} |"),"| a | see [m{}](u#m) |");
+  // not resolved, or of another kind: left as they are
+  BOOST_CHECK_EQUAL(link("g() and f{} and variable f"),"g() and f{} and variable f");
+  // code spans and existing links untouched
+  BOOST_CHECK_EQUAL(link("`f()` and ``m{}`` and [f()](x) but f()"),"`f()` and ``m{}`` and [f()](x) but [f()](u#f)");
+  // fenced and indented code blocks untouched, lines kept
+  BOOST_CHECK_EQUAL(link("f()\n```\nf()\n```\n    f()\n\tm{}\nm{}\n"),"[f()](u#f)\n```\nf()\n```\n    f()\n\tm{}\n[m{}](u#m)\n");
+  BOOST_CHECK_EQUAL(link(""),"");
+}

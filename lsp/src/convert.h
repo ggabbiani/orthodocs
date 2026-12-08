@@ -11,6 +11,7 @@
 
 #include <cstddef>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -71,5 +72,23 @@ std::optional<std::filesystem::path> uriToPath(std::string_view uri);
  * Converts an absolute local path into a 'file:' URI.
  */
 std::string pathToUri(const std::filesystem::path &path);
+
+/**
+ * the cross-references recognized in the annotations, as for the generated
+ * documentation: 'name()', 'name{}' and 'variable name'
+ */
+enum class XrefKind {function, module, variable};
+
+/**
+ * returns the link target of a cross-reference, std::nullopt when not resolved
+ */
+using XrefResolver = std::function<std::optional<std::string>(XrefKind kind, const std::string &name)>;
+
+/**
+ * Returns the Markdown «text» with its cross-references turned into links to
+ * the targets returned by «resolve» (left as they are when not resolved). Code
+ * spans, fenced and indented code blocks and existing links are untouched.
+ */
+std::string linkXrefs(std::string_view text, const XrefResolver &resolve);
 
 } // namespace lsp

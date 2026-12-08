@@ -127,10 +127,10 @@ string trimmed(const string &s) {
 }
 
 // hover contents: same information as the generated documentation
-string markdown(const doc::Item *item, const Document *document) {
+string markdown(const doc::Item *item, const Document *document, const lsp::XrefResolver &xrefs) {
   string result = "```scad\n"+code(item)+"\n```\n";
   if (!item->annotation.empty())
-    result += "\n"+trimmed(item->annotation.data())+"\n";
+    result += "\n"+lsp::linkXrefs(trimmed(item->annotation.data()),xrefs)+"\n";
   bool header = false;
   for (const auto &p: item->parameters) {
     if (p->annotation.empty())
@@ -142,15 +142,15 @@ string markdown(const doc::Item *item, const Document *document) {
     result += "\n__"+p->name+"__";
     if (!p->defaults.empty())
       result += " = `"+p->defaults+"`";
-    result += "  \n"+trimmed(p->annotation.data())+"\n";
+    result += "  \n"+lsp::linkXrefs(trimmed(p->annotation.data()),xrefs)+"\n";
   }
   return result+"\n---\n\n*"+document->source.generic_string()+"*";
 }
 
-string markdown(const doc::Parameter *param, const doc::Item *owner) {
+string markdown(const doc::Parameter *param, const doc::Item *owner, const lsp::XrefResolver &xrefs) {
   string result = "```scad\n"+(param->defaults.empty() ? param->name : param->name+" = "+param->defaults)+"\n```\n";
   if (!param->annotation.empty())
-    result += "\n"+trimmed(param->annotation.data())+"\n";
+    result += "\n"+lsp::linkXrefs(trimmed(param->annotation.data()),xrefs)+"\n";
   return result+"\n---\n\n*parameter of "+owner->type+" "+owner->name+"*";
 }
 
@@ -523,7 +523,9 @@ void Server::includes(const Document *document, vector<const Document*> &closure
 }
 
 vector<const Document*> Server::scope(const Document *document, bool callables) {
-  _checked.clear();
+  // during a request the documents already met must stay valid
+  if (!_holding)
+    _checked.clear();
   _incomplete = false;
   vector<const Document*> closure;
   includes(document,closure);
@@ -536,6 +538,20 @@ vector<const Document*> Server::scope(const Document *document, bool callables) 
       for (const auto &used: pkg->uses)
         includes(dependency(fs::path(used+_language->sourcePostfix())),closure);
   return closure;
+}
+
+XrefResolver Server::xrefs(const Document *document) {
+  return [this,document](XrefKind kind, const string &name) -> optional<string> {
+    using Kind = doc::Reference::Kind;
+    auto k = kind==XrefKind::function ? Kind::function : kind==XrefKind::module ? Kind::module : Kind::variable;
+    // global definitions only: no local scope contains line 0
+    auto found = lookup(document,name,{k},doc::Position{0,0});
+    if (found.empty())
+      return nullopt;
+    const auto &start = found.front().definition->range.start;
+    // VS Code opens 'file:' links at the line (and column) of the fragment
+    return uri(found.front().document)+"#L"+to_string(start.line)+","+to_string(start.column+1);
+  };
 }
 
 Server::Target Server::target(const Document *document, const doc::Reference *definition) {
@@ -641,6 +657,8 @@ optional<Server::Resolution> Server::resolve(const json &params) {
 
 json Server::hover(const json &params) {
   using Kind = doc::Reference::Kind;
+  // the targets found must survive the lookups of the cross-references
+  Hold hold(*this);
   auto resolution = resolve(params);
   if (!resolution)
     return nullptr;
@@ -648,9 +666,9 @@ json Server::hover(const json &params) {
   for (const auto &t: resolution->targets) {
     string md;
     if (t.param)
-      md = markdown(t.param,t.owner);
+      md = markdown(t.param,t.owner,xrefs(t.document));
     else if (t.item)
-      md = markdown(t.item,t.document);
+      md = markdown(t.item,t.document,xrefs(t.document));
     if (!md.empty())
       value += (value.empty() ? "" : "\n\n---\n\n")+md;
   }
@@ -668,7 +686,7 @@ json Server::hover(const json &params) {
           auto t = target(callee.document,&r);
           string md = "*passed as parameter `"+r.name+"` of "+(ref->calleeKind==Kind::function ? "function" : "module")+" `"+ref->callee+"`*";
           if (t.param && !t.param->annotation.empty())
-            md += "\n\n"+trimmed(t.param->annotation.data());
+            md += "\n\n"+linkXrefs(trimmed(t.param->annotation.data()),xrefs(callee.document));
           value += (value.empty() ? "" : "\n\n---\n\n")+md;
           break;
         }

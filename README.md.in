@@ -114,7 +114,7 @@ For more complex tasks consult the full command option list:
 - unknown modules and functions (warnings), checked against the definitions visible as OpenSCAD sees them, built-ins included. Files with an unresolved `include`/`use` (missing, or outside the source root) are not checked, the unresolved path being reported instead;
 - duplicate definitions and parameters (warnings);
 - the document outline: variables, functions and modules, private and nested ones included, with their parameters;
-- documentation on hover: signature, annotation and parameters of variables, functions and modules (private and nested ones included), searched as OpenSCAD does in the document, in its includes and (functions and modules only) in its used packages. Functions and modules with the same name are told apart by the grammar, and named arguments show the documentation of the parameter they set;
+- documentation on hover: signature, annotation and parameters of variables, functions and modules (private and nested ones included), searched as OpenSCAD does in the document, in its includes and (functions and modules only) in its used packages. Functions and modules with the same name are told apart by the grammar, named arguments show the documentation of the parameter they set, and the cross-references of the annotations (`name()`, `name{}`, `variable name`) are links to their definitions;
 - go to definition, in the same file or in another one, private and nested definitions included.
 
 ### Source analysis

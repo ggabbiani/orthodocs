@@ -9,6 +9,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+#include "convert.h"
 #include "transport.h"
 
 #include <commons/extensions.h>
@@ -98,6 +99,9 @@ private:
    */
   std::vector<Target> lookup(const Document *current, const std::string &name, const std::vector<doc::Reference::Kind> &kinds, const doc::Position &cursor);
 
+  //! cross-reference targets of the annotations of «document»: its global definitions
+  XrefResolver xrefs(const Document *document);
+
   //! «definition» of «document» with its documentation, when available
   static Target target(const Document *document, const doc::Reference *definition);
 
@@ -169,6 +173,19 @@ private:
   std::set<std::filesystem::path>             _checked;
   //! the last scope() met a missing, unresolved or invalid dependency
   bool                                        _incomplete = false;
+  //! while set, scope() keeps the dependencies already checked (see Hold)
+  bool                                        _holding    = false;
+  //! keeps the documents met valid until the end of a request
+  struct Hold {
+    Server &server;
+    bool    previous;
+    explicit Hold(Server &s) : server{s}, previous{s._holding} {
+      if (!previous)
+        server._checked.clear();
+      server._holding = true;
+    }
+    ~Hold() {server._holding = previous;}
+  };
   bool       _initialized = false;
   bool       _shutdown    = false;
   bool       _exit        = false;
