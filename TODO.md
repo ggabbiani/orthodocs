@@ -31,7 +31,7 @@
 - [ ] VSCodium client: multi-root workspaces use the first folder as source root for every file;
 - [ ] language server hover: packages reached through OPENSCADPATH (library directories) are not searched, only the ones under the source root;
 - [ ] language server hover: cross-references inside annotations could become links to the referenced definitions;
-- [ ] language server hover: improve the Markdown rendering of the annotations, tables in particular;
+- [x] language server hover: Markdown tables have no borders and no spacing between columns. Not a plugin issue: the hover CSS of VS Code (and so of VSCodium) has no rules for tables. Nothing to change on our side, see [microsoft/vscode#143884](https://github.com/microsoft/vscode/issues/143884);
 - [x] language server hover: a name passed as a positional argument (i.e. 'octant' in 'fl_octant(octant, bbox=bbox)') shows only the variable it refers to; show also the documentation of the callee parameter it is bound to (needs the positional arguments recorded with their index and callee);
 - [x] README: highlight the source analysis of the language server and its ability to find real errors (i.e. on OFL: names not visible as OpenSCAD sees them, undefined functions, duplicate parameters, stacked modifiers rejected before the grammar fix);
 - [ ] language server: unknown variables too (needs the local scopes of for, let, list comprehensions and function literals; '$' variables are dynamic);
