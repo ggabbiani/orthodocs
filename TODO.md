@@ -22,7 +22,7 @@
 - [x] move bin(s) from bash to python
 - [x] implement reverse comment annotation;
 
-## TODOs for v1.7
+## TODOs for next minor release
 
 - [x] language server outline: it shows only what orthodocs documents, since the document index excludes private (`__` prefix) and nested items. Evaluate a server option to show them too;
 - [x] language server: a duplicate definition in the same file makes the SCAD listener throw ("Duplicate key"). The server catches it, but reports it at the start of the file: it should point to the duplicate definition;
@@ -50,6 +50,8 @@
 - [x] fix heading id bug on items containing dollar ('$') character inside
 - [ ] implementing code coverage
 - [ ] CI Windows: MSYS2 deprecates the MINGW64 environment, migrate to UCRT64 (or CLANG64)
+- [ ] version string of the executables computed at configure time (cmake-sdk cdk.cmake, git_branch_version()): after a commit, 'cmake --build' keeps the old commit in ODOX_VERSION_COMMIT until CMake configures again. Generate the commit at every build (a target rewriting a header only when changed, so only the main.cpp files are recompiled). The change belongs to the cmake-sdk submodule;
+- [ ] development builds have the version of the last release (i.e. 1.9.0 with commits after v1.9.0), so a development server or .vsix can't be told from the release one. Recognizable development version when HEAD is not on a tag, i.e. '1.9.0+3.gb7ba5bc' (SemVer build metadata: a '-dev' pre-release suffix would rank it before 1.9.0) or '1.9.1-dev.3'. Constraints: the suffix lives only in the version string (project(VERSION) and the CPack package versions stay numeric, tag builds unchanged); the server and the .vsix must get the same string, or the extension warns about different versions; check what vsce and VSCodium accept as an extension version. bin/bump.py is not affected as long as the suffix never becomes a tag: it reads 'git describe --abbrev=0' and requires a plain 'x.y.z' (VERSION_RE), so a tag like 'v1.9.1-dev' would break it. Related to the .vsix built by CMake below, which takes its version from CMake;
 - [ ] after the UCRT64/CLANG64 migration: .vsix built by CMake. 'ODOX_VSCODE' option (default OFF): when ON, Node and npm are required at configure time (build dependencies only, never package ones), the .vsix is part of 'all' with the CMake version, the client tests run in ctest, the .vsix is installed as a file in share/orthodocs (packages included: extensions are per user, a package can't install them). Sub-option 'ODOX_VSCODE_INSTALL': the per-user 'cmake --install' also runs 'codium/code --install-extension'. The CI package jobs need Node (Windows/MSYS2 included, hence after the migration); then INSTALL.md documents the installation of the .vsix from share/orthodocs
 - [x] fix problem with Markdown paragraph ids containing the '$' character. In that case the link resolution can fail depending on the backend engine used. While GitHub manages this cases properly, other engines like mkdocs fail.  A possible solution is to modify the function headingId() in the markdown extension.cpp substituting the '$' character with a well defined pattern like **_DOLLAR_** for example.
   Fixed with deterministic explicit heading ids ('{#id}', needs the mkdocs 'attr_list' extension): '$' becomes 'dollar-', case and non-ASCII characters are preserved.
