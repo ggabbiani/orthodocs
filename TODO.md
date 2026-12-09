@@ -29,7 +29,7 @@
 - [x] VSCodium client: provide its own OpenSCAD syntax highlighting, removing the dependency on other OpenSCAD extensions for it;
 - [x] language server: semantic tokens from the parser references, on top of the TextMate grammar: functions, modules, parameters and variables told apart, built-ins and deprecated built-ins marked (function literal, let and for variables are plain variables);
 - [x] VSCodium client: preview in OpenSCAD (F5, editor title button): the whole command line in 'orthodocs.openscad.command';
-- [ ] language server: diagnostics and outline call lsp::line() for every item, scanning the text from its start each time: split the lines once, as for the semantic tokens;
+- [x] language server: diagnostics and outline call lsp::line() for every item, scanning the text from its start each time: split the lines once (lsp::lines()), as for the semantic tokens;
 - [ ] VSCodium client: multi-root workspaces use the first folder as source root for every file;
 - [ ] language server hover: packages reached through OPENSCADPATH (library directories) are not searched, only the ones under the source root;
 - [x] language server hover: cross-references inside annotations ('name()', 'name{}', 'variable name') are links to the definitions visible from the annotated file; 'package name' is not linked yet (needs a map of the package names);

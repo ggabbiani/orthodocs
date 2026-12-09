@@ -77,15 +77,18 @@ string message(const exception &e) {
   return result;
 }
 
-lsp::json position(string_view text, size_t line, size_t column) {
-  return {{"line",line},{"character",lsp::utf16Column(lsp::line(text,line),column)}};
+// the lines of a text, split once by lsp::lines()
+using Lines = vector<string_view>;
+
+lsp::json position(const Lines &lines, size_t line, size_t column) {
+  return {{"line",line},{"character",lsp::utf16Column(line<lines.size() ? lines[line] : string_view(),column)}};
 }
 
 // model range (1-based lines, code point columns) to LSP range
-lsp::json range(string_view text, const doc::Range &r) {
+lsp::json range(const Lines &lines, const doc::Range &r) {
   return {
-    {"start",position(text,r.start.line ? r.start.line-1 : 0,r.start.column)},
-    {"end",  position(text,r.end.line   ? r.end.line-1   : 0,r.end.column)}
+    {"start",position(lines,r.start.line ? r.start.line-1 : 0,r.start.column)},
+    {"end",  position(lines,r.end.line   ? r.end.line-1   : 0,r.end.column)}
   };
 }
 
@@ -95,12 +98,12 @@ string firstLine(const string &value) {
   return nl==string::npos ? value : value.substr(0,nl)+"…";
 }
 
-lsp::json symbol(string_view text, const string &name, int kind, const string &detail, const doc::Range &whole, const doc::Range &selection) {
+lsp::json symbol(const Lines &lines, const string &name, int kind, const string &detail, const doc::Range &whole, const doc::Range &selection) {
   lsp::json result = {
     {"name",name},
     {"kind",kind},
-    {"range",range(text,whole)},
-    {"selectionRange",range(text,selection)}
+    {"range",range(lines,whole)},
+    {"selectionRange",range(lines,selection)}
   };
   if (!detail.empty())
     result["detail"] = detail;
@@ -314,6 +317,7 @@ void Server::analyze(const string &uri) {
   language::Extension::Diagnostics  diagnostics;
   auto                              result = json::array();
   bool valid = false;  // the current text was parsed without errors
+  const auto                        lines = lsp::lines(doc.text);
   try {
     doc::Graph graph;  // dependencies are not used yet
     // on syntax errors the last valid document is kept (outline)
@@ -325,7 +329,7 @@ void Server::analyze(const string &uri) {
     // semantic errors (i.e. duplicate definitions) have no position yet
     spdlog::debug("{}: {}",uri,e.what());
     result.push_back({
-      {"range",{{"start",position(doc.text,0,0)},{"end",position(doc.text,0,0)}}},
+      {"range",{{"start",position(lines,0,0)},{"end",position(lines,0,0)}}},
       {"severity",Error},
       {"source","orthodocs"},
       {"message",message(e)}
@@ -335,8 +339,8 @@ void Server::analyze(const string &uri) {
     auto line = d.line ? d.line-1 : 0;  // LSP lines are 0-based
     result.push_back({
       {"range",{
-        {"start",position(doc.text,line,d.column)},
-        {"end",  position(doc.text,line,d.column+d.length)}
+        {"start",position(lines,line,d.column)},
+        {"end",  position(lines,line,d.column+d.length)}
       }},
       {"severity",Error},
       {"source","orthodocs"},
@@ -346,17 +350,17 @@ void Server::analyze(const string &uri) {
   doc.valid = valid;
   // semantic checks need positions matching the text
   if (valid)
-    for (auto &d: semantic(doc.document.get(),doc.text))
+    for (auto &d: semantic(doc.document.get(),lines))
       result.push_back(std::move(d));
   publish(uri,result,doc.version);
 }
 
-json Server::semantic(const Document *document, const string &text) {
+json Server::semantic(const Document *document, const vector<string_view> &lines) {
   using Kind = doc::Reference::Kind;
   auto result = json::array();
-  auto diagnostic = [&text,&result](const doc::Range &r, int severity, const string &message) {
+  auto diagnostic = [&lines,&result](const doc::Range &r, int severity, const string &message) {
     result.push_back({
-      {"range",range(text,r)},
+      {"range",range(lines,r)},
       {"severity",severity},
       {"source","orthodocs"},
       {"message",message}
@@ -469,14 +473,7 @@ json Server::semanticTokens(const json &params) {
   };
 
   // the lines of the text, split once
-  vector<string_view> lines;
-  for (size_t b=0; b<=text.size();) {
-    auto e = text.find('\n',b);
-    lines.push_back(string_view(text).substr(b,e==string::npos ? string::npos : e-b));
-    if (e==string::npos)
-      break;
-    b = e+1;
-  }
+  const auto lines = lsp::lines(text);
   vector<lsp::SemanticToken> tokens;
   for (const auto &r: document->references) {
     // [type,modifiers] of the name, none when unknown
@@ -528,7 +525,7 @@ json Server::documentSymbol(const json &params) const {
   auto       i    = _documents.find(uri);
   if (i==_documents.end())
     return nullptr;
-  const auto &text     = i->second.text;
+  const auto lines     = lsp::lines(i->second.text);
   const auto &document = i->second.document;
   auto result = json::array();
   if (!document)
@@ -579,7 +576,7 @@ json Server::documentSymbol(const json &params) const {
         continue;
       const auto *r = defs[d];
       auto kind = r->kind==Kind::function ? Function : r->kind==Kind::module ? Module : Variable;
-      auto node = symbol(text,r->name,kind,callable(r) ? signature(d) : firstLine(r->value),r->body,r->range);
+      auto node = symbol(lines,r->name,kind,callable(r) ? signature(d) : firstLine(r->value),r->body,r->range);
       if (callable(r))
         node["children"] = children(d);
       nodes.push_back(node);
@@ -822,7 +819,7 @@ json Server::definition(const json &params) {
   auto result = json::array();
   for (const auto &t: resolution->targets)
     if (const auto *txt = text(t.document))
-      result.push_back({{"uri",uri(t.document)},{"range",range(*txt,t.definition->range)}});
+      result.push_back({{"uri",uri(t.document)},{"range",range(lsp::lines(*txt),t.definition->range)}});
   return result;
 }
 

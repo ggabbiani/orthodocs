@@ -41,6 +41,17 @@ BOOST_AUTO_TEST_CASE( ut_line ) {
   BOOST_CHECK_EQUAL(line(text,4),"");         // past the end
 }
 
+BOOST_AUTO_TEST_CASE( ut_lines ) {
+  for (const string_view text: {"first\r\nsecond\n\nlast","","one\n","\r\n\n"}) {
+    const auto all = lines(text);
+    for (size_t i=0; i<all.size(); ++i)
+      BOOST_CHECK_EQUAL(all[i],line(text,i));  // same rules as line()
+    BOOST_CHECK_EQUAL(line(text,all.size()),"");  // nothing left past them
+  }
+  BOOST_CHECK_EQUAL(lines("first\r\nsecond\n\nlast").size(),4u);
+  BOOST_CHECK_EQUAL(lines("one\n").size(),2u);  // as line(): an empty last line
+}
+
 BOOST_AUTO_TEST_CASE( ut_utf16_column ) {
   BOOST_CHECK_EQUAL(utf16Column("abc = 1;",4),4u);         // ASCII
   BOOST_CHECK_EQUAL(utf16Column("àèì = 1;",4),4u);         // 2 bytes, BMP

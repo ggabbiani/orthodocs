@@ -107,6 +107,21 @@ string_view line(string_view text, size_t line) {
   return result;
 }
 
+vector<string_view> lines(string_view text) {
+  vector<string_view> result;
+  for (size_t begin=0;;) {
+    auto end  = text.find('\n',begin);
+    auto line = text.substr(begin,end==string_view::npos ? string_view::npos : end-begin);
+    if (!line.empty() && line.back()=='\r')
+      line.remove_suffix(1);
+    result.push_back(line);
+    if (end==string_view::npos)
+      break;
+    begin = end+1;
+  }
+  return result;
+}
+
 size_t utf16Column(string_view line, size_t codepoints) {
   size_t units = 0;
   for (size_t i=0; i<line.size() && codepoints; --codepoints) {

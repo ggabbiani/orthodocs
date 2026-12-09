@@ -136,12 +136,13 @@ private:
   void analyze(const std::string &uri);
 
   /**
-   * semantic diagnostics of a document parsed from «text» without errors:
+   * semantic diagnostics of a document parsed without errors from the text
+   * split in «lines»:
    * unknown modules and functions (warnings), unresolved include/use
    * (information). Unknown names are not reported when a dependency is
    * missing, unresolved or has syntax errors.
    */
-  json semantic(const Document *document, const std::string &text);
+  json semantic(const Document *document, const std::vector<std::string_view> &lines);
 
   //! global names visible from a document
   struct Names {

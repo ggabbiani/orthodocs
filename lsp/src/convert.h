@@ -26,6 +26,12 @@ namespace lsp {
 std::string_view line(std::string_view text, std::size_t line);
 
 /**
+ * Returns all the lines of «text», split once, with the same rules of line():
+ * use it when many positions of the same text are converted.
+ */
+std::vector<std::string_view> lines(std::string_view text);
+
+/**
  * Converts a column in Unicode code points into UTF-16 code units, the LSP
  * default position encoding: characters outside the BMP count 2. Columns past
  * the end of «line» are clamped to its end.
