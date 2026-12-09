@@ -1,4 +1,4 @@
 [
-  {"jsonrpc": "2.0", "id": 1, "result": {"capabilities": {"textDocumentSync": {"openClose": true, "change": 1}, "documentSymbolProvider": true, "hoverProvider": true, "definitionProvider": true}, "serverInfo": {"name": "orthodocs-lsp", "version": "<any>"}}},
-  {"jsonrpc": "2.0", "id": 2, "result": null}
+  {"id": 1, "jsonrpc": "2.0", "result": {"capabilities": {"definitionProvider": true, "documentSymbolProvider": true, "hoverProvider": true, "semanticTokensProvider": {"full": true, "legend": {"tokenModifiers": ["declaration", "defaultLibrary", "deprecated"], "tokenTypes": ["function", "module", "parameter", "variable"]}}, "textDocumentSync": {"change": 1, "openClose": true}}, "serverInfo": {"name": "orthodocs-lsp", "version": "<any>"}}},
+  {"id": 2, "jsonrpc": "2.0", "result": null}
 ]

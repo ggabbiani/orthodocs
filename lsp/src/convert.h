@@ -15,6 +15,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace lsp {
 
@@ -90,5 +91,25 @@ using XrefResolver = std::function<std::optional<std::string>(XrefKind kind, con
  * spans, fenced and indented code blocks and existing links are untouched.
  */
 std::string linkXrefs(std::string_view text, const XrefResolver &resolve);
+
+/**
+ * a semantic token: 0-based line, column and length in UTF-16 code units,
+ * indexes in the legend of the token types and bit set of the modifiers
+ */
+struct SemanticToken {
+  std::size_t line;
+  std::size_t column;
+  std::size_t length;
+  unsigned    type;
+  unsigned    modifiers;
+};
+
+/**
+ * Encodes «tokens» as the 'data' of a textDocument/semanticTokens response:
+ * five integers per token, line and column relative to the previous one.
+ * Tokens are sorted by position, the ones starting where another one already
+ * starts are dropped.
+ */
+std::vector<unsigned> encode(std::vector<SemanticToken> tokens);
 
 } // namespace lsp

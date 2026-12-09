@@ -7,10 +7,12 @@ VSCodium/VS Code client for `orthodocs-lsp`, the [OrthoDocs](https://github.com/
 - syntax highlighting, OpenSCAD 2026.11 included (hexadecimal numbers, bitwise operators, Unicode identifiers), with the `//!` and `/*!` documentation comments told apart;
 - comment toggling, bracket matching and auto-closing, indentation;
 - syntax errors, reported while typing;
-- unknown modules and functions, as OpenSCAD would see them (`include`, `use`, nested definitions, built-ins);
+- unknown modules and functions, as OpenSCAD would see them (`include`, `use`, nested definitions, built-ins), duplicate definitions;
+- semantic highlighting: functions, modules, parameters and variables told apart, built-ins and deprecated built-ins marked;
 - go to definition (F12, Ctrl+click), private and nested definitions included;
-- document outline: public variables, functions and modules, with their parameters;
-- documentation on hover, from the same annotations used by OrthoDocs, for symbols defined in the document, in the included files and in the used ones: functions and modules with the same name are told apart, named arguments show the documentation of their parameter.
+- document outline: variables, functions and modules, private and nested ones included, with their parameters;
+- documentation on hover, from the same annotations used by OrthoDocs, for symbols defined in the document, in the included files and in the used ones: functions and modules with the same name are told apart, named arguments show the documentation of their parameter, cross-references are links to the definitions;
+- preview in OpenSCAD (F5, or the button in the editor title): the file is saved and opened in an OpenSCAD window, updated at every save when *Design → Automatic Reload and Preview* is enabled there.
 
 Highlighting and editing features work without the language server.
 
@@ -28,8 +30,9 @@ Download `orthodocs-openscad-«version».vsix` from the [OrthoDocs releases](htt
 | `orthodocs.unorthodox`   | Same as the `--unorthodox` option of `orthodocs`
 | `orthodocs.verbosity`    | Server log verbosity, shown in the *OrthoDocs* output channel
 | `orthodocs.trace.server` | Traces the LSP messages (`off`, `messages`, `verbose`)
+| `orthodocs.openscad.command` | Command opening a file in OpenSCAD, flags included (i.e. `openscad --enable=all`, `flatpak run org.openscad.OpenSCAD`): the file replaces `${file}` when present, it is appended otherwise (default: `openscad`, searched in `PATH`, then in the OpenSCAD installation directories)
 
-The server is restarted on any settings change. The source root is the first workspace folder.
+The server is restarted on any settings change, `orthodocs.openscad.command` apart. The source root is the first workspace folder.
 
 ## Building
 

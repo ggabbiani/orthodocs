@@ -65,6 +65,7 @@ private:
   json documentSymbol(const json &params) const;
   json hover(const json &params);
   json definition(const json &params);
+  json semanticTokens(const json &params);
 
   //! a definition a name refers to
   struct Target {
@@ -141,6 +142,17 @@ private:
    * missing, unresolved or has syntax errors.
    */
   json semantic(const Document *document, const std::string &text);
+
+  //! global names visible from a document
+  struct Names {
+    std::set<std::string,std::less<>> functions;
+    std::set<std::string,std::less<>> modules;
+    //! possibly holding a function literal: globals and any one of the document
+    std::set<std::string,std::less<>> variables;
+    //! a dependency is missing, unresolved or has syntax errors
+    bool                              incomplete = false;
+  };
+  Names names(const Document *document);
   void publish(const std::string &uri, const json &diagnostics, const json &version=nullptr);
 
   /**
@@ -156,6 +168,8 @@ private:
     Document::Owner document;
     //! source path, computed once (see source())
     std::filesystem::path source;
+    //! «document» was built from the current «text»
+    bool                  valid = false;
   };
 
   Transport                           &_transport;

@@ -1,5 +1,5 @@
 /*
- * orthodocs-lsp lookup: independent from VSCodium, for testing
+ * orthodocs-lsp and OpenSCAD lookup: independent from VSCodium, for testing
  *
  * This file is part of the 'OrthoDocs' (ODOX) project.
  *
@@ -64,4 +64,86 @@ export function locate(setting: string | undefined, e: Environment): string | un
   if (setting && setting !== SERVER)
     return setting;
   return inPath(SERVER, e) ?? installed(e).find(e.executable);
+}
+
+export const OPENSCAD = 'openscad';
+
+/**
+ * where the OpenSCAD installers put the executable, for the default command
+ * when not in PATH
+ */
+export function openscadInstalled(e: Environment): string[] {
+  const p = e.platform === 'win32' ? path.win32 : path.posix;
+  switch (e.platform) {
+    case 'win32':
+      return e.env.PROGRAMFILES ? [p.join(e.env.PROGRAMFILES, 'OpenSCAD', 'openscad.exe')] : [];
+    case 'darwin':
+      return ['/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD'];
+    default:
+      // flatpak, per-user and system-wide
+      return [
+        p.join(e.home, '.local', 'share', 'flatpak', 'exports', 'bin', 'org.openscad.OpenSCAD'),
+        '/var/lib/flatpak/exports/bin/org.openscad.OpenSCAD'
+      ];
+  }
+}
+
+/**
+ * splits a command line in its arguments: separated by blanks, grouped by
+ * double or single quotes (backslashes are kept, as in Windows paths)
+ */
+export function splitCommand(command: string): string[] {
+  const result: string[] = [];
+  let current = '';
+  let quote: string | undefined;
+  let any = false;  // an argument is open, possibly empty ('""')
+  for (const c of command) {
+    if (quote) {
+      if (c === quote)
+        quote = undefined;
+      else
+        current += c;
+    } else if (c === '"' || c === "'") {
+      quote = c;
+      any   = true;
+    } else if (c === ' ' || c === '\t') {
+      if (any)
+        result.push(current);
+      current = '';
+      any     = false;
+    } else {
+      current += c;
+      any     = true;
+    }
+  }
+  if (any)
+    result.push(current);
+  return result;
+}
+
+export interface Command {
+  command:  string;
+  args:     string[];
+}
+
+/**
+ * the command previewing «file» from the «setting» (the whole command line,
+ * flags included): the file replaces '${file}' when present, it is appended
+ * otherwise. A command without a path is searched in PATH (and, for the
+ * default one, in the OpenSCAD installation directories); undefined when not
+ * found.
+ */
+export function previewCommand(setting: string | undefined, file: string, e: Environment): Command | undefined {
+  const words = splitCommand(setting ?? '');
+  if (!words.length)
+    words.push(OPENSCAD);
+  let [command, ...args] = words;
+  if (args.some(a => a.includes('${file}')))
+    args = args.map(a => a.split('${file}').join(file));
+  else
+    args.push(file);
+  if (command.includes('/') || (e.platform === 'win32' && command.includes('\\')))
+    return e.executable(command) ? { command, args } : undefined;
+  const found = inPath(command, e) ?? (command === OPENSCAD ? openscadInstalled(e).find(e.executable) : undefined);
+  return found ? { command: found, args } : undefined;
 }

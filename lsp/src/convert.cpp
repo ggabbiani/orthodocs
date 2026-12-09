@@ -277,4 +277,26 @@ string linkXrefs(string_view text, const XrefResolver &resolve) {
   return result;
 }
 
+vector<unsigned> encode(vector<SemanticToken> tokens) {
+  auto at = [](const SemanticToken &t) {return tie(t.line,t.column);};
+  stable_sort(tokens.begin(),tokens.end(),[&at](const SemanticToken &a, const SemanticToken &b) {return at(a)<at(b);});
+  vector<unsigned> result;
+  const SemanticToken *previous = nullptr;
+  for (const auto &t: tokens) {
+    if (previous && at(*previous)==at(t))
+      continue;
+    auto line   = previous ? t.line-previous->line : t.line;
+    auto column = previous && line==0 ? t.column-previous->column : t.column;
+    result.insert(result.end(),{
+      static_cast<unsigned>(line),
+      static_cast<unsigned>(column),
+      static_cast<unsigned>(t.length),
+      t.type,
+      t.modifiers
+    });
+    previous = &t;
+  }
+  return result;
+}
+
 } // namespace lsp

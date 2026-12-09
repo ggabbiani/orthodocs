@@ -64,7 +64,7 @@ With this kind of installation remember that:
 
 ## VSCodium / VS Code extension
 
-The *OrthoDocs for OpenSCAD* extension brings syntax highlighting, syntax errors, unknown modules and functions, document outline, documentation on hover and go to definition to VSCodium and VS Code. The language features come from `orthodocs-lsp`, installed together with `orthodocs` by every package.
+The *OrthoDocs for OpenSCAD* extension brings syntax and semantic highlighting, syntax errors, unknown modules and functions, document outline, documentation on hover, go to definition and the preview in OpenSCAD to VSCodium and VS Code. The language features come from `orthodocs-lsp`, installed together with `orthodocs` by every package.
 
 1. Install OrthoDocs (a package, or one of the installations above). The extension and OrthoDocs must have the **same version**: a warning is shown when they differ.
 2. Download `orthodocs-openscad-«version».vsix` from the [release](https://github.com/ggabbiani/orthodocs/releases) of that same version.
@@ -88,6 +88,8 @@ The extension looks for `orthodocs-lsp` in `PATH` first, then in the installatio
 | Windows   | `%LOCALAPPDATA%\OrthoDocs\bin`, `%PROGRAMFILES%\OrthoDocs\bin`                                          |
 
 When `orthodocs-lsp` is somewhere else (i.e. a build directory), set its full path in the `orthodocs.server.path` setting.
+
+The preview in OpenSCAD (F5) needs [OpenSCAD](https://openscad.org/downloads.html), searched in `PATH`, then in its installation directories (`%PROGRAMFILES%\OpenSCAD` on Windows, `/Applications/OpenSCAD.app` on macOS, flatpak on Linux). A different command, flags included, can be set in `orthodocs.openscad.command`. In OpenSCAD, enable *Design → Automatic Reload and Preview* to see the preview updated at every save.
 
 Other OpenSCAD extensions are not needed: disable them, otherwise highlighting, errors and outline could show up twice.
 

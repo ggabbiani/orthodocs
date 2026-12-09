@@ -1,7 +1,7 @@
 {
   "name": "orthodocs-openscad",
   "displayName": "OrthoDocs for OpenSCAD",
-  "description": "OpenSCAD language support from the OrthoDocs parser: syntax highlighting, syntax errors and document outline",
+  "description": "OpenSCAD language support from the OrthoDocs parser: syntax and semantic highlighting, diagnostics, outline, documentation on hover, go to definition and preview in OpenSCAD",
   "version": "0.0.0",
   "publisher": "ggabbiani",
   "license": "GPL-3.0-or-later",
@@ -46,6 +46,59 @@
         "path": "./syntaxes/scad.tmLanguage.json"
       }
     ],
+    "semanticTokenTypes": [
+      {
+        "id": "module",
+        "description": "An OpenSCAD module."
+      }
+    ],
+    "semanticTokenScopes": [
+      {
+        "language": "scad",
+        "scopes": {
+          "module": [
+            "entity.name.type.module.scad"
+          ]
+        }
+      }
+    ],
+    "commands": [
+      {
+        "command": "orthodocs.preview",
+        "title": "Preview in OpenSCAD",
+        "category": "OpenSCAD",
+        "icon": "$(open-preview)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "orthodocs.preview",
+          "when": "editorLangId == scad",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "orthodocs.preview",
+          "when": "editorLangId == scad",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "orthodocs.preview",
+          "when": "editorLangId == scad"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "orthodocs.preview",
+        "key": "f5",
+        "when": "editorTextFocus && editorLangId == scad && !inDebugMode"
+      }
+    ],
     "configuration": {
       "title": "OrthoDocs",
       "properties": {
@@ -62,7 +115,7 @@
         "orthodocs.private": {
           "type": "string",
           "default": "__",
-          "description": "Prefix of the private items, left out of the outline."
+          "description": "Prefix of the private items, left out of the generated documentation (not of the editor features)."
         },
         "orthodocs.unorthodox": {
           "type": "boolean",
@@ -92,7 +145,17 @@
           ],
           "default": "off",
           "description": "Traces the LSP messages between VSCodium and the language server."
+        },
+        "orthodocs.openscad.command": {
+          "type": "string",
+          "default": "openscad",
+          "markdownDescription": "Command opening a file in OpenSCAD for the preview, flags included (i.e. `openscad --enable=all`, `flatpak run org.openscad.OpenSCAD`). The file replaces `${file}` when present, it is appended otherwise. When left to its default, `openscad` is searched in PATH and then in the OpenSCAD installation directories."
         }
+      }
+    },
+    "configurationDefaults": {
+      "[scad]": {
+        "editor.semanticHighlighting.enabled": true
       }
     }
   },

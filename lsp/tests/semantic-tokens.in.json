@@ -1,0 +1,11 @@
+[
+  {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"processId": null, "rootUri": "${SRC_ROOT}", "capabilities": {}}},
+  {"jsonrpc": "2.0", "method": "initialized", "params": {}},
+  {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/tokens.scad", "languageId": "scad", "version": 1, "text": "include <lib/inc.scad>\nuse <lib/used.scad>\nmodule m(size, n=INC_K) {\n  k = size;\n  cube(k);\n  used_m(size=n);\n  child();\n}\nfunction f(x) = x + sin(x) + inc_f(x) + used_m(x) + g(x);\nfl = function(y) y;\nz = fl(1) + $fn + \"😀\" + ñ;\nm(1);\nnope();\n"}}},
+  {"jsonrpc": "2.0", "id": 10, "method": "textDocument/semanticTokens/full", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/tokens.scad"}}},
+  {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/tokens.scad", "version": 2}, "contentChanges": [{"text": "include <lib/inc.scad>\nuse <lib/used.scad>\nmodule m(size, n=INC_K) {\n  kk = size\n  cube(k);\n  used_m(size=n);\n  child();\n}\nfunction f(x) = x + sin(x) + inc_f(x) + used_m(x) + g(x);\nfl = function(y) y;\nz = fl(1) + $fn + \"😀\" + ñ;\nm(1);\nnope();\n"}]}},
+  {"jsonrpc": "2.0", "id": 11, "method": "textDocument/semanticTokens/full", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/tokens.scad"}}},
+  {"jsonrpc": "2.0", "id": 12, "method": "textDocument/semanticTokens/full", "params": {"textDocument": {"uri": "${SRC_ROOT}/hover/never-opened.scad"}}},
+  {"jsonrpc": "2.0", "id": 2, "method": "shutdown"},
+  {"jsonrpc": "2.0", "method": "exit"}
+]

@@ -138,3 +138,20 @@ BOOST_AUTO_TEST_CASE( ut_link_xrefs ) {
   BOOST_CHECK_EQUAL(link("f()\n```\nf()\n```\n    f()\n\tm{}\nm{}\n"),"[f()](u#f)\n```\nf()\n```\n    f()\n\tm{}\n[m{}](u#m)\n");
   BOOST_CHECK_EQUAL(link(""),"");
 }
+
+BOOST_AUTO_TEST_CASE( ut_encode_semantic_tokens ) {
+  // out of order, two on the same line, a duplicate start
+  auto data = encode({
+    {2,4,3,1,0},
+    {0,5,2,0,1},
+    {2,0,1,3,2},
+    {0,5,9,2,0}
+  });
+  const vector<unsigned> expected{
+    0,5,2,0,1,  // first token: absolute position
+    2,0,1,3,2,  // two lines below, column absolute
+    0,4,3,1,0   // same line: column relative to the previous token
+  };
+  BOOST_CHECK_EQUAL_COLLECTIONS(data.begin(),data.end(),expected.begin(),expected.end());
+  BOOST_CHECK(encode({}).empty());
+}

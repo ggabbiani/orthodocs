@@ -27,7 +27,9 @@
 - [x] language server outline: it shows only what orthodocs documents, since the document index excludes private (`__` prefix) and nested items. Evaluate a server option to show them too;
 - [x] language server: a duplicate definition in the same file makes the SCAD listener throw ("Duplicate key"). The server catches it, but reports it at the start of the file: it should point to the duplicate definition;
 - [x] VSCodium client: provide its own OpenSCAD syntax highlighting, removing the dependency on other OpenSCAD extensions for it;
-- [ ] VSCodium client: LSP semantic tokens from the ANTLR lexer, on top of the TextMate grammar (i.e. user defined functions, modules, variables and parameters told apart);
+- [x] language server: semantic tokens from the parser references, on top of the TextMate grammar: functions, modules, parameters and variables told apart, built-ins and deprecated built-ins marked (function literal, let and for variables are plain variables);
+- [x] VSCodium client: preview in OpenSCAD (F5, editor title button): the whole command line in 'orthodocs.openscad.command';
+- [ ] language server: diagnostics and outline call lsp::line() for every item, scanning the text from its start each time: split the lines once, as for the semantic tokens;
 - [ ] VSCodium client: multi-root workspaces use the first folder as source root for every file;
 - [ ] language server hover: packages reached through OPENSCADPATH (library directories) are not searched, only the ones under the source root;
 - [x] language server hover: cross-references inside annotations ('name()', 'name{}', 'variable name') are links to the definitions visible from the annotated file; 'package name' is not linked yet (needs a map of the package names);
@@ -48,6 +50,7 @@
 - [x] fix heading id bug on items containing dollar ('$') character inside
 - [ ] implementing code coverage
 - [ ] CI Windows: MSYS2 deprecates the MINGW64 environment, migrate to UCRT64 (or CLANG64)
+- [ ] after the UCRT64/CLANG64 migration: .vsix built by CMake. 'ODOX_VSCODE' option (default OFF): when ON, Node and npm are required at configure time (build dependencies only, never package ones), the .vsix is part of 'all' with the CMake version, the client tests run in ctest, the .vsix is installed as a file in share/orthodocs (packages included: extensions are per user, a package can't install them). Sub-option 'ODOX_VSCODE_INSTALL': the per-user 'cmake --install' also runs 'codium/code --install-extension'. The CI package jobs need Node (Windows/MSYS2 included, hence after the migration); then INSTALL.md documents the installation of the .vsix from share/orthodocs
 - [x] fix problem with Markdown paragraph ids containing the '$' character. In that case the link resolution can fail depending on the backend engine used. While GitHub manages this cases properly, other engines like mkdocs fail.  A possible solution is to modify the function headingId() in the markdown extension.cpp substituting the '$' character with a well defined pattern like **_DOLLAR_** for example.
   Fixed with deterministic explicit heading ids ('{#id}', needs the mkdocs 'attr_list' extension): '$' becomes 'dollar-', case and non-ASCII characters are preserved.
 - [x] orthodocs's grammar rejects if (...) each [...] inside lists

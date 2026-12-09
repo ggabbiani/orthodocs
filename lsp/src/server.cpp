@@ -53,6 +53,12 @@ const set<string,less<>> builtinFunctions{
   "object","ord","parent_module","pow","rands","round","search","sign","sin","sqrt","str",
   "tan","textmetrics","version","version_num"
 };
+const set<string,less<>> deprecatedModules{
+  "assign","child","dxf_linear_extrude","dxf_rotate_extrude","import_dxf","import_off","import_stl"
+};
+// semantic tokens legend: the order is the index sent to the client
+enum TokenType {TokenFunction, TokenModule, TokenParameter, TokenVariable};
+enum TokenModifier {ModDeclaration=1, ModDefaultLibrary=2, ModDeprecated=4};
 enum SymbolKind {Module=2, Function=12, Variable=13};
 
 /*
@@ -230,6 +236,8 @@ void Server::dispatch(const json &message) {
       reply(id,hover(params));
     } else if (method=="textDocument/definition") {
       reply(id,definition(params));
+    } else if (method=="textDocument/semanticTokens/full") {
+      reply(id,semanticTokens(params));
     } else if (request) {
       error(id,MethodNotFound,"Method not found: "+method);
     }
@@ -255,7 +263,14 @@ json Server::initialize(const json &) {
       {"textDocumentSync",{{"openClose",true},{"change",Full}}},
       {"documentSymbolProvider",true},
       {"hoverProvider",true},
-      {"definitionProvider",true}
+      {"definitionProvider",true},
+      {"semanticTokensProvider",{
+        {"legend",{
+          {"tokenTypes",{"function","module","parameter","variable"}},
+          {"tokenModifiers",{"declaration","defaultLibrary","deprecated"}}
+        }},
+        {"full",true}
+      }}
     }},
     {"serverInfo",{{"name","orthodocs-lsp"},{"version",ODOX_VERSION_STR}}}
   };
@@ -328,6 +343,7 @@ void Server::analyze(const string &uri) {
       {"message",d.message}
     });
   }
+  doc.valid = valid;
   // semantic checks need positions matching the text
   if (valid)
     for (auto &d: semantic(doc.document.get(),doc.text))
@@ -368,24 +384,9 @@ json Server::semantic(const Document *document, const string &text) {
     }
   }
 
-  // global functions and modules visible: document, includes, used packages
-  set<string,less<>> functions, modules, variables;
-  for (const auto *d: scope(document,true))
-    for (const auto &r: d->references)
-      if (r.definition && !r.local) {
-        if (r.kind==Kind::function)
-          functions.insert(r.name);
-        else if (r.kind==Kind::module)
-          modules.insert(r.name);
-      }
-  if (_incomplete)
+  const auto [functions,modules,variables,incomplete] = names(document);
+  if (incomplete)
     return result;  // a dependency is missing, unresolved or has syntax errors
-  // variables possibly holding a function literal: global ones of the include
-  // closure, any one of this document (let, for, parameters...)
-  for (const auto *d: scope(document,false))
-    for (const auto &r: d->references)
-      if (r.kind==Kind::variable && (d==document || (r.definition && !r.local)))
-        variables.insert(r.name);
 
   auto visible = [document](const doc::Reference &use, Kind kind) {
     for (const auto &r: document->references)
@@ -402,6 +403,122 @@ json Server::semantic(const Document *document, const string &text) {
          && !variables.count(r.name) && !visible(r,Kind::function))
       diagnostic(r.range,Warning,"unknown function '"+r.name+"'");
   }
+  return result;
+}
+
+Server::Names Server::names(const Document *document) {
+  using Kind = doc::Reference::Kind;
+  Names result;
+  // global functions and modules visible: document, includes, used packages
+  for (const auto *d: scope(document,true))
+    for (const auto &r: d->references)
+      if (r.definition && !r.local) {
+        if (r.kind==Kind::function)
+          result.functions.insert(r.name);
+        else if (r.kind==Kind::module)
+          result.modules.insert(r.name);
+      }
+  result.incomplete = _incomplete;
+  // variables possibly holding a function literal: global ones of the include
+  // closure, any one of this document (let, for, parameters...)
+  for (const auto *d: scope(document,false))
+    for (const auto &r: d->references)
+      if (r.kind==Kind::variable && (d==document || (r.definition && !r.local)))
+        result.variables.insert(r.name);
+  return result;
+}
+
+json Server::semanticTokens(const json &params) {
+  using Kind = doc::Reference::Kind;
+  const auto  uri     = params.at("textDocument").at("uri").get<string>();
+  json        result  = {{"data",json::array()}};
+  auto        i       = _documents.find(uri);
+  if (i==_documents.end() || !i->second.document)
+    return result;
+  const auto  &text     = i->second.text;
+  const auto  *document = i->second.document.get();
+  const auto  visible   = names(document);
+
+  using Start = pair<size_t,size_t>;
+  auto start = [](const doc::Range &r) {return Start{r.start.line,r.start.column};};
+  // parameters are visible in the whole function or module definition
+  set<Start>                                        bodies;
+  // local definitions by name
+  map<string,vector<const doc::Reference*>,less<>>  locals;
+  for (const auto &r: document->references)
+    if (r.definition) {
+      if (r.kind!=Kind::variable)
+        bodies.insert(start(r.body));
+      if (r.local)
+        locals[r.name].push_back(&r);
+    }
+  auto parameter = [&](const doc::Reference &d) {
+    return d.kind==Kind::variable && d.local && bodies.count(start(d.scope));
+  };
+  // the innermost local definition visible at «use»
+  auto local = [&](const doc::Reference &use, Kind kind) {
+    const doc::Reference *found = nullptr;
+    auto named = locals.find(use.name);
+    if (named==locals.end())
+      return found;
+    for (const auto *d: named->second)
+      if (d->kind==kind && contains(d->scope,use.range.start)
+      && (!found || start(d->scope)>start(found->scope)))
+        found = d;
+    return found;
+  };
+
+  // the lines of the text, split once
+  vector<string_view> lines;
+  for (size_t b=0; b<=text.size();) {
+    auto e = text.find('\n',b);
+    lines.push_back(string_view(text).substr(b,e==string::npos ? string::npos : e-b));
+    if (e==string::npos)
+      break;
+    b = e+1;
+  }
+  vector<lsp::SemanticToken> tokens;
+  for (const auto &r: document->references) {
+    // [type,modifiers] of the name, none when unknown
+    optional<pair<unsigned,unsigned>> token;
+    if (r.kind==Kind::argument)
+      token = {TokenParameter,0};
+    else if (r.definition)
+      token = {r.kind==Kind::function ? TokenFunction : r.kind==Kind::module ? TokenModule : parameter(r) ? TokenParameter : TokenVariable,ModDeclaration};
+    else if (r.kind==Kind::module) {
+      // user definitions take the place of the built-ins
+      if (local(r,Kind::module) || visible.modules.count(r.name))
+        token = {TokenModule,0};
+      else if (builtinModules.count(r.name))
+        token = {TokenModule,ModDefaultLibrary|(deprecatedModules.count(r.name) ? ModDeprecated : 0)};
+    } else if (r.kind==Kind::function) {
+      if (local(r,Kind::function) || visible.functions.count(r.name))
+        token = {TokenFunction,0};
+      else if (builtinFunctions.count(r.name))
+        token = {TokenFunction,ModDefaultLibrary};
+      else if (visible.variables.count(r.name))
+        token = {TokenVariable,0};  // a variable holding a function literal
+    } else {
+      auto d = local(r,Kind::variable);
+      token = {d && parameter(*d) ? TokenParameter : TokenVariable,0};
+    }
+    if (!token)
+      continue;
+    const auto  line  = r.range.start.line-1;
+    if (line>=lines.size())
+      continue;
+    const auto  txt   = lines[line];
+    const auto  col   = lsp::utf16Column(txt,r.range.start.column);
+    // the last valid document while the text has syntax errors: only the
+    // names still found at their place
+    if (!i->second.valid) {
+      auto id = lsp::identifierAt(txt,lsp::byteOffset(txt,col));
+      if (!id || lsp::utf16Offset(txt,id->begin)!=col || txt.substr(id->begin,id->end-id->begin)!=r.name)
+        continue;
+    }
+    tokens.push_back({line,col,lsp::utf16Offset(r.name,r.name.size()),token->first,token->second});
+  }
+  result["data"] = lsp::encode(std::move(tokens));
   return result;
 }
 

@@ -116,7 +116,8 @@ For more complex tasks consult the full command option list:
 - duplicate definitions and parameters (warnings);
 - the document outline: variables, functions and modules, private and nested ones included, with their parameters;
 - documentation on hover: signature, annotation and parameters of variables, functions and modules (private and nested ones included), searched as OpenSCAD does in the document, in its includes and (functions and modules only) in its used packages. Functions and modules with the same name are told apart by the grammar, named arguments show the documentation of the parameter they set, and the cross-references of the annotations (`name()`, `name{}`, `variable name`) are links to their definitions;
-- go to definition, in the same file or in another one, private and nested definitions included.
+- go to definition, in the same file or in another one, private and nested definitions included;
+- semantic highlighting: functions, modules, parameters and variables told apart as OpenSCAD sees them, built-ins and deprecated built-ins marked.
 
 ### Source analysis
 
@@ -134,7 +135,7 @@ A name is then checked against what OpenSCAD would actually see at that point, n
 
 When the scope can't be fully known (an `include`/`use` that can't be resolved, or a dependency with syntax errors) the unknown names are not reported, to avoid false warnings.
 
-For VSCodium and VS Code there is the *OrthoDocs for OpenSCAD* extension, attached to every release: see [Installing the extension](INSTALL.md#vscodium--vs-code-extension).
+For VSCodium and VS Code there is the *OrthoDocs for OpenSCAD* extension, attached to every release, that also opens the edited file in OpenSCAD for the preview (F5): see [Installing the extension](INSTALL.md#vscodium--vs-code-extension).
 
 The editor starts it, usually with the workspace folder as source root:
 
