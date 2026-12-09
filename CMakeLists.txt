@@ -423,6 +423,7 @@ install(
 install(
   FILES
     README.md
+    credits.md
   TYPE
     DOC
   COMPONENT

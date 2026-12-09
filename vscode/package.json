@@ -4,6 +4,7 @@
   "description": "OpenSCAD language support from the OrthoDocs parser: syntax and semantic highlighting, diagnostics, outline, documentation on hover, go to definition and preview in OpenSCAD",
   "version": "0.0.0",
   "publisher": "ggabbiani",
+  "icon": "media/icon.png",
   "license": "GPL-3.0-or-later",
   "repository": {
     "type": "git",
@@ -67,7 +68,10 @@
         "command": "orthodocs.preview",
         "title": "Preview in OpenSCAD",
         "category": "OpenSCAD",
-        "icon": "$(open-preview)"
+        "icon": {
+          "light": "./media/icons/preview-light.svg",
+          "dark": "./media/icons/preview-dark.svg"
+        }
       }
     ],
     "menus": {

@@ -1,0 +1,20 @@
+<!--
+  OrthoDocs logo: '//!', the only "syntax" OrthoDocs asks for.
+  This file is part of the 'OrthoDocs' (ODOX) project.
+  Copyright © 2026, Giampiero Gabbiani (giampiero@gabbiani.org)
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  The VSCodium extension icon is generated from this file:
+    inkscape docs/logo/orthodocs.svg -w 128 -h 128 -o vscode/media/icon.png
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <rect x="4" y="4" width="120" height="120" rx="22" fill="#1d4f7c"/>
+  <g fill="#f4f6f8">
+    <path d="M34 98 L50 30 H61 L45 98 Z"/>
+    <path d="M58 98 L74 30 H85 L69 98 Z"/>
+  </g>
+  <g fill="#f2b233">
+    <rect x="88" y="30" width="11" height="48" rx="3"/>
+    <circle cx="93.5" cy="91" r="7"/>
+  </g>
+</svg>

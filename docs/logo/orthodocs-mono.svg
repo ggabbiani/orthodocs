@@ -1,0 +1,14 @@
+<!--
+  OrthoDocs logo, single color: the color comes from the context (currentColor)
+  This file is part of the 'OrthoDocs' (ODOX) project.
+  Copyright © 2026, Giampiero Gabbiani (giampiero@gabbiani.org)
+  SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">
+  <g fill="currentColor">
+    <path d="M2 13.5 L5.2 2.5 H7 L3.8 13.5 Z"/>
+    <path d="M6.2 13.5 L9.4 2.5 H11.2 L8 13.5 Z"/>
+    <rect x="12" y="2.5" width="1.8" height="7.5" rx="0.5"/>
+    <circle cx="12.9" cy="12.6" r="1.1"/>
+  </g>
+</svg>

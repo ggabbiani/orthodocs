@@ -1,3 +1,5 @@
+![OrthoDocs logo](docs/logo/orthodocs.svg)
+
 # OrthoDocs
 
 ![CI](https://github.com/ggabbiani/orthodocs/actions/workflows/continuous-integration.yml/badge.svg)

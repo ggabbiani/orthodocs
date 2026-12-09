@@ -1,3 +1,5 @@
+![OrthoDocs logo](https://raw.githubusercontent.com/ggabbiani/orthodocs/trunk/vscode/media/icon.png)
+
 # OrthoDocs for OpenSCAD
 
 VSCodium/VS Code client for `orthodocs-lsp`, the [OrthoDocs](https://github.com/ggabbiani/orthodocs) language server: the same parser used for generating the OpenSCAD documentation, while typing.
