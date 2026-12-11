@@ -148,6 +148,13 @@ export function previewCommand(setting: string | undefined, file: string, e: Env
   return found ? { command: found, args } : undefined;
 }
 
+// a leading '~' is the home directory (not '~user')
+function expandHome(directory: string, home: string): string {
+  return directory === '~' ? home
+    : /^~[\\/]/.test(directory) ? path.join(home, directory.slice(2))
+    : directory;
+}
+
 /**
  * the server arguments for the library directories of the setting: a
  * leading '~' is the home directory, empty entries are skipped
@@ -156,12 +163,32 @@ export function libraryArgs(setting: readonly string[] | undefined, home: string
   const result: string[] = [];
   for (const entry of setting ?? []) {
     const directory = entry.trim();
-    if (!directory)
-      continue;
-    const expanded = directory === '~' ? home
-      : /^~[\\/]/.test(directory) ? path.join(home, directory.slice(2))
-      : directory;
-    result.push('--lib-path', expanded);
+    if (directory)
+      result.push('--lib-path', expandHome(directory, home));
   }
+  return result;
+}
+
+/**
+ * the server arguments for the source and document roots of the settings
+ * (same meaning as the orthodocs options): relative to the workspace
+ * «folder», a leading '~' is the home directory, empty settings are skipped.
+ * Without the source root setting the server takes the workspace folder;
+ * without a folder, the directory of the «active» file (if any) is passed.
+ */
+export function rootArgs(settings: { srcRoot?: string; docRoot?: string }, folder: string | undefined, active: string | undefined, home: string): string[] {
+  const result: string[] = [];
+  const resolve = (setting: string) => {
+    const directory = expandHome(setting, home);
+    return folder && !path.isAbsolute(directory) ? path.join(folder, directory) : directory;
+  };
+  const srcRoot = settings.srcRoot?.trim();
+  if (srcRoot)
+    result.push('--src-root', resolve(srcRoot));
+  else if (!folder && active)
+    result.push('--src-root', path.dirname(active));
+  const docRoot = settings.docRoot?.trim();
+  if (docRoot)
+    result.push('--doc-root', resolve(docRoot));
   return result;
 }

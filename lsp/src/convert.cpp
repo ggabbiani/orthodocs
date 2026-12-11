@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <functional>
 #include <regex>
 #include <tuple>
 #include <vector>
@@ -86,6 +87,44 @@ bool isIdentifier(char32_t cp) {
 size_t previous(string_view s, size_t i) {
   do --i; while (i>0 && (static_cast<unsigned char>(s[i]) & 0xC0)==0x80);
   return i;
+}
+
+/*
+ * Returns the Markdown «text» with every line outside fenced and indented
+ * code blocks passed to «prose» (that can change it).
+ */
+string proseLines(string_view text, const function<void(string &line)> &prose) {
+  string  result;
+  bool    fenced = false;
+  size_t  begin  = 0;
+  while (begin<=text.size()) {
+    auto end  = text.find('\n',begin);
+    auto last = end==string_view::npos;
+    string line(text.substr(begin,last ? string_view::npos : end-begin));
+    auto first = line.find_first_not_of(" \t");
+    bool fence = first!=string::npos && (line.compare(first,3,"```")==0 || line.compare(first,3,"~~~")==0);
+    // indented code block: 4 spaces or a tab
+    bool indented = line.rfind("    ",0)==0 || line.rfind("\t",0)==0;
+    if (fence)
+      fenced = !fenced;
+    else if (!fenced && !indented)
+      prose(line);
+    result += line;
+    if (last)
+      break;
+    result += '\n';
+    begin = end+1;
+  }
+  return result;
+}
+
+// the [begin,end) ranges of the code spans in «line»
+vector<pair<size_t,size_t>> codeSpans(const string &line) {
+  static const regex span{R"((`+)[^`]*?\1)"};
+  vector<pair<size_t,size_t>> result;
+  for (sregex_iterator i(line.begin(),line.end(),span),e; i!=e; ++i)
+    result.emplace_back(i->position(0),i->position(0)+i->length(0));
+  return result;
 }
 
 } // namespace
@@ -234,62 +273,71 @@ string linkXrefs(string_view text, const XrefResolver &resolve) {
     {XrefKind::module,    &Extension::slot[Extension::TYPE_MODULE].regularExpression},
     {XrefKind::variable,  &Extension::slot[Extension::TYPE_VARIABLE].regularExpression}
   };
-  // ranges not to be touched in a line: code spans and existing links
-  static const regex code{R"((`+)[^`]*?\1|\[[^\]]*\]\([^)]*\))"};
+  static const regex link{R"(\[[^\]]*\]\([^)]*\))"};
 
-  string  result;
-  bool    fenced = false;
-  size_t  begin  = 0;
-  while (begin<=text.size()) {
-    auto end  = text.find('\n',begin);
-    auto last = end==string_view::npos;
-    string line(text.substr(begin,last ? string_view::npos : end-begin));
-    auto first = line.find_first_not_of(" \t");
-    bool fence = first!=string::npos && (line.compare(first,3,"```")==0 || line.compare(first,3,"~~~")==0);
-    // indented code block: 4 spaces or a tab
-    bool indented = line.rfind("    ",0)==0 || line.rfind("\t",0)==0;
-    if (fence)
-      fenced = !fenced;
-    else if (!fenced && !indented) {
-      vector<pair<size_t,size_t>> skip;
-      for (sregex_iterator i(line.begin(),line.end(),code),e; i!=e; ++i)
-        skip.emplace_back(i->position(0),i->position(0)+i->length(0));
-      // [position,length,kind,name], not overlapping
-      vector<tuple<size_t,size_t,XrefKind,string>> refs;
-      auto free = [&](size_t b, size_t e) {
-        for (const auto &[sb,se]: skip)
-          if (b<se && sb<e)
-            return false;
-        for (const auto &[rb,rl,k,n]: refs)
-          if (b<rb+rl && rb<e)
-            return false;
-        return true;
-      };
-      for (const auto &[kind,re]: kinds)
-        for (sregex_iterator i(line.begin(),line.end(),*re),e; i!=e; ++i) {
-          size_t b = i->position(0), l = i->length(0);
-          if (free(b,b+l))
-            refs.emplace_back(b,l,kind,(*i)[1].str());
-        }
-      sort(refs.begin(),refs.end());
-      string linked;
-      size_t pos = 0;
-      for (const auto &[b,l,kind,name]: refs) {
-        auto target = resolve(kind,name);
-        if (!target)
-          continue;
-        linked += line.substr(pos,b-pos)+"["+line.substr(b,l)+"]("+*target+")";
-        pos = b+l;
+  return proseLines(text,[&](string &line) {
+    // ranges not to be touched in a line: code spans and existing links
+    auto skip = codeSpans(line);
+    for (sregex_iterator i(line.begin(),line.end(),link),e; i!=e; ++i)
+      skip.emplace_back(i->position(0),i->position(0)+i->length(0));
+    // [position,length,kind,name], not overlapping
+    vector<tuple<size_t,size_t,XrefKind,string>> refs;
+    auto free = [&](size_t b, size_t e) {
+      for (const auto &[sb,se]: skip)
+        if (b<se && sb<e)
+          return false;
+      for (const auto &[rb,rl,k,n]: refs)
+        if (b<rb+rl && rb<e)
+          return false;
+      return true;
+    };
+    for (const auto &[kind,re]: kinds)
+      for (sregex_iterator i(line.begin(),line.end(),*re),e; i!=e; ++i) {
+        size_t b = i->position(0), l = i->length(0);
+        if (free(b,b+l))
+          refs.emplace_back(b,l,kind,(*i)[1].str());
       }
-      line = linked+line.substr(pos);
+    sort(refs.begin(),refs.end());
+    string linked;
+    size_t pos = 0;
+    for (const auto &[b,l,kind,name]: refs) {
+      auto target = resolve(kind,name);
+      if (!target)
+        continue;
+      linked += line.substr(pos,b-pos)+"["+line.substr(b,l)+"]("+*target+")";
+      pos = b+l;
     }
-    result += line;
-    if (last)
-      break;
-    result += '\n';
-    begin = end+1;
-  }
-  return result;
+    line = linked+line.substr(pos);
+  });
+}
+
+string linkImages(string_view text, const ImageResolver &resolve) {
+  // ![alt](destination "title"): destination plain or in angle brackets
+  static const regex image{R"(!\[[^\]]*\]\(\s*(<[^>]*>|[^\s)]+))"};
+  // absolute paths, fragments and URIs ('scheme:')
+  static const regex absolute{R"(^(?:[/\\#]|[A-Za-z][A-Za-z0-9+.-]*:))"};
+
+  return proseLines(text,[&](string &line) {
+    auto skip = codeSpans(line);
+    string linked;
+    size_t pos = 0;
+    for (sregex_iterator i(line.begin(),line.end(),image),e; i!=e; ++i) {
+      size_t b = i->position(1), l = i->length(1);
+      if (any_of(skip.begin(),skip.end(),[&](const auto &s) {return b<s.second && s.first<b+l;}))
+        continue;
+      auto destination = (*i)[1].str();
+      if (destination.front()=='<')
+        destination = destination.substr(1,destination.size()-2);
+      if (destination.empty() || regex_search(destination,absolute))
+        continue;
+      auto target = resolve(fs::path(decode(destination)));
+      if (!target)
+        continue;
+      linked += line.substr(pos,b-pos)+*target;
+      pos = b+l;
+    }
+    line = linked+line.substr(pos);
+  });
 }
 
 vector<unsigned> encode(vector<SemanticToken> tokens) {

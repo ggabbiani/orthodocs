@@ -150,6 +150,26 @@ BOOST_AUTO_TEST_CASE( ut_link_xrefs ) {
   BOOST_CHECK_EQUAL(link(""),"");
 }
 
+BOOST_AUTO_TEST_CASE( ut_link_images ) {
+  // only 'pics/a b.png' and 'x.png' exist: the resolver receives decoded paths
+  auto resolve = [](const filesystem::path &relative) -> optional<string> {
+    if (relative==filesystem::path("pics/a b.png") || relative==filesystem::path("x.png"))
+      return "file:///doc/"+relative.generic_string();
+    return nullopt;
+  };
+  auto link = [&resolve](const string &text) {return linkImages(text,resolve);};
+  // plain, percent-encoded, in angle brackets, with a title
+  BOOST_CHECK_EQUAL(link("![a](x.png)"),"![a](file:///doc/x.png)");
+  BOOST_CHECK_EQUAL(link("see ![a](pics/a%20b.png) and ![b](x.png \"t\")"),"see ![a](file:///doc/pics/a b.png) and ![b](file:///doc/x.png \"t\")");
+  BOOST_CHECK_EQUAL(link("![a](<pics/a b.png>)"),"![a](file:///doc/pics/a b.png)");
+  // not found, absolute, URIs, fragments: left as they are
+  BOOST_CHECK_EQUAL(link("![a](missing.png) ![b](/x.png) ![c](https://h/x.png) ![d](data:x) ![e](#x)"),"![a](missing.png) ![b](/x.png) ![c](https://h/x.png) ![d](data:x) ![e](#x)");
+  // links (not images), code spans, fenced and indented code blocks untouched
+  BOOST_CHECK_EQUAL(link("[a](x.png) `![a](x.png)` ![a](x.png)"),"[a](x.png) `![a](x.png)` ![a](file:///doc/x.png)");
+  BOOST_CHECK_EQUAL(link("```\n![a](x.png)\n```\n    ![a](x.png)\n![a](x.png)"),"```\n![a](x.png)\n```\n    ![a](x.png)\n![a](file:///doc/x.png)");
+  BOOST_CHECK_EQUAL(link(""),"");
+}
+
 BOOST_AUTO_TEST_CASE( ut_encode_semantic_tokens ) {
   // out of order, two on the same line, a duplicate start
   auto data = encode({

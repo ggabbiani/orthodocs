@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 #
 # LSP end-to-end test: sends a sequence of messages to the language server
-# and compares its replies with the expected ones.
+# and compares its replies with the expected ones. The source root is the one
+# of 'initialize' (rootUri), unless given among the SERVER OPTIONS.
 #
 # This file is part of the 'OrthoDocs' (ODOX) project.
 #
@@ -95,7 +96,7 @@ def main():
   expected = load(args.expected, src_root)
 
   process = subprocess.run(
-    [args.server, "--src-root", str(root)] + args.options,
+    [args.server] + args.options,
     input=b"".join(frame(m) for m in messages),
     capture_output=True,
     timeout=60,

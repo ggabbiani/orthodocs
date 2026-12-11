@@ -95,7 +95,9 @@ int main(int argc, const char *argv[]) {
   spdlog::set_pattern("%^[%l]%$ %v");
 
   // same options as the orthodocs command line
-  app.add_option(cli::srcRoot.name, cli::srcRoot.value, "source tree root, usually the workspace folder (default: current directory)")
+  app.add_option(cli::srcRoot.name, cli::srcRoot.value, "source tree root, as for orthodocs (default: the workspace folder received with 'initialize')")
+    ->check(CLI::ExistingDirectory);
+  app.add_option(cli::docRoot.name, cli::docRoot.value, "document tree root, as for orthodocs: the relative image paths of the annotations are resolved from the pages generated there")
     ->check(CLI::ExistingDirectory);
   app.add_option(cli::decorations.name, cli::decorations.value, cli::decorations.desc)
     ->default_val(cli::decorations.defaultValue);
@@ -117,7 +119,11 @@ int main(int argc, const char *argv[]) {
   }
 
   try {
-    cli::srcRoot.value = fs::canonical(cli::srcRoot().empty() ? fs::current_path() : cli::srcRoot());
+    // without --src-root, set by 'initialize' from the workspace folder
+    if (!cli::srcRoot().empty())
+      cli::srcRoot.value = fs::canonical(cli::srcRoot());
+    if (!cli::docRoot().empty())
+      cli::docRoot.value = fs::canonical(cli::docRoot());
     spdlog::set_level(cli::verbosity());
 
 #if defined(_WIN32)

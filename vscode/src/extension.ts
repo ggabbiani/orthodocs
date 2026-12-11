@@ -14,7 +14,7 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { LanguageClient, LanguageClientOptions, ServerOptions } from 'vscode-languageclient/node';
-import { SERVER, libraryArgs, locate, previewCommand } from './locate';
+import { SERVER, libraryArgs, locate, previewCommand, rootArgs } from './locate';
 
 let client: LanguageClient | undefined;
 let output: vscode.LogOutputChannel;
@@ -22,17 +22,19 @@ let output: vscode.LogOutputChannel;
 const previews = new Map<string, ChildProcess>();
 
 /**
- * source root: the first workspace folder, or the directory of the active
- * file when no folder is open
+ * the first workspace folder: the server receives it with 'initialize'
  */
-function sourceRoot(): string | undefined {
+function workspaceFolder(): string | undefined {
   const folder = vscode.workspace.workspaceFolders?.[0];
-  if (folder?.uri.scheme === 'file')
-    return folder.uri.fsPath;
+  return folder?.uri.scheme === 'file' ? folder.uri.fsPath : undefined;
+}
+
+/**
+ * the active file, when local
+ */
+function activeFile(): string | undefined {
   const document = vscode.window.activeTextEditor?.document;
-  if (document?.uri.scheme === 'file')
-    return path.dirname(document.uri.fsPath);
-  return undefined;
+  return document?.uri.scheme === 'file' ? document.uri.fsPath : undefined;
 }
 
 /**
@@ -72,9 +74,7 @@ function serverPath(context: vscode.ExtensionContext): string | undefined {
 function serverOptions(command: string): ServerOptions {
   const config  = vscode.workspace.getConfiguration('orthodocs');
   const args: string[] = [];
-  const root    = sourceRoot();
-  if (root)
-    args.push('--src-root', root);
+  args.push(...rootArgs({ srcRoot: config.get<string>('srcRoot'), docRoot: config.get<string>('docRoot') }, workspaceFolder(), activeFile(), os.homedir()));
   args.push('--decorations', config.get<string>('decorations', '!'));
   args.push('--private', config.get<string>('private', '__'));
   if (config.get<boolean>('unorthodox', false))

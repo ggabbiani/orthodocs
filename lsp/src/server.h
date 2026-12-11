@@ -108,6 +108,11 @@ private:
 
   //! cross-reference targets of the annotations of «document»: its global definitions
   XrefResolver xrefs(const Document *document);
+  /*
+   * the images of the annotations of «document»: relative to its page under
+   * --doc-root (none without it, or for documents outside the source root)
+   */
+  ImageResolver images(const Document *document) const;
 
   //! «definition» of «document» with its documentation, when available
   static Target target(const Document *document, const doc::Reference *definition);

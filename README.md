@@ -117,7 +117,7 @@ For more complex tasks consult the full command option list:
 - unknown modules and functions (warnings), checked against the definitions visible as OpenSCAD sees them, built-ins included. Files with an `include`/`use` not found anywhere are not checked, the missing path being reported instead;
 - duplicate definitions and parameters (warnings);
 - the document outline: variables, functions and modules, private and nested ones included, with their parameters;
-- documentation on hover: signature, annotation and parameters of variables, functions and modules (private and nested ones included), searched as OpenSCAD does in the document, in its includes and (functions and modules only) in its used packages. Functions and modules with the same name are told apart by the grammar, named arguments show the documentation of the parameter they set, and the cross-references of the annotations (`name()`, `name{}`, `variable name`) are links to their definitions;
+- documentation on hover: signature, annotation and parameters of variables, functions and modules (private and nested ones included), searched as OpenSCAD does in the document, in its includes and (functions and modules only) in its used packages. Functions and modules with the same name are told apart by the grammar, named arguments show the documentation of the parameter they set, the cross-references of the annotations (`name()`, `name{}`, `variable name`) are links to their definitions and, with `--doc-root`, their images are shown;
 - go to definition, in the same file or in another one, private and nested definitions included;
 - semantic highlighting: functions, modules, parameters and variables told apart as OpenSCAD sees them, built-ins and deprecated built-ins marked.
 
@@ -139,19 +139,20 @@ When the scope can't be fully known (an `include`/`use` not found anywhere, or a
 
 For VSCodium and VS Code there is the *OrthoDocs for OpenSCAD* extension, attached to every release, that also opens the edited file in OpenSCAD for the preview (F5): see [Installing the extension](INSTALL.md#vscodium--vs-code-extension).
 
-The editor starts it, usually with the workspace folder as source root:
+The editor starts it. The source root is the workspace folder received from the editor, unless `--src-root` is given. With the `--src-root` and `--doc-root` used to generate the documentation, the hover also shows the images of the annotations: as in the generated documentation, their relative paths are relative to the generated page. For [OFL](https://github.com/ggabbiani/OFL), whose workspace folder is the repository root:
 
-    orthodocs-lsp --src-root «path to the workspace folder»
+    orthodocs-lsp --src-root lib/OFL --doc-root docs/api-docs
 
 | Option             | Description
 | ------------------ | -----------
+| -d,--doc-root      | **OPTION** - Same as `orthodocs`: the document tree root, where the relative image paths of the annotations are resolved from (no images in the hover when missing)
 | --decorations      | **OPTION** - Same as `orthodocs`
 | -h,--help          | **FLAG** - Print the help message and exit
 | --lib-path         | **OPTION** - Library directory searched for `include`/`use` files, before `OPENSCADPATH` and the OpenSCAD library directories (repeatable)
 | -o,--orthodox      | **FLAG** - Same as `orthodocs`
 | --unorthodox       | **FLAG** - Same as `orthodocs`
 | -p,--private       | **OPTION** - Same as `orthodocs`: the prefix of the private items, left out of the generated documentation but not of the editor features
-| -s,--src-root      | **OPTION** - Source tree root: an existing directory, the current one when missing
+| -s,--src-root      | **OPTION** - Same as `orthodocs`: the source tree root (default: the workspace folder received from the editor)
 | -V,--verbosity     | **OPTION** - Same as `orthodocs`: the messages go to stderr, stdout being reserved to the protocol
 | -v,--version       | **FLAG** - Display program version information and exit
 

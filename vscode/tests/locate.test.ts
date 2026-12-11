@@ -10,7 +10,7 @@
 
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { libraryArgs, locate, type Environment } from '../src/locate.ts';
+import { libraryArgs, locate, rootArgs, type Environment } from '../src/locate.ts';
 
 // an environment where only «files» exist
 function environment(platform: string, env: Record<string, string>, files: string[]): Environment {
@@ -57,4 +57,17 @@ test('library directories: one --lib-path each, home expanded, empty skipped', (
   assert.deepEqual(libraryArgs(['~/scad', ' ', '/opt/libs', '~'], '/home/me'),
     ['--lib-path', '/home/me/scad', '--lib-path', '/opt/libs', '--lib-path', '/home/me']);
   assert.deepEqual(libraryArgs(['~user/libs'], '/home/me'), ['--lib-path', '~user/libs']);  // other users not expanded
+});
+
+test('source and document roots: relative to the workspace folder', () => {
+  // empty settings: the server takes the workspace folder
+  assert.deepEqual(rootArgs({}, '/ws', '/ws/a/f.scad', '/home/me'), []);
+  assert.deepEqual(rootArgs({ srcRoot: ' ', docRoot: '' }, '/ws', undefined, '/home/me'), []);
+  assert.deepEqual(rootArgs({ srcRoot: 'lib/OFL', docRoot: 'docs/api-docs' }, '/ws', undefined, '/home/me'),
+    ['--src-root', '/ws/lib/OFL', '--doc-root', '/ws/docs/api-docs']);
+  assert.deepEqual(rootArgs({ srcRoot: '/opt/src', docRoot: '~/docs' }, '/ws', undefined, '/home/me'),
+    ['--src-root', '/opt/src', '--doc-root', '/home/me/docs']);
+  // no folder: the directory of the active file as source root
+  assert.deepEqual(rootArgs({ docRoot: '/d' }, undefined, '/tmp/x/f.scad', '/home/me'), ['--src-root', '/tmp/x', '--doc-root', '/d']);
+  assert.deepEqual(rootArgs({}, undefined, undefined, '/home/me'), []);
 });

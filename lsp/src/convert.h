@@ -99,6 +99,20 @@ using XrefResolver = std::function<std::optional<std::string>(XrefKind kind, con
 std::string linkXrefs(std::string_view text, const XrefResolver &resolve);
 
 /**
+ * returns the URI of the image at a relative path (percent-decoded),
+ * std::nullopt when not found
+ */
+using ImageResolver = std::function<std::optional<std::string>(const std::filesystem::path &relative)>;
+
+/**
+ * Returns the Markdown «text» with the relative destinations of its images
+ * ('![alt](path)', 'path' neither absolute nor a URI) replaced with the URIs
+ * returned by «resolve» (left as they are when not resolved). Code spans,
+ * fenced and indented code blocks are untouched.
+ */
+std::string linkImages(std::string_view text, const ImageResolver &resolve);
+
+/**
  * a semantic token: 0-based line, column and length in UTF-16 code units,
  * indexes in the legend of the token types and bit set of the modifiers
  */

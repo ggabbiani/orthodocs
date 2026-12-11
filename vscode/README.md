@@ -30,12 +30,23 @@ Download `orthodocs-openscad-«version».vsix` from the [OrthoDocs releases](htt
 | `orthodocs.decorations`  | Same as the `--decorations` option of `orthodocs`
 | `orthodocs.private`      | Same as the `--private` option of `orthodocs`
 | `orthodocs.unorthodox`   | Same as the `--unorthodox` option of `orthodocs`
+| `orthodocs.srcRoot`      | Same as the `--src-root` option of `orthodocs`, relative to the workspace folder (default: the workspace folder)
+| `orthodocs.docRoot`      | Same as the `--doc-root` option of `orthodocs`, relative to the workspace folder: the hover shows the images of the annotations, whose relative paths are relative to the generated pages (default: none, no images)
 | `orthodocs.verbosity`    | Server log verbosity, shown in the *OrthoDocs* output channel
 | `orthodocs.trace.server` | Traces the LSP messages (`off`, `messages`, `verbose`)
 | `orthodocs.openscad.command` | Command opening a file in OpenSCAD, flags included (i.e. `openscad --enable=all`, `flatpak run org.openscad.OpenSCAD`): the file replaces `${file}` when present, it is appended otherwise (default: `openscad`, searched in `PATH`, then in the OpenSCAD installation directories)
 | `orthodocs.openscad.libraries` | Library directories searched for `include`/`use` files not found next to the including file, before `OPENSCADPATH` and the OpenSCAD library directories (the user one, i.e. `~/.local/share/OpenSCAD/libraries`, and the installed one). Useful when the editor, started from the desktop, doesn't inherit `OPENSCADPATH` from the shell. A leading `~` is the home directory (default: none)
 
-The server is restarted on any settings change, `orthodocs.openscad.command` apart, and on demand with *OrthoDocs: Restart Language Server* (i.e. after updating OrthoDocs). The source root is the first workspace folder.
+The server is restarted on any settings change, `orthodocs.openscad.command` apart, and on demand with *OrthoDocs: Restart Language Server* (i.e. after updating OrthoDocs). A leading `~` is the home directory in `orthodocs.srcRoot` and `orthodocs.docRoot` too.
+
+To see the images of the annotations, set the two roots used to generate the documentation. For [OFL](https://github.com/ggabbiani/OFL), in its `.vscode/settings.json`:
+
+```json
+{
+  "orthodocs.srcRoot": "lib/OFL",
+  "orthodocs.docRoot": "docs/api-docs"
+}
+```
 
 ## Building
 

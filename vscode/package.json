@@ -131,6 +131,16 @@
           "default": false,
           "description": "Comments for parameters follow their formal definition (orthodox: they precede it)."
         },
+        "orthodocs.srcRoot": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Source tree root, the `--src-root` of orthodocs (i.e. `lib/OFL`). Relative to the workspace folder, a leading `~` is the home directory. Empty: the workspace folder."
+        },
+        "orthodocs.docRoot": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Document tree root, the `--doc-root` of orthodocs (i.e. `docs/api-docs`): the hover shows the images of the annotations, whose relative paths are relative to the generated pages. Relative to the workspace folder, a leading `~` is the home directory. Empty: no images in the hover."
+        },
         "orthodocs.verbosity": {
           "type": "string",
           "enum": [

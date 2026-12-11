@@ -1,0 +1,10 @@
+[
+  {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"processId": null, "rootUri": "${SRC_ROOT}", "capabilities": {}}},
+  {"jsonrpc": "2.0", "method": "initialized", "params": {}},
+  {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "${SRC_ROOT}/images/src/pkg/shapes.scad", "languageId": "scad", "version": 1, "text": "/*!\n * package documentation\n */\n\n/*!\n * a box: ![found](pics/box.png), ![missing](pics/none.png), ![remote](https://example.org/box.png)\n */\nmodule box() {}\n\nbox();\n"}}},
+  {"jsonrpc": "2.0", "id": 2, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/images/src/pkg/shapes.scad"}, "position": {"line": 9, "character": 1}}},
+  {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "${SRC_ROOT}/images/outside.scad", "languageId": "scad", "version": 1, "text": "/*!\n * package documentation\n */\n\n/*!\n * outside the source root: ![found](pics/box.png)\n */\nmodule outside() {}\n\noutside();\n"}}},
+  {"jsonrpc": "2.0", "id": 3, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/images/outside.scad"}, "position": {"line": 9, "character": 1}}},
+  {"jsonrpc": "2.0", "id": 4, "method": "shutdown"},
+  {"jsonrpc": "2.0", "method": "exit"}
+]

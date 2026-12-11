@@ -1,0 +1,100 @@
+[
+  {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "result": {
+      "capabilities": {
+        "definitionProvider": true,
+        "documentSymbolProvider": true,
+        "hoverProvider": true,
+        "semanticTokensProvider": {
+          "full": true,
+          "legend": {
+            "tokenModifiers": [
+              "declaration",
+              "defaultLibrary",
+              "deprecated"
+            ],
+            "tokenTypes": [
+              "function",
+              "module",
+              "parameter",
+              "variable"
+            ]
+          }
+        },
+        "textDocumentSync": {
+          "change": 1,
+          "openClose": true
+        }
+      },
+      "serverInfo": {
+        "name": "orthodocs-lsp",
+        "version": "<any>"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "textDocument/publishDiagnostics",
+    "params": {
+      "diagnostics": [],
+      "uri": "${SRC_ROOT}/images/src/pkg/shapes.scad",
+      "version": 1
+    }
+  },
+  {
+    "id": 2,
+    "jsonrpc": "2.0",
+    "result": {
+      "contents": {
+        "kind": "markdown",
+        "value": "```scad\nmodule box()\n```\n\na box: ![found](${SRC_ROOT}/images/docs/pkg/pics/box.png), ![missing](pics/none.png), ![remote](https://example.org/box.png)\n\n---\n\n*pkg/shapes.scad*"
+      },
+      "range": {
+        "end": {
+          "character": 3,
+          "line": 9
+        },
+        "start": {
+          "character": 0,
+          "line": 9
+        }
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "textDocument/publishDiagnostics",
+    "params": {
+      "diagnostics": [],
+      "uri": "${SRC_ROOT}/images/outside.scad",
+      "version": 1
+    }
+  },
+  {
+    "id": 3,
+    "jsonrpc": "2.0",
+    "result": {
+      "contents": {
+        "kind": "markdown",
+        "value": "```scad\nmodule outside()\n```\n\noutside the source root: ![found](pics/box.png)\n\n---\n\n*${SRC_PARENT_PATH}/tests/images/outside.scad*"
+      },
+      "range": {
+        "end": {
+          "character": 7,
+          "line": 9
+        },
+        "start": {
+          "character": 0,
+          "line": 9
+        }
+      }
+    }
+  },
+  {
+    "id": 4,
+    "jsonrpc": "2.0",
+    "result": null
+  }
+]

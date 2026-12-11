@@ -24,12 +24,16 @@
   extern int main(int argc, const char *argv[]);
   #endif
 
+// the language server sets the source root from the workspace folder
+namespace lsp { class Server; }
+
 /**
  * Convenient namespace for command line passed program options.
  *
  * Actually defines the capability for main() function only to modify these
- * values during argument parsing while providing read-only access to the rest
- * of the world.
+ * values during argument parsing (and for the language server to set the
+ * source root from the workspace folder) while providing read-only access to
+ * the rest of the world.
  */
 namespace cli {
 
@@ -47,6 +51,7 @@ class Base {
   #else
   friend int ::main(int argc, const char *argv[]);
   #endif
+  friend class ::lsp::Server;
 
   template <typename _T>
   friend class cli::Opt;
