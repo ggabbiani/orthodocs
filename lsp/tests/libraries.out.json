@@ -30,7 +30,7 @@
       },
       "serverInfo": {
         "name": "orthodocs-lsp",
-        "version": "1.9.0"
+        "version": "<any>"
       }
     }
   },
