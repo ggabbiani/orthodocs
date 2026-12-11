@@ -176,7 +176,8 @@ jobs:
     runs-on: windows-latest
 
     env:
-      INST_ROOT: D:/a/_temp/msys64/mingw64
+      # MSYS2 UCRT64 environment: GCC, libstdc++ and the Universal C Runtime
+      INST_ROOT: D:/a/_temp/msys64/ucrt64
 
     steps:
 
@@ -186,15 +187,15 @@ jobs:
         install: >-
           git
           base-devel
-          mingw-w64-x86_64-boost
-          mingw-w64-x86_64-cmake
-          mingw-w64-x86_64-ninja
-          mingw-w64-x86_64-toolchain
-          mingw-w64-x86_64-gcc
-          mingw-w64-x86_64-icu
-          mingw-w64-x86_64-nsis
+          mingw-w64-ucrt-x86_64-boost
+          mingw-w64-ucrt-x86_64-cmake
+          mingw-w64-ucrt-x86_64-ninja
+          mingw-w64-ucrt-x86_64-toolchain
+          mingw-w64-ucrt-x86_64-gcc
+          mingw-w64-ucrt-x86_64-icu
+          mingw-w64-ucrt-x86_64-nsis
 
-    # MINGW BIN DIRECTORY MUST BE IN COMMAND PATH and - for unknown reasons -
+    # UCRT64 BIN DIRECTORY MUST BE IN COMMAND PATH and - for unknown reasons -
     # it is NOT. So we have to set it up manually...
     - name: modify system path
       run: |
@@ -232,7 +233,7 @@ jobs:
       # Execute tests defined by the CMake configuration.
       # See https://cmake.org/cmake/help/latest/manual/ctest.1.html for more detail
       run: |
-        set MSYSTEM=MINGW64
+        set MSYSTEM=UCRT64
         msys2 -c 'ctest -C ${{env.BUILD_TYPE}} -T test --output-on-failure'
 
     # creates binary package
