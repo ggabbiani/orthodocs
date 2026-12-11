@@ -35,7 +35,7 @@ Download `orthodocs-openscad-«version».vsix` from the [OrthoDocs releases](htt
 | `orthodocs.openscad.command` | Command opening a file in OpenSCAD, flags included (i.e. `openscad --enable=all`, `flatpak run org.openscad.OpenSCAD`): the file replaces `${file}` when present, it is appended otherwise (default: `openscad`, searched in `PATH`, then in the OpenSCAD installation directories)
 | `orthodocs.openscad.libraries` | Library directories searched for `include`/`use` files not found next to the including file, before `OPENSCADPATH` and the OpenSCAD library directories (the user one, i.e. `~/.local/share/OpenSCAD/libraries`, and the installed one). Useful when the editor, started from the desktop, doesn't inherit `OPENSCADPATH` from the shell. A leading `~` is the home directory (default: none)
 
-The server is restarted on any settings change, `orthodocs.openscad.command` apart. The source root is the first workspace folder.
+The server is restarted on any settings change, `orthodocs.openscad.command` apart, and on demand with *OrthoDocs: Restart Language Server* (i.e. after updating OrthoDocs). The source root is the first workspace folder.
 
 ## Building
 
@@ -49,3 +49,46 @@ From this directory:
 `npm test` checks the syntax highlighting against the annotated sources in `tests/`, `npm run package` produces `orthodocs-openscad-«version».vsix`, with the version of the last OrthoDocs release tag, to be installed with:
 
     codium --install-extension orthodocs-openscad-«version».vsix
+
+## Development
+
+Installing the `.vsix` is for users: during development the extension runs from this directory in an *Extension Development Host*, a separate editor window, and the server is the one just built. Nothing is installed, the other editor windows are left alone.
+
+1. Build the server, from the repository root (`build/bin/orthodocs-lsp`):
+
+       cmake -S . -B build
+       cmake --build build
+
+2. Build the extension, from this directory (`npm install` the first time):
+
+       npm run compile
+
+3. Open a folder with OpenSCAD sources in an Extension Development Host:
+
+       codium --extensionDevelopmentPath="$PWD" «folder»
+
+   The folder must not be open in another editor window: in that case the Extension Development Host starts with no folder.
+
+   In that window the extension loaded is the one of this directory, in place of the installed one (if any), and it starts `../build/bin/orthodocs-lsp` unless `orthodocs.server.path` is set: its *OrthoDocs* output channel shows the server started. Any build directory other than `build` needs `orthodocs.server.path`.
+
+Then, in the Extension Development Host:
+
+| changed                 | to try it
+| ----------------------- | ---------
+| server (C++)            | `cmake --build build`, then *OrthoDocs: Restart Language Server* from the command palette
+| extension (TypeScript)  | `npm run compile`, then *Developer: Reload Window* (Ctrl+R)
+| grammar, `package.json` | *Developer: Reload Window* (Ctrl+R)
+
+The extension version is `0.0.0` in development, so no version mismatch is reported against the server.
+
+To start it with F5 and debug the TypeScript with breakpoints, a launch configuration in the `.vscode/launch.json` of the repository root does the same:
+
+    {
+      "name": "OrthoDocs extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}/vscode", "«folder»"],
+      "outFiles": ["${workspaceFolder}/vscode/out/**/*.js"]
+    }
+
+Run `npm run compile` before, or add a `preLaunchTask` running it.

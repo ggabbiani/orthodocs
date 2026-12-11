@@ -48,11 +48,21 @@ function executable(file: string): boolean {
 }
 
 /**
- * the server executable: the setting when changed, otherwise PATH and then
- * the installation directories of the OrthoDocs packages
+ * the server executable: the setting when changed, otherwise (Extension
+ * Development Host only) the one built in the repository 'build' directory,
+ * otherwise PATH and then the installation directories of the OrthoDocs
+ * packages
  */
-function serverPath(): string | undefined {
+function serverPath(context: vscode.ExtensionContext): string | undefined {
   const setting = vscode.workspace.getConfiguration('orthodocs').get<string>('server.path', SERVER);
+  if (context.extensionMode === vscode.ExtensionMode.Development && setting === SERVER) {
+    const built = path.join(context.extensionPath, '..', 'build', 'bin', SERVER + (process.platform === 'win32' ? '.exe' : ''));
+    if (executable(built)) {
+      output.info(`development mode: server from the build directory`);
+      return built;
+    }
+    output.warn(`development mode: ${built} not found, searching the installed server`);
+  }
   return locate(setting, { platform: process.platform, env: process.env, home: os.homedir(), executable });
 }
 
@@ -88,7 +98,7 @@ function checkVersion(context: vscode.ExtensionContext) {
 }
 
 async function start(context: vscode.ExtensionContext) {
-  const command = serverPath();
+  const command = serverPath(context);
   if (!command) {
     vscode.window.showErrorMessage(`${SERVER} not found: install OrthoDocs or set orthodocs.server.path`);
     return;
@@ -163,6 +173,11 @@ export async function activate(context: vscode.ExtensionContext) {
   output = vscode.window.createOutputChannel('OrthoDocs', { log: true });
   context.subscriptions.push(output);
   context.subscriptions.push(vscode.commands.registerCommand('orthodocs.preview', preview));
+  // i.e. after rebuilding or updating orthodocs-lsp
+  context.subscriptions.push(vscode.commands.registerCommand('orthodocs.restart', async () => {
+    await stop();
+    await start(context);
+  }));
   // options are passed on the command line: restart on any change
   context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(async event => {
     // the client settings don't concern the server

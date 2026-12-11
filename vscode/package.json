@@ -65,6 +65,11 @@
     ],
     "commands": [
       {
+        "command": "orthodocs.restart",
+        "title": "Restart Language Server",
+        "category": "OrthoDocs"
+      },
+      {
         "command": "orthodocs.preview",
         "title": "Preview in OpenSCAD",
         "category": "OpenSCAD",
