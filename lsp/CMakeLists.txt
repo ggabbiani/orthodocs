@@ -79,7 +79,11 @@ if (ODOX_UNIT_TESTS AND Python_FOUND)
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/${LSP_NAME}.out.json"
         ${LSP_OPTIONS}
     )
-    set_tests_properties(lsp-${LSP_NAME} PROPERTIES LABELS "LSP;Python")
+    # library directories from the options only: not from the environment
+    set_tests_properties(lsp-${LSP_NAME} PROPERTIES
+      LABELS "LSP;Python"
+      ENVIRONMENT "OPENSCADPATH=;XDG_DATA_HOME=${CMAKE_CURRENT_BINARY_DIR}/no-libraries;HOME=${CMAKE_CURRENT_BINARY_DIR}/no-home;USERPROFILE=${CMAKE_CURRENT_BINARY_DIR}/no-home"
+    )
   endfunction()
 
   lsp_test(NAME lifecycle)
@@ -90,4 +94,5 @@ if (ODOX_UNIT_TESTS AND Python_FOUND)
   lsp_test(NAME protocol-errors EXIT 1)
   lsp_test(NAME semantic)
   lsp_test(NAME semantic-tokens)
+  lsp_test(NAME libraries OPTIONS --lib-path "${CMAKE_CURRENT_SOURCE_DIR}/test-libraries")
 endif()

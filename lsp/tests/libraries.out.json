@@ -1,0 +1,218 @@
+[
+  {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "result": {
+      "capabilities": {
+        "definitionProvider": true,
+        "documentSymbolProvider": true,
+        "hoverProvider": true,
+        "semanticTokensProvider": {
+          "full": true,
+          "legend": {
+            "tokenModifiers": [
+              "declaration",
+              "defaultLibrary",
+              "deprecated"
+            ],
+            "tokenTypes": [
+              "function",
+              "module",
+              "parameter",
+              "variable"
+            ]
+          }
+        },
+        "textDocumentSync": {
+          "change": 1,
+          "openClose": true
+        }
+      },
+      "serverInfo": {
+        "name": "orthodocs-lsp",
+        "version": "1.9.0"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "textDocument/publishDiagnostics",
+    "params": {
+      "diagnostics": [
+        {
+          "message": "unknown module 'missing_m'",
+          "range": {
+            "end": {
+              "character": 9,
+              "line": 7
+            },
+            "start": {
+              "character": 0,
+              "line": 7
+            }
+          },
+          "severity": 2,
+          "source": "orthodocs"
+        }
+      ],
+      "uri": "${SRC_ROOT}/libraries/main.scad",
+      "version": 1
+    }
+  },
+  {
+    "id": 2,
+    "jsonrpc": "2.0",
+    "result": {
+      "contents": {
+        "kind": "markdown",
+        "value": "```scad\nmodule lib_box(size)\n```\n\na box from the library\n\n__Parameters:__\n\n__size__  \nedge length\n\n---\n\n*${SRC_PARENT_PATH}/test-libraries/shapes/box.scad*"
+      },
+      "range": {
+        "end": {
+          "character": 7,
+          "line": 3
+        },
+        "start": {
+          "character": 0,
+          "line": 3
+        }
+      }
+    }
+  },
+  {
+    "id": 3,
+    "jsonrpc": "2.0",
+    "result": {
+      "contents": {
+        "kind": "markdown",
+        "value": "```scad\nfunction lib_f(x)\n```\n\na function from the library\n\n---\n\n*${SRC_PARENT_PATH}/test-libraries/shapes/box.scad*"
+      },
+      "range": {
+        "end": {
+          "character": 9,
+          "line": 4
+        },
+        "start": {
+          "character": 4,
+          "line": 4
+        }
+      }
+    }
+  },
+  {
+    "id": 4,
+    "jsonrpc": "2.0",
+    "result": [
+      {
+        "range": {
+          "end": {
+            "character": 19,
+            "line": 1
+          },
+          "start": {
+            "character": 9,
+            "line": 1
+          }
+        },
+        "uri": "${SRC_PARENT}/test-libraries/shapes/common.scad"
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "jsonrpc": "2.0",
+    "result": [
+      {
+        "range": {
+          "end": {
+            "character": 17,
+            "line": 1
+          },
+          "start": {
+            "character": 7,
+            "line": 1
+          }
+        },
+        "uri": "${SRC_PARENT}/test-libraries/used.scad"
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "jsonrpc": "2.0",
+    "result": {
+      "contents": {
+        "kind": "markdown",
+        "value": "```scad\nfunction lib_used_f()\n```\n\n---\n\n*${SRC_PARENT_PATH}/test-libraries/used.scad*"
+      },
+      "range": {
+        "end": {
+          "character": 14,
+          "line": 6
+        },
+        "start": {
+          "character": 4,
+          "line": 6
+        }
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "textDocument/publishDiagnostics",
+    "params": {
+      "diagnostics": [
+        {
+          "message": "'nowhere.scad' not found (package directory, library paths): names defined there are not checked",
+          "range": {
+            "end": {
+              "character": 22,
+              "line": 0
+            },
+            "start": {
+              "character": 8,
+              "line": 0
+            }
+          },
+          "severity": 3,
+          "source": "orthodocs"
+        }
+      ],
+      "uri": "${SRC_ROOT}/libraries/unresolved.scad",
+      "version": 1
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "textDocument/publishDiagnostics",
+    "params": {
+      "diagnostics": [],
+      "uri": "${SRC_ROOT}/libraries/relative.scad",
+      "version": 1
+    }
+  },
+  {
+    "id": 7,
+    "jsonrpc": "2.0",
+    "result": [
+      {
+        "range": {
+          "end": {
+            "character": 14,
+            "line": 4
+          },
+          "start": {
+            "character": 7,
+            "line": 4
+          }
+        },
+        "uri": "${SRC_PARENT}/test-libraries/shapes/box.scad"
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "jsonrpc": "2.0",
+    "result": null
+  }
+]

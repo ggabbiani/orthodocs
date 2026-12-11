@@ -16,7 +16,9 @@
 #                 same order; the string "<any>" matches any value
 #
 # In both files the string "${SRC_ROOT}" is replaced with the file URI of the
-# directory containing INPUT.json.
+# directory containing INPUT.json, "${SRC_PARENT}" with the one of its parent
+# and "${SRC_PARENT_PATH}" with the path of its parent (files outside the
+# source root).
 
 import argparse
 import json
@@ -72,7 +74,10 @@ def match(expected, actual, path="$"):
   return [] if expected == actual else ["%s: expected %r, got %r" % (path, expected, actual)]
 
 def load(path, src_root):
-  return json.loads(pathlib.Path(path).read_text(encoding="utf-8").replace("${SRC_ROOT}", src_root))
+  text   = pathlib.Path(path).read_text(encoding="utf-8")
+  parent = pathlib.Path(path).resolve().parent.parent
+  text   = text.replace("${SRC_PARENT_PATH}", json.dumps(str(parent))[1:-1])
+  return json.loads(text.replace("${SRC_ROOT}", src_root).replace("${SRC_PARENT}", src_root.rsplit("/", 1)[0]))
 
 def main():
   parser = argparse.ArgumentParser()

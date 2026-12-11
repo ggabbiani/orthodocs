@@ -13,6 +13,7 @@
 #include "transport.h"
 
 #include <commons/extensions.h>
+#include <scad/document.h>
 
 #include <filesystem>
 #include <map>
@@ -32,7 +33,12 @@ namespace lsp {
  */
 class Server {
 public:
-  explicit Server(Transport &transport);
+  /**
+   * «libraries»: the directories searched, in order, for the include/use
+   * files not found relative to the including file (as OpenSCAD does with
+   * OPENSCADPATH and its library directories)
+   */
+  explicit Server(Transport &transport, std::vector<std::filesystem::path> libraries={});
 
   /**
    * processes messages until 'exit' or end of input; returns the process exit
@@ -118,6 +124,13 @@ private:
   const Document *dependency(const std::filesystem::path &source);
 
   /**
+   * the source (see source()) of an include/use not resolved by the parser:
+   * the file outside the source root, or the first match in the library
+   * directories; nullopt when not found anywhere
+   */
+  std::optional<std::filesystem::path> library(const scad::doc::Package::Unresolved &unresolved);
+
+  /**
    * appends to «closure» «document» and every document it includes,
    * directly or not (OpenSCAD 'include <...>')
    */
@@ -186,6 +199,10 @@ private:
   std::map<std::filesystem::path,Dependency> _dependencies;
   //! dependencies whose modification time was checked by the current scope()
   std::set<std::filesystem::path>             _checked;
+  //! library directories, see Server()
+  std::vector<std::filesystem::path>          _libraries;
+  //! library lookups (path as written) done since the last clear of _checked
+  std::map<std::string,std::optional<std::filesystem::path>,std::less<>> _found;
   //! the last scope() met a missing, unresolved or invalid dependency
   bool                                        _incomplete = false;
   //! while set, scope() keeps the dependencies already checked (see Hold)

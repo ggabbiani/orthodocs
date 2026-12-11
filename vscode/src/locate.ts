@@ -147,3 +147,21 @@ export function previewCommand(setting: string | undefined, file: string, e: Env
   const found = inPath(command, e) ?? (command === OPENSCAD ? openscadInstalled(e).find(e.executable) : undefined);
   return found ? { command: found, args } : undefined;
 }
+
+/**
+ * the server arguments for the library directories of the setting: a
+ * leading '~' is the home directory, empty entries are skipped
+ */
+export function libraryArgs(setting: readonly string[] | undefined, home: string): string[] {
+  const result: string[] = [];
+  for (const entry of setting ?? []) {
+    const directory = entry.trim();
+    if (!directory)
+      continue;
+    const expanded = directory === '~' ? home
+      : /^~[\\/]/.test(directory) ? path.join(home, directory.slice(2))
+      : directory;
+    result.push('--lib-path', expanded);
+  }
+  return result;
+}

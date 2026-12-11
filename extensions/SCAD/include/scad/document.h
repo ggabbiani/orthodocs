@@ -75,15 +75,18 @@ public:
   std::set<std::string,std::less<>> includes;
 
   /**
-   * include/use statements not resolved: the file is missing (relative to the
-   * package directory) or outside the source root (i.e. a library found
-   * through OPENSCADPATH)
+   * include/use statements not resolved under the source root: the file is
+   * missing (relative to the package directory, it can still be a library
+   * found through the library paths) or outside the source root
    */
   struct Unresolved {
     enum class Reason {missing, outside};
-    std::string   path;   // as written, without angle brackets
-    ::doc::Range  range;  // of the path, angle brackets included
-    Reason        reason;
+    enum class Kind {include, use};
+    std::string           path;   // as written, without angle brackets
+    ::doc::Range          range;  // of the path, angle brackets included
+    Reason                reason;
+    Kind                  kind;
+    std::filesystem::path file;   // canonical path when outside, empty when missing
   };
   std::vector<Unresolved> unresolved;
 };

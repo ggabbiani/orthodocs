@@ -14,7 +14,7 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { LanguageClient, LanguageClientOptions, ServerOptions } from 'vscode-languageclient/node';
-import { SERVER, locate, previewCommand } from './locate';
+import { SERVER, libraryArgs, locate, previewCommand } from './locate';
 
 let client: LanguageClient | undefined;
 let output: vscode.LogOutputChannel;
@@ -70,6 +70,7 @@ function serverOptions(command: string): ServerOptions {
   if (config.get<boolean>('unorthodox', false))
     args.push('--unorthodox');
   args.push('--verbosity', config.get<string>('verbosity', 'error'));
+  args.push(...libraryArgs(config.get<string[]>('openscad.libraries', []), os.homedir()));
   return { command, args };
 }
 
@@ -165,7 +166,7 @@ export async function activate(context: vscode.ExtensionContext) {
   // options are passed on the command line: restart on any change
   context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(async event => {
     // the client settings don't concern the server
-    if (event.affectsConfiguration('orthodocs') && !event.affectsConfiguration('orthodocs.trace') && !event.affectsConfiguration('orthodocs.openscad')) {
+    if (event.affectsConfiguration('orthodocs') && !event.affectsConfiguration('orthodocs.trace') && !event.affectsConfiguration('orthodocs.openscad.command')) {
       await stop();
       await start(context);
     }

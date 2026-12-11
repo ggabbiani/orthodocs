@@ -114,7 +114,7 @@ For more complex tasks consult the full command option list:
 `orthodocs-lsp`, installed next to `orthodocs`, brings the same OpenSCAD parser to any editor supporting the [Language Server Protocol](https://microsoft.github.io/language-server-protocol/). It speaks LSP over stdin/stdout and currently provides:
 
 - syntax errors, reported while typing;
-- unknown modules and functions (warnings), checked against the definitions visible as OpenSCAD sees them, built-ins included. Files with an unresolved `include`/`use` (missing, or outside the source root) are not checked, the unresolved path being reported instead;
+- unknown modules and functions (warnings), checked against the definitions visible as OpenSCAD sees them, built-ins included. Files with an `include`/`use` not found anywhere are not checked, the missing path being reported instead;
 - duplicate definitions and parameters (warnings);
 - the document outline: variables, functions and modules, private and nested ones included, with their parameters;
 - documentation on hover: signature, annotation and parameters of variables, functions and modules (private and nested ones included), searched as OpenSCAD does in the document, in its includes and (functions and modules only) in its used packages. Functions and modules with the same name are told apart by the grammar, named arguments show the documentation of the parameter they set, and the cross-references of the annotations (`name()`, `name{}`, `variable name`) are links to their definitions;
@@ -123,7 +123,7 @@ For more complex tasks consult the full command option list:
 
 ### Source analysis
 
-The server does not look at the open file alone: it follows its `include` and `use` statements through the source tree, with the same visibility rules as OpenSCAD:
+The server does not look at the open file alone: it follows its `include` and `use` statements, with the same search order and visibility rules as OpenSCAD. A file is searched next to the including one, then in the library directories: the `--lib-path` ones, `OPENSCADPATH`, the OpenSCAD user library directory (i.e. `~/.local/share/OpenSCAD/libraries`) and the libraries installed with OpenSCAD. Libraries outside the source tree, like [NopSCADlib](https://github.com/nophead/NopSCADlib) used by OFL, are followed too:
 
 - `include` is textual and transitive: everything in the included file becomes visible, together with what that file includes;
 - `use` brings in functions and modules only, and is not transitive;
@@ -135,7 +135,7 @@ A name is then checked against what OpenSCAD would actually see at that point, n
 - calls to a function that was not defined anywhere;
 - a function with the same parameter declared twice, where OpenSCAD silently keeps the last one.
 
-When the scope can't be fully known (an `include`/`use` that can't be resolved, or a dependency with syntax errors) the unknown names are not reported, to avoid false warnings.
+When the scope can't be fully known (an `include`/`use` not found anywhere, or a dependency with syntax errors) the unknown names are not reported, to avoid false warnings.
 
 For VSCodium and VS Code there is the *OrthoDocs for OpenSCAD* extension, attached to every release, that also opens the edited file in OpenSCAD for the preview (F5): see [Installing the extension](INSTALL.md#vscodium--vs-code-extension).
 
@@ -147,6 +147,7 @@ The editor starts it, usually with the workspace folder as source root:
 | ------------------ | -----------
 | --decorations      | **OPTION** - Same as `orthodocs`
 | -h,--help          | **FLAG** - Print the help message and exit
+| --lib-path         | **OPTION** - Library directory searched for `include`/`use` files, before `OPENSCADPATH` and the OpenSCAD library directories (repeatable)
 | -o,--orthodox      | **FLAG** - Same as `orthodocs`
 | --unorthodox       | **FLAG** - Same as `orthodocs`
 | -p,--private       | **OPTION** - Same as `orthodocs`: the prefix of the private items, left out of the generated documentation but not of the editor features

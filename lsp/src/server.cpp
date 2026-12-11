@@ -171,7 +171,7 @@ bool contains(const doc::Range &range, const doc::Position &p) {
 
 namespace lsp {
 
-Server::Server(Transport &transport) : _transport{transport}, _language{language::Extension::factory("scad")} {
+Server::Server(Transport &transport, vector<fs::path> libraries) : _transport{transport}, _language{language::Extension::factory("scad")}, _libraries{std::move(libraries)} {
   if (!_language)
     throw runtime_error("SCAD language extension not available");
 }
@@ -367,12 +367,11 @@ json Server::semantic(const Document *document, const vector<string_view> &lines
     });
   };
 
-  // include/use not resolved here: names could be defined there
+  // include/use not found anywhere: names could be defined there
   if (auto pkg = package(document))
     for (const auto &u: pkg->unresolved)
-      diagnostic(u.range,Information,u.reason==scad::doc::Package::Unresolved::Reason::missing
-        ? "'"+u.path+"' not found: names defined there are not checked"
-        : "'"+u.path+"' is outside the source root: names defined there are not checked");
+      if (!library(u))
+        diagnostic(u.range,Information,"'"+u.path+"' not found (package directory, library paths): names defined there are not checked");
 
   // definitions repeated in the same scope: OpenSCAD keeps the last one
   {
@@ -628,18 +627,49 @@ void Server::includes(const Document *document, vector<const Document*> &closure
   }
   if (find(closure.begin(),closure.end(),document)!=closure.end())
     return;
-  if (auto pkg = package(document); pkg && !pkg->unresolved.empty())
-    _incomplete = true;
   closure.push_back(document);
-  if (auto pkg = package(document))
+  if (auto pkg = package(document)) {
     for (const auto &included: pkg->includes)
       includes(dependency(fs::path(included+_language->sourcePostfix())),closure);
+    // outside the source root or in the library directories
+    for (const auto &u: pkg->unresolved) {
+      auto source = library(u);
+      if (!source)
+        _incomplete = true;
+      else if (u.kind==scad::doc::Package::Unresolved::Kind::include)
+        includes(dependency(*source),closure);
+    }
+  }
+}
+
+optional<fs::path> Server::library(const scad::doc::Package::Unresolved &u) {
+  // relative to the source root when inside it, absolute otherwise
+  auto source = [](const fs::path &file) {
+    return is_sub_of(file,cli::srcRoot()) ? fs::relative(file,cli::srcRoot()) : file;
+  };
+  if (u.reason==scad::doc::Package::Unresolved::Reason::outside)
+    return source(u.file);
+  if (auto i=_found.find(u.path); i!=_found.end())
+    return i->second;
+  optional<fs::path> result;
+  for (const auto &directory: _libraries) {
+    error_code error;
+    auto file = fs::canonical(directory/u.path,error);
+    if (!error && fs::is_regular_file(file,error)) {
+      result = source(file);
+      break;
+    }
+  }
+  _found.emplace(u.path,result);
+  return result;
 }
 
 vector<const Document*> Server::scope(const Document *document, bool callables) {
   // during a request the documents already met must stay valid
-  if (!_holding)
+  if (!_holding) {
     _checked.clear();
+    _found.clear();  // libraries added or removed meanwhile
+  }
   _incomplete = false;
   vector<const Document*> closure;
   includes(document,closure);
@@ -649,8 +679,14 @@ vector<const Document*> Server::scope(const Document *document, bool callables) 
   const auto  included  = closure.size();
   for (size_t i=0; i<included; ++i)
     if (auto pkg = package(closure[i]))
+    {
       for (const auto &used: pkg->uses)
         includes(dependency(fs::path(used+_language->sourcePostfix())),closure);
+      for (const auto &u: pkg->unresolved)
+        if (u.kind==scad::doc::Package::Unresolved::Kind::use)
+          if (auto source = library(u))
+            includes(dependency(*source),closure);
+    }
   return closure;
 }
 

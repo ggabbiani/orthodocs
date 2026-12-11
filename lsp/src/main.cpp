@@ -18,6 +18,7 @@
 #include <spdlog/sinks/stdout_color_sinks.h>
 #include <spdlog/spdlog.h>
 
+#include <algorithm>
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
@@ -30,6 +31,61 @@
 using namespace std;
 
 namespace fs=std::filesystem;
+
+namespace {
+
+/*
+ * the directories searched for include/use, after the including file
+ * directory, in the OpenSCAD order: «explicit» (--lib-path), OPENSCADPATH,
+ * the user library directory and the libraries installed with OpenSCAD.
+ * Only existing directories, each once.
+ */
+vector<fs::path> libraryPaths(const vector<string> &explicitPaths) {
+  vector<fs::path> candidates(explicitPaths.begin(),explicitPaths.end());
+#if defined(_WIN32)
+  const char separator = ';';
+#else
+  const char separator = ':';
+#endif
+  if (const char *env = getenv("OPENSCADPATH")) {
+    string_view value(env);
+    for (size_t begin=0; begin<=value.size();) {
+      auto end = value.find(separator,begin);
+      if (end==string_view::npos)
+        end = value.size();
+      if (end>begin)
+        candidates.emplace_back(value.substr(begin,end-begin));
+      begin = end+1;
+    }
+  }
+#if defined(_WIN32)
+  if (const char *profile = getenv("USERPROFILE"))
+    candidates.push_back(fs::path(profile)/"Documents"/"OpenSCAD"/"libraries");
+  if (const char *programs = getenv("PROGRAMFILES"))
+    candidates.push_back(fs::path(programs)/"OpenSCAD"/"libraries");
+#elif defined(__APPLE__)
+  if (const char *home = getenv("HOME"))
+    candidates.push_back(fs::path(home)/"Documents"/"OpenSCAD"/"libraries");
+  candidates.emplace_back("/Applications/OpenSCAD.app/Contents/Resources/libraries");
+#else
+  if (const char *data = getenv("XDG_DATA_HOME"); data && *data)
+    candidates.push_back(fs::path(data)/"OpenSCAD"/"libraries");
+  else if (const char *home = getenv("HOME"))
+    candidates.push_back(fs::path(home)/".local"/"share"/"OpenSCAD"/"libraries");
+  candidates.emplace_back("/usr/local/share/openscad/libraries");
+  candidates.emplace_back("/usr/share/openscad/libraries");
+#endif
+  vector<fs::path> result;
+  for (const auto &candidate: candidates) {
+    error_code error;
+    auto directory = fs::canonical(candidate,error);
+    if (!error && fs::is_directory(directory,error) && find(result.begin(),result.end(),directory)==result.end())
+      result.push_back(directory);
+  }
+  return result;
+}
+
+} // namespace
 
 int main(int argc, const char *argv[]) {
   CLI::App app{"OrthoDocs language server: speaks LSP over stdin/stdout.","orthodocs-lsp"};
@@ -50,6 +106,8 @@ int main(int argc, const char *argv[]) {
   app.add_option(cli::verbosity.name,cli::verbosity.value,cli::verbosity.desc)
     ->transform(CLI::CheckedTransformer(cli::verbosity.map))
     ->default_val(cli::verbosity.defaultValue);
+  vector<string> libPaths;
+  app.add_option("--lib-path",libPaths,"directory searched for include/use files, before OPENSCADPATH and the OpenSCAD library directories (repeatable)");
   app.set_version_flag(cli::version.name, "orthodocs-lsp version " ODOX_VERSION_STR " commit " ODOX_VERSION_COMMIT);
 
   try {
@@ -70,7 +128,10 @@ int main(int argc, const char *argv[]) {
 
     ios::sync_with_stdio(false);
     lsp::Transport  transport(cin,cout);
-    lsp::Server     server(transport);
+    auto            libraries = libraryPaths(libPaths);
+    for (const auto &directory: libraries)
+      spdlog::info("library path: {}",directory.string());
+    lsp::Server     server(transport,libraries);
     return server.run();
   } catch(const exception &e) {
     spdlog::critical("{}",e.what());

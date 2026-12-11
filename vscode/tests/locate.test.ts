@@ -10,7 +10,7 @@
 
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { locate, type Environment } from '../src/locate.ts';
+import { libraryArgs, locate, type Environment } from '../src/locate.ts';
 
 // an environment where only «files» exist
 function environment(platform: string, env: Record<string, string>, files: string[]): Environment {
@@ -50,4 +50,11 @@ test('windows: PATH with PATHEXT, then per-user, then system-wide installation',
 
 test('not found', () => {
   assert.equal(locate('orthodocs-lsp', environment('linux', { PATH: '/usr/bin' }, [])), undefined);
+});
+
+test('library directories: one --lib-path each, home expanded, empty skipped', () => {
+  assert.deepEqual(libraryArgs(undefined, '/home/me'), []);
+  assert.deepEqual(libraryArgs(['~/scad', ' ', '/opt/libs', '~'], '/home/me'),
+    ['--lib-path', '/home/me/scad', '--lib-path', '/opt/libs', '--lib-path', '/home/me']);
+  assert.deepEqual(libraryArgs(['~user/libs'], '/home/me'), ['--lib-path', '~user/libs']);  // other users not expanded
 });

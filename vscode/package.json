@@ -154,6 +154,14 @@
           "type": "string",
           "default": "openscad",
           "markdownDescription": "Command opening a file in OpenSCAD for the preview, flags included (i.e. `openscad --enable=all`, `flatpak run org.openscad.OpenSCAD`). The file replaces `${file}` when present, it is appended otherwise. When left to its default, `openscad` is searched in PATH and then in the OpenSCAD installation directories."
+        },
+        "orthodocs.openscad.libraries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Library directories searched for `include`/`use` files not found next to the including file, before `OPENSCADPATH` and the OpenSCAD library directories (the user one, i.e. `~/.local/share/OpenSCAD/libraries`, and the installed one). Useful when VSCodium doesn't inherit `OPENSCADPATH` from the shell. A leading `~` is the home directory."
         }
       }
     },

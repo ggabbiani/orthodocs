@@ -249,7 +249,7 @@ void Listener::enterIncl(Parser::InclContext *ctx) {
       auto requisite = fs::relative(inc_canonical,cli::srcRoot());
       curr_package->includes.emplace((requisite.parent_path()/requisite.stem()).string());
     } else
-      unresolved(ctx->FILE(),static_cast<bool>(error));
+      unresolved(ctx->FILE(),doc::Package::Unresolved::Kind::include,error ? fs::path() : inc_canonical);
   } catch(...) {
     throw_with_nested(runtime_error(ERR_CALL(ctx)));
   }
@@ -268,7 +268,7 @@ void Listener::enterUse(SCADParser::UseContext *ctx) {
     auto requisite = fs::relative(use_canonical,cli::srcRoot());
     curr_package->uses.emplace((requisite.parent_path()/requisite.stem()).string());
   } else
-    unresolved(ctx->FILE(),static_cast<bool>(error));
+    unresolved(ctx->FILE(),doc::Package::Unresolved::Kind::use,error ? fs::path() : use_canonical);
 }
 
 void Listener::enterFunction_def(Parser::Function_defContext *ctx) {
@@ -439,12 +439,15 @@ void Listener::enterArgument(Parser::ArgumentContext *ctx) {
   _document->references.push_back(move(ref));
 }
 
-void Listener::unresolved(antlr4::tree::TerminalNode *file, bool missing) {
+void Listener::unresolved(antlr4::tree::TerminalNode *file, doc::Package::Unresolved::Kind kind, const fs::path &canonical) {
+  using Reason = doc::Package::Unresolved::Reason;
   auto text = file->getText();
   curr_package->unresolved.push_back({
     text.substr(1,text.length()-2),
     rangeOf(file->getSymbol()),
-    missing ? doc::Package::Unresolved::Reason::missing : doc::Package::Unresolved::Reason::outside
+    canonical.empty() ? Reason::missing : Reason::outside,
+    kind,
+    canonical
   });
 }
 

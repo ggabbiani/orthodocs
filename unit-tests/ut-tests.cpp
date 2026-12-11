@@ -355,6 +355,7 @@ BOOST_AUTO_TEST_CASE( ut_references_scopes ) {
 
 BOOST_AUTO_TEST_CASE( ut_unresolved_dependencies ) {
   using Reason = scad::doc::Package::Unresolved::Reason;
+  using Kind   = scad::doc::Package::Unresolved::Kind;
   Diagnostics diagnostics;
   // source root: unit-tests/errors
   auto document = parse_buffer_test("unsaved.scad",
@@ -372,10 +373,14 @@ BOOST_AUTO_TEST_CASE( ut_unresolved_dependencies ) {
   BOOST_REQUIRE_EQUAL(pkg->unresolved.size(),2u);
   BOOST_CHECK_EQUAL(pkg->unresolved[0].path,"missing.scad");
   BOOST_CHECK(pkg->unresolved[0].reason==Reason::missing);
+  BOOST_CHECK(pkg->unresolved[0].kind==Kind::include);
+  BOOST_CHECK(pkg->unresolved[0].file.empty());
   BOOST_CHECK_EQUAL(pkg->unresolved[0].range.start.line,1u);
   BOOST_CHECK_EQUAL(pkg->unresolved[0].range.start.column,8u);   // '<'
   BOOST_CHECK_EQUAL(pkg->unresolved[1].path,"../ut-tests.cpp");
   BOOST_CHECK(pkg->unresolved[1].reason==Reason::outside);
+  BOOST_CHECK(pkg->unresolved[1].kind==Kind::use);
+  BOOST_CHECK(pkg->unresolved[1].file.is_absolute());
   // resolved: under the source root
   BOOST_CHECK_EQUAL(pkg->includes.count("multiple"),1u);
 }

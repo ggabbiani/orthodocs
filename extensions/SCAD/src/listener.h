@@ -63,7 +63,7 @@ public:
 
 private:
   //! records an include/use path not resolved
-  void unresolved(antlr4::tree::TerminalNode *file, bool missing);
+  void unresolved(antlr4::tree::TerminalNode *file, doc::Package::Unresolved::Kind kind, const std::filesystem::path &canonical);
 
   /*
    * Enrich the item with annotation data (a valid decorated comment)
