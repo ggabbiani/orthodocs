@@ -33,6 +33,7 @@ target_link_libraries(${ODOX_LSP}
     CLI11::CLI11
     lsp
 )
+target_link_options(${ODOX_LSP} PRIVATE ${ODOX_STATIC_RUNTIME})
 # no wrapper needed: the data directory (SPDX database) is not used by parsing
 install(
   TARGETS

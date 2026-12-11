@@ -201,6 +201,12 @@ endif()
 if (CMAKE_HOST_WIN32)
   add_definitions(-DNOGDI)
 endif()
+# MinGW (MSYS2): the GCC runtime (libstdc++, libgcc, winpthread) linked
+# statically in the shipped executables, otherwise they need DLLs found only
+# in an MSYS2 installation. Allowed by the GCC Runtime Library Exception.
+if (MINGW)
+  set(ODOX_STATIC_RUNTIME -static)
+endif()
 
 # using /MD flag for antlr4_runtime (for Visual C++ compilers only)
 set(ANTLR4_WITH_STATIC_CRT OFF)
@@ -361,6 +367,7 @@ target_link_libraries(${ODOX}
     CLI11::CLI11
     ${ORTHODOCS_LIBS}
 )
+target_link_options(${ODOX} PRIVATE ${ODOX_STATIC_RUNTIME})
 set_target_properties(${ODOX}
   PROPERTIES
     POSITION_INDEPENDENT_CODE ${ODOX_SHARED_LIBS}
@@ -402,8 +409,19 @@ config_wrapper(${ODOX_IN_WRAPPER} "${ODOX_ABS_BUILD_WRAPPER}"
 )
 #############################################################################
 # INSTALL wrapper
-set(ODOX_ABS_INSTALL_EXECUTABLE "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_BINDIR}/${ODOX}")
-set(ODOX_ABS_INSTALL_DATADIR    "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_DATADIR}")
+if (WIN32)
+  # relative to the wrapper directory ('%~dp0', with its trailing '\'): the
+  # installer lets the user choose any installation folder
+  file(RELATIVE_PATH ODOX_REL_INSTALL_DATADIR
+    "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_BINDIR}"
+    "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_DATADIR}"
+  )
+  set(ODOX_ABS_INSTALL_EXECUTABLE "%~dp0${ODOX}")
+  set(ODOX_ABS_INSTALL_DATADIR    "%~dp0${ODOX_REL_INSTALL_DATADIR}")
+else()
+  set(ODOX_ABS_INSTALL_EXECUTABLE "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_BINDIR}/${ODOX}")
+  set(ODOX_ABS_INSTALL_DATADIR    "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_DATADIR}")
+endif()
 config_wrapper(${ODOX_IN_WRAPPER} ${ODOX_INSTALL_WRAPPER}
   MODE        "INSTALL"
   DATADIR     "${ODOX_ABS_INSTALL_DATADIR}"
