@@ -9,7 +9,7 @@
 ## OpenSCAD documentation generator
 
 OrthoDocs is an API documentation generator and static analysis tool for the
-OpenSCAD scripting language. For the list of the feature planned and their status see [Project status](#project-status). For an example of the produced documentation see [OFL Table of Contents](https://github.com/ggabbiani/OFL/blob/main/orthodocs/toc.md) or browse the [OFL documentation tree](https://github.com/ggabbiani/OFL/tree/main/orthodocs).
+OpenSCAD scripting language. For the list of the feature planned and their status see [Project status](#project-status). For an example of the produced documentation see the [OFL Table of Contents](https://ggabbiani.github.io/OFL/main/api-docs/toc/) on the OFL site, or browse the [OFL documentation sources](https://github.com/ggabbiani/OFL/tree/main/docs/api-docs) on GitHub.
 
 For OrthoDocs installation see [Installing `OrthoDocs`](INSTALL.md).
 
