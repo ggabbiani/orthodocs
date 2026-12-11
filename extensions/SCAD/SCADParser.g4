@@ -43,8 +43,7 @@ expr
 	| NUMBER
 	| STRING
 	| lookup
-	| range_expr
-	| sequence
+	| vector
 	| expr '+'	expr
 	| expr '-' 	expr
 	| expr '*' 	expr
@@ -70,7 +69,6 @@ expr
 	| expr indexing
 	| expr DOT_INDEXING
 	| '(' expr ')'
-	| list_comprehension_elements
 	| let_clause expr
 	| function_call
 	| function_literal
@@ -90,9 +88,9 @@ module_def
 block: '{' stat* '}';
 
 module_inst
-	: ECHO '(' arguments? ')' sons?
-	| ASSERT '(' argument (COMMA argument)? ')' sons?
-	| ID '(' arguments? ')' sons?
+	: ECHO '(' arguments? ')' sons
+	| ASSERT '(' argument (COMMA argument)? ')' sons
+	| ID '(' arguments? ')' sons
 	| for_stat
 	| int_for_stat
 	| if_stat
@@ -136,24 +134,20 @@ function_call: ID '(' arguments? ')';
 arguments: argument (COMMA argument)*;
 argument: expr | assignment;
 
-/* list comprehension */
+/*
+ * list comprehension: only as vector element, as in OpenSCAD
+ */
 
 list_comprehension_elements
-	: let_clause list_comprehension_elements
-	| EACH list_comprehension_elements_or_expr
-	| for_clause list_comprehension_elements_or_for_variants
-	| if_clause list_comprehension_elements_or_expr
-	| ifelse_clause list_comprehension_elements_or_expr
+	: let_clause list_comprehension_elements_p
+	| EACH vector_element
+	| for_clause vector_element
+	| if_clause vector_element (ELSE vector_element)?
 	;
 
-list_comprehension_elements_or_expr
+list_comprehension_elements_p
 	: list_comprehension_elements
-	| expr
-	;
-
-list_comprehension_elements_or_for_variants
-	: list_comprehension_elements
-	| seq_item
+	| '(' list_comprehension_elements ')'
 	;
 
 let_clause
@@ -162,8 +156,6 @@ for_clause
 	: FOR 	'(' for_styles 		')';
 if_clause
 	: IF	'(' expr 			')';
-ifelse_clause
-	: if_clause list_comprehension_elements_or_expr ELSE;
 
 for_styles
 	: assignments								# style_scad
@@ -175,14 +167,23 @@ for_styles
 assignments	:	assignment (COMMA assignment)*;
 lookup		:	ID;
 
-range_expr
-	: '[' expr COLON expr ']'
-	| '[' expr COLON expr COLON expr ']'
+/*
+ * vectors and ranges, as in OpenSCAD: once the first element is read, the
+ * next token tells a range (':') from a vector (',' or ']'); a list
+ * comprehension can't start a range
+ */
+vector
+	: '[' ']'
+	| '[' expr (range_tail | vector_tail) ']'
+	| '[' list_comprehension_elements_p vector_tail ']'
 	;
 
-sequence: '[' (items COMMA?)? ']';
+range_tail: COLON expr (COLON expr)?;
 
-items: seq_item (COMMA seq_item)*;
+vector_tail: (COMMA vector_element)* COMMA?;
 
-seq_item: EACH? expr;
+vector_element
+	: list_comprehension_elements_p
+	| expr
+	;
 

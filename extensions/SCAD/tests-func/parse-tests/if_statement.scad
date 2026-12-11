@@ -41,12 +41,12 @@ if (b<5&&a>8)       cube(4);      else  cylinder(3);
  */
 if (test1) {
   scope1()
-    if (test2) {scope2_1()}
-    else {scope2_2()}
+    if (test2) {scope2_1();}
+    else {scope2_2();}
 } else {
   scope2()
-    if (test3) {scope3_1()}
-    else {scope3_2()}
+    if (test3) {scope3_1();}
+    else {scope3_2();}
 }
 
 if((k<8)&&(m>1)) cube(10);
