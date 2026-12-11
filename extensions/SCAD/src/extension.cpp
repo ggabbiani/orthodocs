@@ -148,9 +148,26 @@ Document::Owner Extension::parse(const fs::path &source, string_view text, Docum
   lexer.removeErrorListeners();
   lexer.addErrorListener(&lexer_errors);
   parser.removeErrorListeners();
-  parser.addErrorListener(&parser_errors);
-  // parsing
-  auto tree = parser.pkg();
+  /*
+   * parsing in two stages, as recommended by ANTLR: the SLL prediction is
+   * much faster than the full LL one and enough for almost every input, but
+   * can fail on valid inputs. On any failure the tokens (already lexed, so
+   * no lexer error is reported twice) are parsed again with full LL and the
+   * default error strategy: syntax errors are reported as before.
+   */
+  auto *interpreter = parser.getInterpreter<atn::ParserATNSimulator>();
+  interpreter->setPredictionMode(atn::PredictionMode::SLL);
+  parser.setErrorHandler(make_shared<BailErrorStrategy>());
+  SCADParser::PkgContext *tree = nullptr;
+  try {
+    tree = parser.pkg();
+  } catch (const ParseCancellationException &) {
+    parser.reset();  // tokens rewound, syntax error count cleared
+    interpreter->setPredictionMode(atn::PredictionMode::LL);
+    parser.setErrorHandler(make_shared<DefaultErrorStrategy>());
+    parser.addErrorListener(&parser_errors);
+    tree = parser.pkg();
+  }
   // lexer errors just skip the offending characters: the tree is still valid
   if (parser.getNumberOfSyntaxErrors())
     return nullptr;
