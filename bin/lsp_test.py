@@ -76,7 +76,8 @@ def match(expected, actual, path="$"):
 def load(path, src_root):
   text   = pathlib.Path(path).read_text(encoding="utf-8")
   parent = pathlib.Path(path).resolve().parent.parent
-  text   = text.replace("${SRC_PARENT_PATH}", json.dumps(str(parent))[1:-1])
+  # with "/" separators, as CMake passes the paths to the server (--lib-path)
+  text   = text.replace("${SRC_PARENT_PATH}", json.dumps(parent.as_posix())[1:-1])
   return json.loads(text.replace("${SRC_ROOT}", src_root).replace("${SRC_PARENT}", src_root.rsplit("/", 1)[0]))
 
 def main():
