@@ -12,3 +12,6 @@ commons/include/commons/config.h
 commons/include/commons/spdx_config.h
 commons/data/exceptions.json
 commons/data/licenses.json
+
+# personal notes for Claude Code
+CLAUDE.local.md
