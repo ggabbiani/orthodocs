@@ -34,6 +34,8 @@ target_link_libraries(${ODOX_LSP}
     lsp
 )
 target_link_options(${ODOX_LSP} PRIVATE ${ODOX_STATIC_RUNTIME})
+# src/main.cpp includes the generated commons/version_commit.h
+add_dependencies(${ODOX_LSP} odox_version_commit)
 # no wrapper needed: the data directory (SPDX database) is not used by parsing
 install(
   TARGETS

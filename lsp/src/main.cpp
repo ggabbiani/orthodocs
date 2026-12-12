@@ -13,6 +13,7 @@
 
 #include <commons/config.h>
 #include <commons/globals.h>
+#include <commons/version_commit.h>
 
 #include <CLI/CLI.hpp>
 #include <spdlog/sinks/stdout_color_sinks.h>

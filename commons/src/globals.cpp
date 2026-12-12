@@ -10,6 +10,7 @@
 
 #include <commons/config.h>
 #include <commons/globals.h>
+#include <commons/version_commit.h>
 
 #include <cstdlib>
 
