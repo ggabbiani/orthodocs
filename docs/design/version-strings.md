@@ -128,3 +128,165 @@ before.
 
 **Before:** the build went on and `--version` showed the version and the
 commit of the code checked out before.
+
+## Development builds {#development-builds}
+
+A build from an untagged commit gets the version of the last tag, both in
+CMake and in `vscode/scripts/package.js`, so it can't be told from the release.
+When such a build meets a release, the server (`serverInfo.version`) and the
+extension declare the same version, and `checkVersion()` in
+`vscode/src/extension.ts` sees no difference.
+
+The version string is the name of the last tag reachable from HEAD
+(`git describe --abbrev=0`): it carries neither the commit nor the distance
+from the tag, so every commit between `v1.11.0` and the next tag gets the same
+version. The commit alone would not be enough either: a release has a commit
+too, and telling a release commit from any other one needs git. The missing
+information is the distance from the tag.
+
+### Release and development builds {#release-and-development-builds}
+
+Let:
+
+- **T** be the last version tag reachable from HEAD (`vX.Y.Z`, the annotated
+  tag created by `bin/bump.py`);
+- **N** be the distance, the number of commits between T and HEAD;
+- **H** be the abbreviated HEAD commit;
+- **D** be the working tree state, clean or not.
+
+T, N and H come from `git describe --tags --long` (i.e. `v1.11.0-7-g47ab470`),
+D from `git status`.
+
+A **release build** has N = 0 and a clean working tree: its code is exactly
+the tagged one. Its version is `X.Y.Z`, i.e. `1.11.0`.
+
+A **development build** is any other build: N > 0, or a working tree not
+clean, even with N = 0. Its version is `X.Y.Z+N.gH`, followed by `.dirty` for
+a working tree not clean:
+
+- `1.11.0+7.g47ab470`: 7 commits after `v1.11.0`, clean working tree;
+- `1.11.0+7.g47ab470.dirty`: the same, with uncommitted changes;
+- `1.11.0+0.g0aca533.dirty`: on the tag, with uncommitted changes: not the
+  release.
+
+The working tree state counts because, with the distance alone, a build of
+the tagged commit with local changes would pass for the release while its code
+differs: the same reason why `--version` appends `+` to the commit.
+
+Consequences:
+
+- the CI builds of a `v*` tag check out a clean tree at N = 0: release
+  builds, so the packages and the `.vsix` of the pre-releases keep `X.Y.Z`;
+- the CI builds of an untagged push have N > 0: development builds (UC 2.2);
+- a local build after `bin/bump.py` has N = 0, but it is a development build
+  as long as the working tree is not clean;
+- two components match only with the same version string: a release never
+  matches a development build, and two development builds of different
+  commits never match each other.
+
+A **released** server or extension is one from a release build, pre-releases
+included: i.e. the `.vsix` attached by the CI to the `v1.11.0` release.
+
+The format is still to be confirmed. The one above uses the SemVer build
+metadata (`+…`); if vsce or Codium don't accept it, the pre-release form
+`X.Y.(Z+1)-dev.N+gH[.dirty]` will be used instead, i.e.
+`1.11.1-dev.7+g47ab470`. The definition, release when N = 0 and the working
+tree is clean, stays the same.
+
+### Use cases {#development-builds-use-cases}
+
+Nothing is implemented yet: the main success scenarios describe the wanted
+behaviour, with the development version defined above, and the "Now" lines
+describe the current behaviour.
+
+Actors:
+
+- **developer**: the primary actor;
+- **build system**: CMake and Ninja, building the server;
+- **CI**: building the packages and the `.vsix` at every push;
+- **extension**: the OrthoDocs extension running in Codium, starting the
+  server and checking its version.
+
+Out of scope:
+
+- the Extension Development Host: the extension version is `0.0.0`, the
+  check is skipped and the server comes from `build/bin`;
+- the CI builds of a `v*` tag: server and `.vsix` have the release version.
+
+#### UC 2.1: Use a locally installed development build with the released extension {#uc-2-1}
+
+**Primary actor:** developer. **Level:** sea level.
+**Status:** open.
+
+**Main success scenario**
+
+1. The developer builds an untagged commit and runs `cmake --install`.
+2. The build system installs a server carrying the development version.
+3. The developer opens Codium, with the released extension installed.
+4. The extension starts the installed server and receives its version.
+5. The extension finds a development server next to a released extension
+   and warns the developer.
+6. `--version` of the installed executables shows the development version.
+
+**Extensions**
+
+1a. The developer builds a tagged commit: the server has the release version.
+If it matches the extension, no warning is shown.
+
+**Now:** server and extension both declare the release version, and no warning
+is shown.
+
+#### UC 2.2: Install the CI artifacts of an untagged push {#uc-2-2}
+
+**Primary actor:** developer. **Level:** sea level.
+**Status:** open.
+
+**Main success scenario**
+
+1. The developer pushes untagged commits.
+2. The CI builds the packages and the `.vsix`, all carrying the same
+   development version.
+3. The developer downloads the artifacts and installs a package and the
+   `.vsix`.
+4. Codium shows the development version on the extension page.
+5. The extension starts the server: their versions match, no warning is
+   shown.
+6. `--version` of the installed executables shows the development version.
+
+**Extensions**
+
+3a. The developer installs only the package, next to the released extension:
+the extension warns as in UC 2.1.
+
+3b. The developer installs only the `.vsix`, next to the released server: the
+extension warns as in UC 2.3.
+
+**Now:** packages and `.vsix` carry the release version of the last tag with
+later code.
+
+#### UC 2.3: Install a locally packaged `.vsix` with the released server {#uc-2-3}
+
+**Primary actor:** developer. **Level:** sea level.
+**Status:** open.
+
+**Main success scenario**
+
+1. The developer runs `npm run package` in `vscode/` on an untagged commit.
+2. The `.vsix` carries the development version.
+3. The developer installs it in Codium, which handles it as a version
+   different from the installed release.
+4. The extension starts the released server and receives its version.
+5. The extension finds a released server next to a development extension and
+   warns the developer.
+
+**Extensions**
+
+1a. The developer packages a tagged commit: the `.vsix` has the release
+version. If it matches the server, no warning is shown.
+
+3a. Codium refuses the development version, or handles it as the release
+already installed: the format of the development version must change (open
+point, to be checked with vsce and Codium).
+
+**Now:** the `.vsix` declares the release version of the last tag, and no
+warning is shown.
