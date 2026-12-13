@@ -1,0 +1,13 @@
+[
+  {"id": 1, "jsonrpc": "2.0", "result": {"capabilities": {"definitionProvider": true, "documentSymbolProvider": true, "hoverProvider": true, "semanticTokensProvider": {"full": true, "legend": {"tokenModifiers": ["declaration", "defaultLibrary", "deprecated"], "tokenTypes": ["function", "module", "parameter", "variable"]}}, "textDocumentSync": {"change": 1, "openClose": true}}, "serverInfo": {"name": "orthodocs-lsp", "version": "<any>"}}},
+  {"jsonrpc": "2.0", "method": "textDocument/publishDiagnostics", "params": {"diagnostics": [{"message": "unknown module 'nope'", "range": {"end": {"character": 4, "line": 5}, "start": {"character": 0, "line": 5}}, "severity": 2, "source": "orthodocs"}], "uri": "${SRC_ROOT}/builtins/use.scad", "version": 1}},
+  {"id": 10, "jsonrpc": "2.0", "result": {"data": [0, 0, 1, 3, 1, 0, 4, 3, 0, 2, 0, 10, 2, 3, 0, 0, 5, 3, 3, 0, 1, 0, 8, 1, 6, 0, 9, 1, 3, 0, 1, 0, 4, 1, 2, 0, 5, 1, 3, 0, 1, 0, 4, 1, 2, 0, 10, 6, 2, 0, 1, 0, 4, 1, 2]}},
+  {"id": 11, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nmodule old_cube(size,center)\n```\n\nDeprecated: use cube() instead.\n\n- `old_cube(size, center = false)`\n\n---\n\n*builtins.scad*"}, "range": {"end": {"character": 8, "line": 1}, "start": {"character": 0, "line": 1}}}},
+  {"id": 12, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nx = abs(-1)+PI+$fn\n```\n\n---\n\n*builtins/use.scad*\n\n---\n\n*passed as parameter `size` of module `cube`*"}, "range": {"end": {"character": 6, "line": 2}, "start": {"character": 5, "line": 2}}}},
+  {"id": 13, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nhalign\n```\n\n---\n\n*parameter of module text*"}, "range": {"end": {"character": 16, "line": 3}, "start": {"character": 10, "line": 3}}}},
+  {"id": 14, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nfunction abs()\n```\n\n- `abs(number) -> number`\n\n---\n\n*builtins.scad*"}, "range": {"end": {"character": 7, "line": 0}, "start": {"character": 4, "line": 0}}}},
+  {"id": 15, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nPI = 3.141592653589793\n```\n\n---\n\n*builtins.scad*"}, "range": {"end": {"character": 16, "line": 0}, "start": {"character": 14, "line": 0}}}},
+  {"id": 16, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nmodule roof()\n```\n\nExperimental.\n\n- `roof(method = \"voronoi\")`\n\n---\n\n*builtins.scad*"}, "range": {"end": {"character": 4, "line": 4}, "start": {"character": 0, "line": 4}}}},
+  {"id": 17, "jsonrpc": "2.0", "result": null},
+  {"id": 2, "jsonrpc": "2.0", "result": null}
+]

@@ -37,8 +37,11 @@ public:
    * «libraries»: the directories searched, in order, for the include/use
    * files not found relative to the including file (as OpenSCAD does with
    * OPENSCADPATH and its library directories)
+   *
+   * «builtins»: the OpenSCAD built-ins file read in place of the compiled in
+   * lsp/builtins/builtins.scad (tests)
    */
-  explicit Server(Transport &transport, std::vector<std::filesystem::path> libraries={});
+  explicit Server(Transport &transport, std::vector<std::filesystem::path> libraries={}, const std::optional<std::filesystem::path> &builtins={});
 
   /**
    * processes messages until 'exit' or end of input; returns the process exit
@@ -172,6 +175,14 @@ private:
     bool                              incomplete = false;
   };
   Names names(const Document *document);
+
+  /**
+   * the OpenSCAD built-ins, parsed at the first call (the source root is
+   * known after 'initialize'): one empty definition per built-in variable,
+   * function and module, the last document of every scope(), so that any
+   * other definition takes their place. nullptr if they can't be parsed.
+   */
+  const Document *builtins();
   void publish(const std::string &uri, const json &diagnostics, const json &version=nullptr);
 
   /**
@@ -212,6 +223,13 @@ private:
   bool                                        _incomplete = false;
   //! while set, scope() keeps the dependencies already checked (see Hold)
   bool                                        _holding    = false;
+  //! the OpenSCAD built-ins, see builtins()
+  Dependency                                  _builtins;
+  bool                                        _builtinsParsed = false;
+  std::set<std::string,std::less<>>           _builtinFunctions;
+  std::set<std::string,std::less<>>           _builtinModules;
+  //! the modules whose annotation starts with 'Deprecated:'
+  std::set<std::string,std::less<>>           _deprecatedModules;
   //! keeps the documents met valid until the end of a request
   struct Hold {
     Server &server;

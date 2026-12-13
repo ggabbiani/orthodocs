@@ -8,11 +8,18 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 
+# the OpenSCAD built-ins, compiled in: configure runs again when they change
+set(ODOX_BUILTINS_SCAD "${CMAKE_CURRENT_SOURCE_DIR}/builtins/builtins.scad")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ODOX_BUILTINS_SCAD}")
+file(READ "${ODOX_BUILTINS_SCAD}" ODOX_BUILTINS)
+configure_file(src/builtins.cpp.in builtins.cpp @ONLY)
+
 # protocol library: kept apart from main() for testing
 add_library(lsp STATIC
   src/convert.cpp
   src/server.cpp
   src/transport.cpp
+  "${CMAKE_CURRENT_BINARY_DIR}/builtins.cpp"
 )
 target_include_directories(lsp
   PUBLIC
@@ -99,4 +106,23 @@ if (ODOX_UNIT_TESTS AND Python_FOUND)
   lsp_test(NAME semantic-tokens)
   lsp_test(NAME libraries OPTIONS --lib-path "${CMAKE_CURRENT_SOURCE_DIR}/test-libraries")
   lsp_test(NAME images OPTIONS --src-root "${CMAKE_CURRENT_SOURCE_DIR}/tests/images/src" --doc-root "${CMAKE_CURRENT_SOURCE_DIR}/tests/images/docs")
+  # the OpenSCAD built-ins: a fake file with a deprecated and an experimental module
+  lsp_test(NAME builtins OPTIONS --builtins "${CMAKE_CURRENT_SOURCE_DIR}/tests/builtins/builtins.scad")
+
+  # bin/builtins.py on fake OpenSCAD sources: its result must be the file used
+  # by the 'builtins' test above
+  add_test(
+    NAME builtins-generate
+    COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/bin/builtins.py"
+      --openscad "${CMAKE_CURRENT_SOURCE_DIR}/tests/builtins/openscad" --minimum 1
+      --out "${CMAKE_CURRENT_BINARY_DIR}/builtins-generated.scad"
+  )
+  add_test(
+    NAME builtins-compare
+    COMMAND "${CMAKE_COMMAND}" -E compare_files --ignore-eol
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/builtins/builtins.scad"
+      "${CMAKE_CURRENT_BINARY_DIR}/builtins-generated.scad"
+  )
+  set_tests_properties(builtins-generate PROPERTIES LABELS "LSP;Python" FIXTURES_SETUP builtins-generated)
+  set_tests_properties(builtins-compare  PROPERTIES LABELS "LSP;Python" FIXTURES_REQUIRED builtins-generated)
 endif()

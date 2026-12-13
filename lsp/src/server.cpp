@@ -9,6 +9,7 @@
  */
 
 #include "server.h"
+#include "builtins.h"
 #include "convert.h"
 
 #include <commons/config.h>
@@ -37,25 +38,6 @@ namespace {
 enum TextDocumentSyncKind {Full=1};
 enum DiagnosticSeverity {Error=1, Warning=2, Information=3};
 
-// OpenSCAD built-ins (from its sources), deprecated ones still accepted included
-const set<string,less<>> builtinModules{
-  "children","circle","color","cube","cylinder","difference","fill","group","hull","import",
-  "intersection","intersection_for","linear_extrude","minkowski","mirror","multmatrix","offset","polygon",
-  "polyhedron","projection","render","resize","roof","rotate","rotate_extrude","scale",
-  "sphere","square","surface","text","translate","union",
-  // deprecated
-  "assign","child","dxf_linear_extrude","dxf_rotate_extrude","import_dxf","import_off","import_stl"
-};
-const set<string,less<>> builtinFunctions{
-  "abs","acos","asin","atan","atan2","ceil","chr","concat","cos","cross","dxf_cross","dxf_dim",
-  "exp","floor","fontmetrics","fragments","has_key","import","is_bool","is_function","is_list",
-  "is_num","is_object","is_string","is_undef","len","ln","log","lookup","max","min","norm",
-  "object","ord","parent_module","pow","rands","round","search","sign","sin","sqrt","str",
-  "tan","textmetrics","version","version_num"
-};
-const set<string,less<>> deprecatedModules{
-  "assign","child","dxf_linear_extrude","dxf_rotate_extrude","import_dxf","import_off","import_stl"
-};
 // semantic tokens legend: the order is the index sent to the client
 enum TokenType {TokenFunction, TokenModule, TokenParameter, TokenVariable};
 enum TokenModifier {ModDeclaration=1, ModDefaultLibrary=2, ModDeprecated=4};
@@ -177,9 +159,48 @@ bool contains(const doc::Range &range, const doc::Position &p) {
 
 namespace lsp {
 
-Server::Server(Transport &transport, vector<fs::path> libraries) : _transport{transport}, _language{language::Extension::factory("scad")}, _libraries{std::move(libraries)} {
+Server::Server(Transport &transport, vector<fs::path> libraries, const optional<fs::path> &builtins) : _transport{transport}, _language{language::Extension::factory("scad")}, _libraries{std::move(libraries)} {
   if (!_language)
     throw runtime_error("SCAD language extension not available");
+  if (builtins) {
+    ifstream is(*builtins);  // text mode, as the dependencies
+    if (!is)
+      throw runtime_error("can't read the built-ins file '"+builtins->string()+"'");
+    _builtins.text.assign(istreambuf_iterator<char>(is),istreambuf_iterator<char>());
+  } else
+    _builtins.text = builtinsScad;
+}
+
+const Document *Server::builtins() {
+  using Kind = doc::Reference::Kind;
+  if (_builtinsParsed)
+    return _builtins.document.get();
+  _builtinsParsed = true;
+  try {
+    doc::Graph                        graph;
+    language::Extension::Diagnostics  diagnostics;
+    _builtins.document = _language->parse("builtins.scad",_builtins.text,0,graph,diagnostics);
+  } catch(const exception &e) {
+    spdlog::error("OpenSCAD built-ins: {}",e.what());
+  }
+  const auto *document = _builtins.document.get();
+  if (!document) {
+    spdlog::error("OpenSCAD built-ins not available: unknown names are not reported");
+    return nullptr;
+  }
+  for (const auto &r: document->references) {
+    if (!r.definition || r.local)
+      continue;
+    if (r.kind==Kind::function)
+      _builtinFunctions.insert(r.name);
+    else if (r.kind==Kind::module) {
+      _builtinModules.insert(r.name);
+      auto t = target(document,&r);
+      if (t.item && trimmed(t.item->annotation.data()).rfind("Deprecated:",0)==0)
+        _deprecatedModules.insert(r.name);
+    }
+  }
+  return document;
 }
 
 int Server::run() {
@@ -424,9 +445,9 @@ json Server::semantic(const Document *document, const vector<string_view> &lines
   for (const auto &r: document->references) {
     if (r.definition)
       continue;
-    if (r.kind==Kind::module && !modules.count(r.name) && !builtinModules.count(r.name) && !visible(r,Kind::module))
+    if (r.kind==Kind::module && !modules.count(r.name) && !_builtinModules.count(r.name) && !visible(r,Kind::module))
       diagnostic(r.range,Warning,"unknown module '"+r.name+"'");
-    else if (r.kind==Kind::function && !functions.count(r.name) && !builtinFunctions.count(r.name)
+    else if (r.kind==Kind::function && !functions.count(r.name) && !_builtinFunctions.count(r.name)
          && !variables.count(r.name) && !visible(r,Kind::function))
       diagnostic(r.range,Warning,"unknown function '"+r.name+"'");
   }
@@ -437,9 +458,10 @@ Server::Names Server::names(const Document *document) {
   using Kind = doc::Reference::Kind;
   Names result;
   // global functions and modules visible: document, includes, used packages
+  const auto *builtin = builtins();
   for (const auto *d: scope(document,true))
     for (const auto &r: d->references)
-      if (r.definition && !r.local) {
+      if (d!=builtin && r.definition && !r.local) {
         if (r.kind==Kind::function)
           result.functions.insert(r.name);
         else if (r.kind==Kind::module)
@@ -450,7 +472,7 @@ Server::Names Server::names(const Document *document) {
   // closure, any one of this document (let, for, parameters...)
   for (const auto *d: scope(document,false))
     for (const auto &r: d->references)
-      if (r.kind==Kind::variable && (d==document || (r.definition && !r.local)))
+      if (d!=builtin && r.kind==Kind::variable && (d==document || (r.definition && !r.local)))
         result.variables.insert(r.name);
   return result;
 }
@@ -509,12 +531,12 @@ json Server::semanticTokens(const json &params) {
       // user definitions take the place of the built-ins
       if (local(r,Kind::module) || visible.modules.count(r.name))
         token = {TokenModule,0};
-      else if (builtinModules.count(r.name))
-        token = {TokenModule,ModDefaultLibrary|(deprecatedModules.count(r.name) ? ModDeprecated : 0)};
+      else if (_builtinModules.count(r.name))
+        token = {TokenModule,ModDefaultLibrary|(_deprecatedModules.count(r.name) ? ModDeprecated : 0)};
     } else if (r.kind==Kind::function) {
       if (local(r,Kind::function) || visible.functions.count(r.name))
         token = {TokenFunction,0};
-      else if (builtinFunctions.count(r.name))
+      else if (_builtinFunctions.count(r.name))
         token = {TokenFunction,ModDefaultLibrary};
       else if (visible.variables.count(r.name))
         token = {TokenVariable,0};  // a variable holding a function literal
@@ -697,8 +719,16 @@ vector<const Document*> Server::scope(const Document *document, bool callables) 
   _incomplete = false;
   vector<const Document*> closure;
   includes(document,closure);
-  if (!callables)
+  // the OpenSCAD built-ins, after every other definition
+  auto builtin = [this,&closure]() {
+    if (const auto *b = builtins())
+      closure.push_back(b);
+    else
+      _incomplete = true;
     return closure;
+  };
+  if (!callables)
+    return builtin();
   // used packages (with their includes) after the include closure
   const auto  included  = closure.size();
   for (size_t i=0; i<included; ++i)
@@ -711,7 +741,7 @@ vector<const Document*> Server::scope(const Document *document, bool callables) 
           if (auto source = library(u))
             includes(dependency(*source),closure);
     }
-  return closure;
+  return builtin();
 }
 
 XrefResolver Server::xrefs(const Document *document) {
@@ -720,7 +750,8 @@ XrefResolver Server::xrefs(const Document *document) {
     auto k = kind==XrefKind::function ? Kind::function : kind==XrefKind::module ? Kind::module : Kind::variable;
     // global definitions only: no local scope contains line 0
     auto found = lookup(document,name,{k},doc::Position{0,0});
-    if (found.empty())
+    // the built-ins have no file to open
+    if (found.empty() || found.front().document==builtins())
       return nullopt;
     const auto &start = found.front().definition->range.start;
     // VS Code opens 'file:' links at the line (and column) of the fragment
@@ -894,6 +925,9 @@ json Server::definition(const json &params) {
   for (const auto &t: resolution->targets)
     if (const auto *txt = text(t.document))
       result.push_back({{"uri",uri(t.document)},{"range",range(lsp::lines(*txt),t.definition->range)}});
+  // i.e. only built-ins: no file to open
+  if (result.empty())
+    return nullptr;
   return result;
 }
 

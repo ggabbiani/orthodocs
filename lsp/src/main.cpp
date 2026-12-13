@@ -111,6 +111,9 @@ int main(int argc, const char *argv[]) {
     ->default_val(cli::verbosity.defaultValue);
   vector<string> libPaths;
   app.add_option("--lib-path",libPaths,"directory searched for include/use files, before OPENSCADPATH and the OpenSCAD library directories (repeatable)");
+  string builtins;
+  app.add_option("--builtins",builtins,"OpenSCAD built-ins file read in place of the compiled in one (tests)")
+    ->check(CLI::ExistingFile);
   app.set_version_flag(cli::version.name, "orthodocs-lsp version " ODOX_BUILD_VERSION " commit " ODOX_VERSION_COMMIT);
 
   try {
@@ -138,7 +141,7 @@ int main(int argc, const char *argv[]) {
     auto            libraries = libraryPaths(libPaths);
     for (const auto &directory: libraries)
       spdlog::info("library path: {}",directory.string());
-    lsp::Server     server(transport,libraries);
+    lsp::Server     server(transport,libraries,builtins.empty() ? optional<fs::path>{} : fs::path(builtins));
     return server.run();
   } catch(const exception &e) {
     spdlog::critical("{}",e.what());

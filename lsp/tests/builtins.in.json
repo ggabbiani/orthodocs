@@ -1,0 +1,15 @@
+[
+  {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"processId": null, "rootUri": "${SRC_ROOT}", "capabilities": {}}},
+  {"jsonrpc": "2.0", "method": "initialized", "params": {}},
+  {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "${SRC_ROOT}/builtins/use.scad", "languageId": "scad", "version": 1, "text": "x = abs(-1) + PI + $fn;\nold_cube(x);\ncube(x, true);\ntext(\"a\", halign=\"left\");\nroof();\nnope();\n"}}},
+  {"jsonrpc": "2.0", "id": 10, "method": "textDocument/semanticTokens/full", "params": {"textDocument": {"uri": "${SRC_ROOT}/builtins/use.scad"}}},
+  {"jsonrpc": "2.0", "id": 11, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/builtins/use.scad"}, "position": {"line": 1, "character": 0}}},
+  {"jsonrpc": "2.0", "id": 12, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/builtins/use.scad"}, "position": {"line": 2, "character": 5}}},
+  {"jsonrpc": "2.0", "id": 13, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/builtins/use.scad"}, "position": {"line": 3, "character": 10}}},
+  {"jsonrpc": "2.0", "id": 14, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/builtins/use.scad"}, "position": {"line": 0, "character": 4}}},
+  {"jsonrpc": "2.0", "id": 15, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/builtins/use.scad"}, "position": {"line": 0, "character": 14}}},
+  {"jsonrpc": "2.0", "id": 16, "method": "textDocument/hover", "params": {"textDocument": {"uri": "${SRC_ROOT}/builtins/use.scad"}, "position": {"line": 4, "character": 0}}},
+  {"jsonrpc": "2.0", "id": 17, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/builtins/use.scad"}, "position": {"line": 2, "character": 0}}},
+  {"jsonrpc": "2.0", "id": 2, "method": "shutdown"},
+  {"jsonrpc": "2.0", "method": "exit"}
+]

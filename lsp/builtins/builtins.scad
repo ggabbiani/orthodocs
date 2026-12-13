@@ -73,9 +73,9 @@ function cos() = undef;
  */
 function cross() = undef;
 
-function dxf_cross() = undef;
+function dxf_cross(file, layer, origin, scale, name) = undef;
 
-function dxf_dim() = undef;
+function dxf_dim(file, layer, origin, scale, name) = undef;
 
 /*!
  * - `exp(number) -> number`
@@ -90,12 +90,12 @@ function floor() = undef;
 /*!
  * - `fontmetrics(size, font, em) -> object`
  */
-function fontmetrics() = undef;
+function fontmetrics(size, font, em) = undef;
 
 /*!
  * - `fragments(r|d) -> number`
  */
-function fragments() = undef;
+function fragments(r, d) = undef;
 
 /*!
  * - `has_key(object, key) -> boolean`
@@ -105,7 +105,7 @@ function has_key() = undef;
 /*!
  * - `import(file [, type]) -> value`
  */
-function import() = undef;
+function import(file, type) = undef;
 
 /*!
  * - `is_bool(arg) -> boolean`
@@ -245,7 +245,7 @@ function tan() = undef;
 /*!
  * - `textmetrics(text, size, font, direction, language, script, halign, valign, spacing, em) -> object`
  */
-function textmetrics() = undef;
+function textmetrics(text, size, font, direction, language, script, halign, valign, spacing, em) = undef;
 
 /*!
  * - `version() -> vector`
@@ -263,7 +263,7 @@ function version_num() = undef;
  * - `children([start : end])`
  * - `children([vector])`
  */
-module children() {}
+module children(index) {}
 
 /*!
  * - `circle(radius)`
@@ -285,7 +285,7 @@ module color(c, alpha) {}
  * - `cube([width, depth, height])`
  * - `cube([width, depth, height], center = true)`
  */
-module cube(center) {}
+module cube(size, center) {}
 
 /*!
  * - `cylinder(h, r1, r2)`
@@ -294,7 +294,7 @@ module cube(center) {}
  * - `cylinder(h = height, d = diameter, center = true)`
  * - `cylinder(h = height, d1 = bottom, d2 = top, center = true)`
  */
-module cylinder(h, r, center, r1, r2, d, d1, d2) {}
+module cylinder(h, r1, r2, center, r, d, d1, d2) {}
 
 module difference() {}
 
@@ -307,7 +307,7 @@ module hull() {}
 /*!
  * - `import(string, [number, [number]])`
  */
-module import() {}
+module import(file, layer, convexity, origin, scale, width, height, center, dpi, id) {}
 
 module intersection() {}
 
@@ -316,12 +316,12 @@ module intersection() {}
  * - `intersection_for(iter = [start : end])`
  * - `intersection_for(iter = [vector])`
  */
-module intersection_for(iter) {}
+module intersection_for() {}
 
 /*!
  * - `linear_extrude(height = 100, center = false, convexity = 1, twist = 0, scale = 1.0, [slices, segments, v])`
  */
-module linear_extrude(height, center, convexity, twist, scale) {}
+module linear_extrude(height, v, scale, center, twist, slices, segments, convexity, h) {}
 
 /*!
  * - `minkowski(convexity = number)`
@@ -331,12 +331,12 @@ module minkowski(convexity) {}
 /*!
  * - `mirror([x, y, z])`
  */
-module mirror() {}
+module mirror(v) {}
 
 /*!
  * - `multmatrix(matrix_4_by_4)`
  */
-module multmatrix() {}
+module multmatrix(m) {}
 
 /*!
  * - `offset(r = number)`
@@ -349,17 +349,17 @@ module offset(r, delta, chamfer) {}
  * - `polygon([points])`
  * - `polygon([points], [paths])`
  */
-module polygon() {}
+module polygon(points, paths, convexity) {}
 
 /*!
  * - `polyhedron(points, faces, convexity)`
  */
-module polyhedron() {}
+module polyhedron(points, faces, convexity) {}
 
 /*!
  * - `projection(cut = false)`
  */
-module projection(cut) {}
+module projection(cut, convexity) {}
 
 /*!
  * - `render(convexity = 1)`
@@ -372,29 +372,29 @@ module render(convexity) {}
  * - `resize([x, y, z], [boolean, boolean, boolean])`
  * - `resize([x, y, z], [boolean, boolean, boolean], convexity = number)`
  */
-module resize(convexity) {}
+module resize(newsize, auto, convexity) {}
 
 /*!
  * Experimental.
  *
  * - `roof(method = "voronoi")`
  */
-module roof(method) {}
+module roof(method, convexity) {}
 
 /*!
  * - `rotate([x, y, z])`
  */
-module rotate() {}
+module rotate(a, v) {}
 
 /*!
  * - `rotate_extrude(angle = 360, convexity = 2)`
  */
-module rotate_extrude(angle, convexity) {}
+module rotate_extrude(angle, start, convexity, a) {}
 
 /*!
  * - `scale([x, y, z])`
  */
-module scale() {}
+module scale(v) {}
 
 /*!
  * - `sphere(radius)`
@@ -408,12 +408,12 @@ module sphere(r, d, style) {}
  * - `square(size, center = true)`
  * - `square([width,height], center = true)`
  */
-module square(center) {}
+module square(size, center) {}
 
 /*!
  * - `surface(string, center = false, invert = false, number)`
  */
-module surface(center, invert) {}
+module surface(file, center, convexity, invert) {}
 
 /*!
  * - `text(text = "", size = 10, font = "", direction = "ltr", language = "en", script = "latin", halign = "left", valign = "baseline", spacing = 1, em = 13.9 [, $fn])`
@@ -423,6 +423,6 @@ module text(text, size, font, direction, language, script, halign, valign, spaci
 /*!
  * - `translate([x, y, z])`
  */
-module translate() {}
+module translate(v) {}
 
 module union() {}

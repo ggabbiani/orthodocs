@@ -5,7 +5,7 @@
 # built-in variable, function and module, its annotation listing the usage
 # forms OpenSCAD registers with it.
 #
-#   builtins.py --openscad DIR [--fetch] [--out FILE]
+#   builtins.py --openscad DIR [--fetch] [--out FILE] [--minimum N]
 #
 # DIR is an OpenSCAD source tree: only its 'src' directory is read. With
 # --fetch, DIR is first created or updated as a shallow sparse clone of the
@@ -13,9 +13,16 @@
 #
 # What is read from the sources:
 # - functions and modules: the Builtins::init() registrations, with their
-#   usage forms; the parameter names are the ones set with 'name = …' in the
-#   forms (the other arguments of the forms are descriptions, i.e. 'radius');
-#   a module registered with an experimental feature is marked so;
+#   usage forms; a module registered with an experimental feature is marked
+#   so. The parameters are the names passed to Parameters::parse() by the C++
+#   function implementing the built-in (or by a function it passes its
+#   arguments to): the positional ones, then the ones accepted only by name.
+#   Built-ins reading their arguments by position only (i.e. 'abs') have none;
+# - deprecated modules: the 'deprecations' map of the Builtins class, the one
+#   OpenSCAD reads for its warnings, with their replacement; the annotation of
+#   a deprecated module starts with 'Deprecated: ', the language server marks
+#   it so. A deprecation of a name with no module registered is reported and
+#   ignored (OpenSCAD checks only the modules);
 # - variables: the assignments in the Builtins constructor, with their
 #   default value, then the names set with set_variable() and the special
 #   variables read as parameters (i.e. parameters["$fe"]);
@@ -45,50 +52,59 @@ class Builtin:
     self.kind         = kind      # 'function', 'module' or 'variable'
     self.name         = name
     self.forms        = []
+    self.parameters   = []
     self.experimental = False
+    self.replacement  = None      # deprecated modules only
     self.default      = 'undef'   # variables only
+
+LEXER = re.compile(r"""
+    (?P<space>\s+)
+  | (?P<comment>//[^\n]*|/\*.*?\*/)
+  | (?<!\w)R"(?P<delimiter>[^(\s]*)\((?P<raw>.*?)\)(?P=delimiter)"
+  | "(?P<string>(?:[^"\\\n]|\\.)*)"
+  | '(?:[^'\\\n]|\\.)*'
+  | (?P<word>[A-Za-z_]\w*)
+  | (?P<other>.)
+""", re.S | re.X)
+PAIRS = {'(': ')', '{': '}'}
 
 def tokens(text, start):
   """
-  the tokens of the C++ text from start to the parenthesis closing the one at
-  text[start]: (kind, value) with kind 'string', 'word' or the character
-  itself; comments are skipped and string literals decoded
+  the tokens of the C++ text from the bracket at text[start] to the one
+  closing it, and the offset after it: (kind, value) with kind 'string',
+  'word' or the character itself; comments and characters are skipped,
+  string literals decoded
   """
-  pattern = re.compile(r'''
-      (?P<space>\s+)
-    | (?P<comment>//[^\n]*|/\*.*?\*/)
-    | R"(?P<delimiter>[^(\s]*)\((?P<raw>.*?)\)(?P=delimiter)"
-    | "(?P<string>(?:[^"\\\n]|\\.)*)"
-    | (?P<word>[A-Za-z_]\w*)
-    | (?P<other>.)
-  ''', re.S | re.X)
+  opening = text[start]
   depth, result = 0, []
-  for match in pattern.finditer(text, start):
-    if match['space'] or match['comment']:
-      continue
+  for match in LEXER.finditer(text, start):
     if match['raw'] is not None:
       result.append(('string', match['raw']))
     elif match['string'] is not None:
       result.append(('string', re.sub(r'\\(.)', r'\1', match['string'])))
     elif match['word']:
       result.append(('word', match['word']))
-    else:
+    elif match['other']:
       c = match['other']
       result.append((c, c))
-      depth += c == '('
-      depth -= c == ')'
+      depth += c == opening
+      depth -= c == PAIRS[opening]
       if depth == 0:
-        return result
-  raise RuntimeError('unbalanced parentheses')
+        return result, match.end()
+  raise RuntimeError('unbalanced brackets')
 
 def registration(text, start):
-  """the Builtin registered by the Builtins::init( call whose '(' is at text[start]"""
-  found   = tokens(text, start)
-  kinds   = [v for k, v in found if k == 'word' and v in ('BuiltinModule', 'BuiltinFunction')]
+  """
+  the Builtin registered by the Builtins::init( call whose '(' is at
+  text[start], and the name of the C++ function implementing it
+  """
+  found, _ = tokens(text, start)
+  words   = [v for k, v in found if k == 'word']
+  kinds   = [w for w in words if w in ('BuiltinModule', 'BuiltinFunction')]
   if not found[1][0] == 'string' or len(kinds) != 1:
     raise RuntimeError('not a built-in registration')
   builtin = Builtin('module' if kinds[0] == 'BuiltinModule' else 'function', found[1][1])
-  builtin.experimental = any(k == 'word' and v.startswith('Experimental') for k, v in found)
+  builtin.experimental = any(w.startswith('Experimental') for w in words)
   # the forms: the strings inside the initializer list, adjacent ones joined
   inside, previous = False, None
   for kind, value in found[2:]:
@@ -102,37 +118,50 @@ def registration(text, start):
       else:
         builtin.forms.append(value)
     previous = kind
-  return builtin
+  return builtin, words[words.index(kinds[0]) + 1]
 
-def arguments(form):
-  """the top-level arguments of the first call in a form"""
-  start = form.find('(')
-  if start < 0:
+def body(text, function):
+  """the body of the C++ «function» defined in text, None if not found"""
+  for call in re.finditer(r'(?<![\w:.>])' + re.escape(function) + r'\s*\(', text):
+    _, end = tokens(text, call.end() - 1)
+    after = re.match(r'\s*(?:const\s*)?\{', text[end:])
+    if after:
+      _, close = tokens(text, end + after.end() - 1)
+      return text[end + after.end() - 1:close]
+  return None
+
+def parameters(text, function, depth=2):
+  """
+  the names passed to Parameters::parse() by the C++ «function» defined in
+  text, or by a function of the same text it passes its arguments to: the
+  positional ones, then the ones accepted only by name
+  """
+  code = body(text, function)
+  if code is None:
     return []
-  depth, current, result = 0, '', []
-  for c in form[start+1:]:
-    if c in '([{<':
-      depth += 1
-    elif c in ')]}>' and depth:
-      depth -= 1
-    elif c == ')':
-      break
-    elif c == ',' and depth == 0:
-      result.append(current)
-      current = ''
-      continue
-    current += c
-  return result + [current]
-
-def parameters(forms):
-  """the names set with 'name = …' in the forms, special variables excluded"""
-  result = []
-  for form in forms:
-    for argument in arguments(form):
-      found = re.match(r'\s*\[?\s*,?\s*([A-Za-z_]\w*)\s*=(?!=)', argument)
-      if found and found.group(1) not in result:
-        result.append(found.group(1))
-  return result
+  call = re.search(r'Parameters::parse\s*\(', code)
+  if call:
+    found, _ = tokens(code, call.end() - 1)
+    groups, level = [], 0
+    for kind, value in found:
+      if kind == '{':
+        level += 1
+        if level == 1:
+          groups.append([])
+      elif kind == '}':
+        level -= 1
+      elif kind == 'string' and level == 1:
+        groups[-1].append(value)
+    return [n for group in groups[:2] for n in group if not n.startswith('$')]
+  if depth:
+    # i.e. 'return do_import(inst, std::move(arguments), …)'
+    for callee in re.finditer(r'(?<![\w:.>])(\w+)\s*\(', code):
+      args, _ = tokens(code, callee.end() - 1)
+      if callee.group(1) != function and ('word', 'arguments') in args:
+        found = parameters(text, callee.group(1), depth - 1)
+        if found:
+          return found
+  return []
 
 def number(text):
   """an OpenSCAD number from a C++ one"""
@@ -175,24 +204,36 @@ def keywords(src):
   text = (src/'core'/'lexer.l').read_text()
   return set(re.findall(r'^"([a-z_]+)"\s+return\s+TOK_', text, re.M))
 
-def builtins(src):
-  """the built-in functions and modules, then the variables"""
+def builtins(src, minimum=MINIMUM):
+  """the built-in variables, then the functions and modules"""
   reserved, result = keywords(src), {}
   for path in sorted(src.rglob('*.cc')):
     text = path.read_text(errors='replace')
     # not the definitions: 'void Builtins::init(const std::string& name, …)'
     for call in re.finditer(r'(?<![\w:])(?<!void )Builtins::init\s*\(', text):
       try:
-        builtin = registration(text, call.end() - 1)
+        builtin, function = registration(text, call.end() - 1)
+        builtin.parameters = parameters(text, function)
       except RuntimeError as error:
         line = text.count('\n', 0, call.start()) + 1
         raise RuntimeError(f'{path}:{line}: {error}')
       if builtin.name not in reserved:
         result[(builtin.kind, builtin.name)] = builtin
-  if len(result) < MINIMUM:
+  if len(result) < minimum:
     raise RuntimeError(f'only {len(result)} built-in functions and modules found')
+  deprecations(src, result)
   ordered = sorted(result.values(), key=lambda b: (b.kind != 'function', b.name))
   return variables(src) + ordered
+
+def deprecations(src, found):
+  """marks the deprecated modules among found, keyed by (kind, name)"""
+  for path in sorted(src.rglob('*.cc')):
+    text = path.read_text(errors='replace')
+    for name, replacement in re.findall(r'deprecations\.emplace\(\s*"([^"]+)",\s*"([^"]*)"\s*\)', text):
+      if ('module', name) in found:
+        found[('module', name)].replacement = replacement
+      else:
+        print(f"builtins.py: warning: '{name}' is deprecated, but no module has that name: ignored", file=sys.stderr)
 
 def comment(text):
   """text safe inside a /*! … */ block"""
@@ -215,6 +256,9 @@ def render(builtins):
       lines.append(f'{builtin.name} = {builtin.default};')
       continue
     annotation = []
+    if builtin.replacement is not None:
+      # the same words of the OpenSCAD warning
+      annotation += [f' * Deprecated: use {comment(builtin.replacement)} instead.', ' *']
     if builtin.experimental:
       annotation += [' * Experimental.', ' *']
     # 'union()' or 'group' tell nothing more than the definition
@@ -225,9 +269,9 @@ def render(builtins):
     else:
       lines.append('')
     if builtin.kind == 'function':
-      lines.append(f'function {builtin.name}({", ".join(parameters(builtin.forms))}) = undef;')
+      lines.append(f'function {builtin.name}({", ".join(builtin.parameters)}) = undef;')
     else:
-      lines.append(f'module {builtin.name}({", ".join(parameters(builtin.forms))}) {{}}')
+      lines.append(f'module {builtin.name}({", ".join(builtin.parameters)}) {{}}')
   return '\n'.join(lines) + '\n'
 
 def fetch(directory):
@@ -247,11 +291,12 @@ def main():
   parser.add_argument('--openscad', required=True, type=pathlib.Path, help='OpenSCAD source tree')
   parser.add_argument('--fetch', action='store_true', help='clone or update the source tree first')
   parser.add_argument('--out', type=pathlib.Path, default=ROOT/'lsp'/'builtins'/'builtins.scad')
+  parser.add_argument('--minimum', type=int, default=MINIMUM, help='fewest functions and modules expected (tests)')
   args = parser.parse_args()
 
   if args.fetch:
     fetch(args.openscad)
-  found = builtins(args.openscad/'src')
+  found = builtins(args.openscad/'src', args.minimum)
   args.out.parent.mkdir(parents=True, exist_ok=True)
   args.out.write_text(render(found))
   print(f'{len(found)} built-ins written to {args.out}')
