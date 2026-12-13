@@ -13,5 +13,8 @@ commons/include/commons/spdx_config.h
 commons/data/exceptions.json
 commons/data/licenses.json
 
+# Python bytecode caches
+__pycache__/
+
 # personal notes for Claude Code
 CLAUDE.local.md
