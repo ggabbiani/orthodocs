@@ -33,7 +33,6 @@ indexing	: '[' expr ']';
 
 if_stat			: let_clause? IF '(' expr ')' stat_or_block (ELSE stat_or_block)?;
 for_stat		: FOR 		'(' assignments ')' stat_or_block;
-int_for_stat	: INT_FOR	'(' assignments ')' stat_or_block;
 stat_or_block	: stat | block;
 
 expr
@@ -92,7 +91,6 @@ module_inst
 	| ASSERT '(' argument (COMMA argument)? ')' sons
 	| ID '(' arguments? ')' sons
 	| for_stat
-	| int_for_stat
 	| if_stat
 	;
 

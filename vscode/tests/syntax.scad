@@ -69,4 +69,6 @@ module m(size=1) {
 //                                             ^^^^ support.function.module.scad
   children();
 //^^^^^^^^ support.function.module.scad
+  intersection_for(i = [0:2]) rotate(i*30) cube(size);
+//^^^^^^^^^^^^^^^^ support.function.module.scad
 }

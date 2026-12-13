@@ -40,7 +40,7 @@ enum DiagnosticSeverity {Error=1, Warning=2, Information=3};
 // OpenSCAD built-ins (from its sources), deprecated ones still accepted included
 const set<string,less<>> builtinModules{
   "children","circle","color","cube","cylinder","difference","fill","group","hull","import",
-  "intersection","linear_extrude","minkowski","mirror","multmatrix","offset","polygon",
+  "intersection","intersection_for","linear_extrude","minkowski","mirror","multmatrix","offset","polygon",
   "polyhedron","projection","render","resize","roof","rotate","rotate_extrude","scale",
   "sphere","square","surface","text","translate","union",
   // deprecated

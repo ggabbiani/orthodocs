@@ -46,7 +46,6 @@ EACH				: 'each';
 ECHO				: 'echo';
 LET					: 'let';
 FOR					: 'for';
-INT_FOR				: 'intersection_for';
 IF					: 'if';
 ELSE				: 'else';
 FUNCTION			: 'function';

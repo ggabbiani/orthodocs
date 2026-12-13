@@ -179,7 +179,7 @@
     },
     "keywords": {
       "name": "keyword.control.scad",
-      "match": "(?<![\\p{L}\\p{N}_$])(?:if|else|for|intersection_for|let|each|assert|echo)(?![\\p{L}\\p{N}_])"
+      "match": "(?<![\\p{L}\\p{N}_$])(?:if|else|for|let|each|assert|echo)(?![\\p{L}\\p{N}_])"
     },
     "special-variables": {
       "name": "variable.language.special.scad",
@@ -193,7 +193,7 @@
         },
         {
           "name": "support.function.module.scad",
-          "match": "(?<![\\p{L}\\p{N}_$])(?:children|circle|color|cube|cylinder|difference|fill|group|hull|import|intersection|linear_extrude|minkowski|mirror|multmatrix|offset|polygon|polyhedron|projection|render|resize|roof|rotate|rotate_extrude|scale|sphere|square|surface|text|translate|union)(?![\\p{L}\\p{N}_])(?=\\s*\\()"
+          "match": "(?<![\\p{L}\\p{N}_$])(?:children|circle|color|cube|cylinder|difference|fill|group|hull|import|intersection|intersection_for|linear_extrude|minkowski|mirror|multmatrix|offset|polygon|polyhedron|projection|render|resize|roof|rotate|rotate_extrude|scale|sphere|square|surface|text|translate|union)(?![\\p{L}\\p{N}_])(?=\\s*\\()"
         }
       ]
     },
