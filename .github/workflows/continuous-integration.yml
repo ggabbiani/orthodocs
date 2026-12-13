@@ -31,7 +31,9 @@ jobs:
     # The CMake configure and build commands are platform agnostic and should work equally well on Windows or Mac.
     # You can convert this to a matrix build if you need cross-platform coverage.
     # See: https://docs.github.com/en/free-pro-team@latest/actions/learn-github-actions/managing-complex-workflows#using-a-build-matrix
-    runs-on: ubuntu-latest
+    # The oldest supported Ubuntu: its glibc (2.35) is the one required by the
+    # server bundled in the linux-x64 extension, and by the .deb
+    runs-on: ubuntu-22.04
 
     steps:
 
@@ -54,10 +56,20 @@ jobs:
     - name: CMake configuration
       # Configure CMake in a 'build' subdirectory. `CMAKE_BUILD_TYPE` is only required if you are using a single-configuration generator such as make.
       # See https://cmake.org/cmake/help/latest/variable/CMAKE_BUILD_TYPE.html?highlight=cmake_build_type
-      run: cmake -GNinja -B ${{github.workspace}}/build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -DODOX_TESTS=ON
+      run: cmake -GNinja -B ${{github.workspace}}/build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -DODOX_TESTS=ON -DODOX_STATIC_LIBSTDCXX=ON
 
     - name: Build executables
       run: cmake --build ${{github.workspace}}/build --config ${{env.BUILD_TYPE}}
+
+    - name: Check the libraries required by the server
+      # only the glibc of Ubuntu 22.04 (2.35) or older, no libstdc++
+      run: |
+        server=${{github.workspace}}/build/bin/orthodocs-lsp
+        ldd $server
+        ! ldd $server | grep -E 'libstdc\+\+|libgcc_s'
+        glibc=$(objdump -T $server | grep -oE 'GLIBC_[0-9.]+' | sed 's/GLIBC_//' | sort -Vu | tail -1)
+        echo "glibc required: $glibc"
+        test "$(printf '%s\n' "$glibc" 2.35 | sort -V | tail -1)" = 2.35
 
     - name: Performs tests
       working-directory: ${{github.workspace}}/build
@@ -75,6 +87,12 @@ jobs:
       with:
         name: ${{env.ARTIFACTS}}-ubuntu
         path: ${{github.workspace}}/build/*.deb
+
+    - name: Upload the server for the extension
+      uses: actions/upload-artifact@v7
+      with:
+        name: server-linux-x64
+        path: ${{github.workspace}}/build/bin/orthodocs-lsp
 
   fedora-integration:
     name: Fedora build & tests
@@ -145,11 +163,20 @@ jobs:
     - name: CMake configuration
       # Configure CMake in a 'build' subdirectory. `CMAKE_BUILD_TYPE` is only required if you are using a single-configuration generator such as make.
       # See https://cmake.org/cmake/help/latest/variable/CMAKE_BUILD_TYPE.html?highlight=cmake_build_type
-      run: cmake -GNinja -B ${{github.workspace}}/build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -DODOX_TESTS=ON
+      # macOS 13 (Ventura) or later, not only the version of the runner
+      run: cmake -GNinja -B ${{github.workspace}}/build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -DODOX_TESTS=ON -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0
 
     - name: Build executables
       # Build your program with the given configuration
       run: cmake --build ${{github.workspace}}/build --config ${{env.BUILD_TYPE}}
+
+    - name: Check the libraries required by the server
+      # only system libraries (no Homebrew), macOS 13 or later
+      run: |
+        server=${{github.workspace}}/build/bin/orthodocs-lsp
+        otool -L $server
+        ! otool -L $server | tail -n +2 | grep -v -E '^[[:space:]]*(/usr/lib/|/System/Library/)'
+        otool -l $server | grep -A4 LC_BUILD_VERSION
 
     - name: Performs tests
       working-directory: ${{github.workspace}}/build
@@ -167,6 +194,12 @@ jobs:
       with:
         name: ${{env.ARTIFACTS}}-macos
         path: ${{github.workspace}}/build/*.pkg
+
+    - name: Upload the server for the extension
+      uses: actions/upload-artifact@v7
+      with:
+        name: server-darwin-arm64
+        path: ${{github.workspace}}/build/bin/orthodocs-lsp
 
   windows-integration:
     name: Windows build & tests
@@ -249,10 +282,18 @@ jobs:
         name: ${{env.ARTIFACTS}}-windows
         path: ${{github.workspace}}\build\*.exe
 
+    - name: Upload the server for the extension
+      uses: actions/upload-artifact@v7
+      with:
+        name: server-win32-x64
+        path: ${{github.workspace}}\build\bin\orthodocs-lsp.exe
+
   # VSCodium/VS Code extension: grammar and client tests, then the .vsix
-  # (version from the last git tag, as the other packages)
+  # packages (build version as the server): one per platform with its server
+  # (from the build jobs), and a generic one searching the installed server
   vscode-extension:
     name: VSCodium extension
+    needs: [macos-integration, ubuntu-integration, windows-integration]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -282,8 +323,18 @@ jobs:
     - name: Tests
       run: npm test
 
-    - name: Create the extension package
-      run: npm run package
+    - name: Download the servers
+      uses: actions/download-artifact@v8
+      with:
+        pattern: server-*
+        path: ${{github.workspace}}/servers
+
+    - name: Create the extension packages
+      run: |
+        npm run package
+        npm run package -- --target linux-x64    --server ${{github.workspace}}/servers/server-linux-x64/orthodocs-lsp
+        npm run package -- --target darwin-arm64 --server ${{github.workspace}}/servers/server-darwin-arm64/orthodocs-lsp
+        npm run package -- --target win32-x64    --server ${{github.workspace}}/servers/server-win32-x64/orthodocs-lsp.exe
 
     - name: Upload produced artifacts
       uses: actions/upload-artifact@v7

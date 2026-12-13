@@ -57,12 +57,24 @@ export function inPath(command: string, e: Environment): string | undefined {
 }
 
 /**
- * the server executable: the «setting» when changed, otherwise PATH and then
- * the installation directories of the OrthoDocs packages
+ * the server bundled in a platform package of the extension (installed in
+ * «extensionPath»), whether present or not (scripts/package.js)
  */
-export function locate(setting: string | undefined, e: Environment): string | undefined {
+export function bundled(extensionPath: string, platform: string): string {
+  const p = platform === 'win32' ? path.win32 : path.posix;
+  return p.join(extensionPath, 'server', SERVER + (platform === 'win32' ? '.exe' : ''));
+}
+
+/**
+ * the server executable: the «setting» when changed, otherwise the «server»
+ * bundled in the extension (same build as the extension), then PATH and the
+ * installation directories of the OrthoDocs packages (generic package)
+ */
+export function locate(setting: string | undefined, e: Environment, server?: string): string | undefined {
   if (setting && setting !== SERVER)
     return setting;
+  if (server && e.executable(server))
+    return server;
   return inPath(SERVER, e) ?? installed(e).find(e.executable);
 }
 

@@ -10,7 +10,7 @@
 
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { libraryArgs, locate, rootArgs, type Environment } from '../src/locate.ts';
+import { bundled, libraryArgs, locate, rootArgs, type Environment } from '../src/locate.ts';
 
 // an environment where only «files» exist
 function environment(platform: string, env: Record<string, string>, files: string[]): Environment {
@@ -70,4 +70,22 @@ test('source and document roots: relative to the workspace folder', () => {
   // no folder: the directory of the active file as source root
   assert.deepEqual(rootArgs({ docRoot: '/d' }, undefined, '/tmp/x/f.scad', '/home/me'), ['--src-root', '/tmp/x', '--doc-root', '/d']);
   assert.deepEqual(rootArgs({}, undefined, undefined, '/home/me'), []);
+});
+
+test('bundled server: path by platform', () => {
+  assert.equal(bundled('/home/me/.vscode-oss/extensions/x', 'linux'), '/home/me/.vscode-oss/extensions/x/server/orthodocs-lsp');
+  assert.equal(bundled('C:\\Users\\me\\.vscode\\extensions\\x', 'win32'), 'C:\\Users\\me\\.vscode\\extensions\\x\\server\\orthodocs-lsp.exe');
+});
+
+test('bundled server: before PATH and the packages, after a changed setting', () => {
+  const server = '/ext/server/orthodocs-lsp';
+  const e = environment('linux', { PATH: '/usr/bin' }, ['/usr/bin/orthodocs-lsp', server]);
+  assert.equal(locate('orthodocs-lsp', e, server), server);
+  assert.equal(locate(undefined, e, server), server);
+  assert.equal(locate('/opt/custom/orthodocs-lsp', e, server), '/opt/custom/orthodocs-lsp');
+});
+
+test('generic package: no bundled server, the installed one', () => {
+  const e = environment('linux', { PATH: '/usr/bin' }, ['/usr/bin/orthodocs-lsp']);
+  assert.equal(locate('orthodocs-lsp', e, '/ext/server/orthodocs-lsp'), '/usr/bin/orthodocs-lsp');
 });

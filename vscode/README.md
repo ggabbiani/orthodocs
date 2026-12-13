@@ -20,13 +20,13 @@ Highlighting and editing features work without the language server.
 
 ## Installation
 
-Download `orthodocs-openscad-«version».vsix` from the [OrthoDocs releases](https://github.com/ggabbiani/orthodocs/releases) and install it together with OrthoDocs of the same version, which provides the `orthodocs-lsp` language server: see [the extension installation](https://github.com/ggabbiani/orthodocs/blob/trunk/INSTALL.md#vscodium--vs-code-extension) for the details.
+The packages for Linux x64, Windows x64 and macOS on Apple Silicon bundle the `orthodocs-lsp` language server: nothing else to install. On any other platform the generic package uses the installed OrthoDocs, of the same version. Both are in the [OrthoDocs releases](https://github.com/ggabbiani/orthodocs/releases): see [the extension installation](https://github.com/ggabbiani/orthodocs/blob/trunk/INSTALL.md#vscodium--vs-code-extension) for the details.
 
 ## Settings
 
 | Setting                  | Description
 | ------------------------ | -----------
-| `orthodocs.server.path`  | Path to the `orthodocs-lsp` executable (default: searched in `PATH`, then in the OrthoDocs installation directories)
+| `orthodocs.server.path`  | Path to the `orthodocs-lsp` executable (default: the one bundled in the extension, otherwise searched in `PATH`, then in the OrthoDocs installation directories)
 | `orthodocs.decorations`  | Same as the `--decorations` option of `orthodocs`
 | `orthodocs.private`      | Same as the `--private` option of `orthodocs`
 | `orthodocs.unorthodox`   | Same as the `--unorthodox` option of `orthodocs`
@@ -57,9 +57,15 @@ From this directory:
     npm test          # syntax highlighting and client tests
     npm run package
 
-`npm test` checks the syntax highlighting against the annotated sources in `tests/`, `npm run package` produces `orthodocs-openscad-«version».vsix`, with the version of the last OrthoDocs release tag, to be installed with:
+`npm test` checks the syntax highlighting against the annotated sources in `tests/`, `npm run package` produces the generic `orthodocs-openscad-«version».vsix`, with the build version of the server (`X.Y.Z` on a release tag, `X.Y.Z+N.gH[.dirty]` otherwise), to be installed with:
 
     codium --install-extension orthodocs-openscad-«version».vsix
+
+A platform package bundles a server, i.e. the one just built:
+
+    npm run package -- --target linux-x64 --server ../build/bin/orthodocs-lsp
+
+The CI builds the `linux-x64`, `win32-x64` and `darwin-arm64` packages with the servers of its build jobs.
 
 ## Development
 

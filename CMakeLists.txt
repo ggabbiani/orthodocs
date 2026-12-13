@@ -207,6 +207,17 @@ endif()
 if (MINGW)
   set(ODOX_STATIC_RUNTIME -static)
 endif()
+# Linux: libstdc++ and libgcc linked statically, so that the executables need
+# only the glibc of the build host (i.e. the server bundled in the VSCodium
+# extension, built on the oldest supported distribution). Allowed by the GCC
+# Runtime Library Exception.
+cmake_dependent_option(ODOX_STATIC_LIBSTDCXX
+  "Link libstdc++ and libgcc statically (Linux)" OFF
+  "CMAKE_SYSTEM_NAME STREQUAL Linux" OFF
+)
+if (ODOX_STATIC_LIBSTDCXX)
+  set(ODOX_STATIC_RUNTIME -static-libstdc++ -static-libgcc)
+endif()
 
 # using /MD flag for antlr4_runtime (for Visual C++ compilers only)
 set(ANTLR4_WITH_STATIC_CRT OFF)

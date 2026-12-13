@@ -57,6 +57,7 @@ OrthoDocs (ODOX) generates Markdown documentation from annotated OpenSCAD source
 - MinGW executables are linked with `-static` (`ODOX_STATIC_RUNTIME`), so they import only KERNEL32 and the UCRT. Check with `objdump -p`.
 - `orthodocs.bat` is relocatable (`%~dp0`). It is generated twice: by `CMakeLists.txt` for `cmake --install`, and by `CPackConfig.cmake.in` for the packages. Change both.
 - After dependency upgrades, inspect the package contents (`rpm -qlp`, `dpkg-deb -c`, `7z x` on the installer).
+- The extension has a `.vsix` per platform (`linux-x64`, `win32-x64`, `darwin-arm64`) bundling `orthodocs-lsp` from the CI build jobs, plus a generic one using the installed server. The Linux server is built on Ubuntu 22.04 with `ODOX_STATIC_LIBSTDCXX` (only glibc 2.35 required), the macOS one with `CMAKE_OSX_DEPLOYMENT_TARGET=13.0`: the CI checks both. `orthodocs-lsp` stays in the packages too, for other editors and the command line.
 
 ## Documentation
 

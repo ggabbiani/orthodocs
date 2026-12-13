@@ -111,7 +111,7 @@ For more complex tasks consult the full command option list:
 
 ## The language server
 
-`orthodocs-lsp`, installed next to `orthodocs`, brings the same OpenSCAD parser to any editor supporting the [Language Server Protocol](https://microsoft.github.io/language-server-protocol/). It speaks LSP over stdin/stdout and currently provides:
+`orthodocs-lsp`, installed next to `orthodocs`, brings the same OpenSCAD parser to any editor supporting the [Language Server Protocol](https://microsoft.github.io/language-server-protocol/). In VSCodium and VS Code the *OrthoDocs for OpenSCAD* extension bundles it for Linux x64, Windows x64 and macOS on Apple Silicon; other editors, and the command line, use the one installed with OrthoDocs. It speaks LSP over stdin/stdout and currently provides:
 
 - syntax errors, reported while typing;
 - unknown modules and functions (warnings), checked against the definitions visible as OpenSCAD sees them, built-ins included. Files with an `include`/`use` not found anywhere are not checked, the missing path being reported instead;

@@ -64,22 +64,30 @@ With this kind of installation remember that:
 
 ## VSCodium / VS Code extension
 
-The *OrthoDocs for OpenSCAD* extension brings syntax and semantic highlighting, syntax errors, unknown modules and functions, document outline, documentation on hover, go to definition and the preview in OpenSCAD to VSCodium and VS Code. The language features come from `orthodocs-lsp`, installed together with `orthodocs` by every package.
+The *OrthoDocs for OpenSCAD* extension brings syntax and semantic highlighting, syntax errors, unknown modules and functions, document outline, documentation on hover, go to definition and the preview in OpenSCAD to VSCodium and VS Code. The language features come from `orthodocs-lsp`, the OrthoDocs language server.
 
-1. Install OrthoDocs (a package, or one of the installations above). The extension and OrthoDocs must have the **same version**: a warning is shown when they differ.
-2. Download `orthodocs-openscad-«version».vsix` from the [release](https://github.com/ggabbiani/orthodocs/releases) of that same version.
-3. Install it, either from the command line:
+The extension is released in two kinds of packages:
+
+| Package                                         | Server                                     | Platforms
+| ----------------------------------------------- | ------------------------------------------ | ---------
+| `orthodocs-openscad-«platform»-«version».vsix`  | bundled: nothing else to install           | `linux-x64` (glibc 2.35 or later: Ubuntu 22.04, Debian 12, Fedora 36 and later), `win32-x64`, `darwin-arm64` (macOS 13 or later)
+| `orthodocs-openscad-«version».vsix`             | the installed one: install OrthoDocs first | any other
+
+With the generic package, install OrthoDocs first (a package, or one of the installations above): the extension and OrthoDocs must have the **same version**, a warning is shown when they differ.
+
+1. Download the package for your platform from the [releases](https://github.com/ggabbiani/orthodocs/releases).
+2. Install it, either from the command line:
 
    ```bash
-   codium --install-extension orthodocs-openscad-«version».vsix   # VSCodium
-   code   --install-extension orthodocs-openscad-«version».vsix   # VS Code
+   codium --install-extension orthodocs-openscad-linux-x64-«version».vsix   # VSCodium
+   code   --install-extension orthodocs-openscad-linux-x64-«version».vsix   # VS Code
    ```
 
    or from the editor: *Extensions* view → `…` menu → *Install from VSIX…*
 
-4. Reload the window, or restart the editor.
+3. Reload the window, or restart the editor.
 
-The extension looks for `orthodocs-lsp` in `PATH` first, then in the installation directories of the OrthoDocs packages, per-user installations first:
+The server bundled in a platform package is used first. The generic package looks for `orthodocs-lsp` in `PATH`, then in the installation directories of the OrthoDocs packages, per-user installations first:
 
 | Os        | searched after `PATH`                                                                                     |
 | --------- | --------------------------------------------------------------------------------------------------------- |
@@ -87,7 +95,7 @@ The extension looks for `orthodocs-lsp` in `PATH` first, then in the installatio
 | macOS     | `$HOME/.local/bin`, `/opt/OrthoDocs/bin` [^6]                                                             |
 | Windows   | `%LOCALAPPDATA%\OrthoDocs\bin`, `%PROGRAMFILES%\OrthoDocs\bin`                                          |
 
-When `orthodocs-lsp` is somewhere else (i.e. a build directory), set its full path in the `orthodocs.server.path` setting.
+When `orthodocs-lsp` is somewhere else (i.e. a build directory), set its full path in the `orthodocs.server.path` setting: it wins over the bundled server too.
 
 The preview in OpenSCAD (F5) needs [OpenSCAD](https://openscad.org/downloads.html), searched in `PATH`, then in its installation directories (`%PROGRAMFILES%\OpenSCAD` on Windows, `/Applications/OpenSCAD.app` on macOS, flatpak on Linux). A different command, flags included, can be set in `orthodocs.openscad.command`. In OpenSCAD, enable *Design → Automatic Reload and Preview* to see the preview updated at every save.
 

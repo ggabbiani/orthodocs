@@ -14,7 +14,7 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { LanguageClient, LanguageClientOptions, ServerOptions } from 'vscode-languageclient/node';
-import { SERVER, libraryArgs, locate, previewCommand, rootArgs } from './locate';
+import { SERVER, bundled, libraryArgs, locate, previewCommand, rootArgs } from './locate';
 import { versionWarning } from './version';
 
 let client: LanguageClient | undefined;
@@ -53,8 +53,8 @@ function executable(file: string): boolean {
 /**
  * the server executable: the setting when changed, otherwise (Extension
  * Development Host only) the one built in the repository 'build' directory,
- * otherwise PATH and then the installation directories of the OrthoDocs
- * packages
+ * otherwise the one bundled in a platform package of the extension, then PATH
+ * and the installation directories of the OrthoDocs packages
  */
 function serverPath(context: vscode.ExtensionContext): string | undefined {
   const setting = vscode.workspace.getConfiguration('orthodocs').get<string>('server.path', SERVER);
@@ -66,7 +66,26 @@ function serverPath(context: vscode.ExtensionContext): string | undefined {
     }
     output.warn(`development mode: ${built} not found, searching the installed server`);
   }
-  return locate(setting, { platform: process.platform, env: process.env, home: os.homedir(), executable });
+  const server = bundled(context.extensionPath, process.platform);
+  restoreMode(server);
+  const found  = locate(setting, { platform: process.platform, env: process.env, home: os.homedir(), executable }, server);
+  if (found === server)
+    output.info(`server bundled in the extension`);
+  return found;
+}
+
+/**
+ * the bundled server made executable again when its mode was lost in the
+ * package extraction (Linux, macOS)
+ */
+function restoreMode(server: string) {
+  if (process.platform === 'win32' || !fs.existsSync(server) || executable(server))
+    return;
+  try {
+    fs.chmodSync(server, 0o755);
+  } catch (error) {
+    output.warn(`${server} not executable: ${error}`);
+  }
 }
 
 /**

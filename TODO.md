@@ -46,6 +46,10 @@
 - [ ] once the VSCodium plugin is complete: add Dependabot (GitHub Actions, npm dependencies of vscode/);
 - [x] VSCodium client: bundle the extension (i.e. esbuild), now 240 files of which 186 JavaScript;
 - [x] VSCodium client: build the .vsix in the tag CI and attach it to the release, next to the other packages.
+- [x] VSCodium client: a .vsix per platform bundling orthodocs-lsp, so that the extension works from the marketplace with nothing else to install (the marketplace updates the extension automatically, the packages are updated by hand: with the server installed apart, every release would warn about different versions). Platforms linux-x64, win32-x64, darwin-arm64, plus a generic .vsix using the installed server. The servers come from the CI build jobs: Linux on Ubuntu 22.04 with ODOX_STATIC_LIBSTDCXX (libstdc++ and libgcc static, only glibc 2.35 required, checked by the CI), macOS with CMAKE_OSX_DEPLOYMENT_TARGET=13.0 (only system libraries, checked by the CI), Windows already static. scripts/package.js '--target «platform» --server «path»'; the extension uses the bundled server before PATH and the packages, after a changed 'orthodocs.server.path', restoring its executable mode when lost. orthodocs-lsp stays in the packages, for other editors and the command line;
+- [ ] VSCodium client, marketplace metadata: CHANGELOG.md of the extension (shown by the marketplace), 'homepage' and 'bugs' in package.json, README checked as marketplace page;
+- [ ] VSCodium client, publishing: publisher 'ggabbiani' on the VS Marketplace and namespace on Open VSX (VSCodium), tokens as CI secrets, publishing job on 'v*' tags (vsce publish, ovsx publish) for the platform packages and the generic one;
+- [ ] packages: the RPM release field is the distance from the last tag (cmake-sdk git_commits()), but 0 on a tag becomes the CPackRPM default 1, so a package built 1 commit after the tag has the same name as the release (i.e. orthodocs-1.11.0-1.fc44); the package versioning depends on the distribution, apart from the product build version (docs/design/version-strings.md);
 
 ## Others
 
