@@ -1,0 +1,49 @@
+# Changelog
+
+The changes visible from the editor: the extension and the `orthodocs-lsp` language server it starts. The extension has the same version as OrthoDocs: the full notes of every version are in the [OrthoDocs releases](https://github.com/ggabbiani/orthodocs/releases).
+
+## Unreleased
+
+- **Server bundled**: the packages for Linux x64, Windows x64 and macOS on Apple Silicon bundle `orthodocs-lsp`, so nothing else needs to be installed. On any other platform, the generic package uses the installed OrthoDocs. See [Installing the extension](https://github.com/ggabbiani/orthodocs/blob/trunk/INSTALL.md#vscodium--vs-code-extension).
+- **Development builds are recognizable**: a build after the last release tag, or of a modified working tree, has a version such as `1.11.0+7.g47ab470` (7 commits after `v1.11.0`, commit `47ab470`). A release keeps a plain `1.11.0`. The extension warns when it and the server come from different builds.
+
+## 1.11.0
+
+Includes the pre-releases 1.8.0 and 1.9.0.
+
+- **Attached to every release** (`orthodocs-openscad-«version».vsix`).
+- **Semantic highlighting**: functions, modules, parameters and variables are told apart as OpenSCAD sees them, with built-ins and deprecated built-ins marked.
+- **Preview in OpenSCAD** (F5, or the button in the editor title): the file is saved and opened in an OpenSCAD window. The whole command line, flags included, can be set in `orthodocs.openscad.command`.
+- **Library directories**: the new `orthodocs.openscad.libraries` setting, for editors that don't inherit `OPENSCADPATH` from the shell.
+- **Libraries outside the source tree**: `include` and `use` are searched as OpenSCAD does, next to the including file and then in the library directories. Unknown names, hover, go to definition and semantic highlighting work across libraries.
+- **Full outline**: private and nested functions, modules and variables are listed under their enclosing function or module.
+- **Hover**:
+  - it works on private and nested definitions;
+  - a positional argument shows the parameter it is bound to;
+  - the cross-references in the annotations link to their definitions.
+- **Duplicate definitions** are reported as warnings instead of stopping the analysis of the file.
+- **Faster parsing**: opening a file that includes a large library (i.e. NopSCADlib) went from 6.5 to 0.5 s.
+- **Closer to OpenSCAD**: three constructs rejected by OpenSCAD are now reported as syntax errors.
+- **Windows**: the server starts on a plain Windows 10 or later PC, without the MSYS2 runtime.
+- New command *OrthoDocs: Restart Language Server*.
+- `orthodocs-lsp` is searched in `PATH`, then in the installation folders of the OrthoDocs packages.
+- New icon.
+
+## 1.7.0
+
+- **Go to definition** (F12 or Ctrl+click), in the same file or in another one, private and nested definitions included. Named arguments lead to the parameter they set.
+- **Unknown modules and functions** are reported as warnings. An `include` or `use` that can't be resolved is reported as information.
+- **Hover** shares the scope-aware name resolution of go to definition.
+- **Stacked modifiers** such as `*%square();` are accepted, as OpenSCAD does.
+
+## 1.6.0
+
+First version.
+
+- **Syntax highlighting** for OpenSCAD 2026.11, with the `//!` and `/*!` documentation comments told apart.
+- **Editing support**: comment toggling, bracket matching, auto-closing pairs, indentation.
+- **Syntax errors while typing**: every error is reported, unsaved text included.
+- **Outline**: public variables, functions and modules, with their parameters and their signature or default value.
+- **Documentation on hover**: signature, annotation and annotated parameters of the symbol under the cursor, named arguments included.
+- **Settings** mirroring the `orthodocs` options. The server is restarted when they change.
+- A warning when the installed `orthodocs-lsp` has a different version.

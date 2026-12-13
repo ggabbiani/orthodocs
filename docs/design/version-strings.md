@@ -1,11 +1,11 @@
-# Version strings {#version-strings}
+# Version strings
 
 The use cases behind the version strings of the OrthoDocs executables
 (`orthodocs --version`, `orthodocs-lsp --version`), written in the format of
 *UML Distilled* (3rd edition, chapter 9). The activity diagrams are in
 `version-strings.drawio`, in this directory.
 
-## Context {#context}
+## Context
 
 The version (`MAJOR.MINOR.PATCH`) comes from the last git tag and is computed
 when CMake configures (`git_branch_version()` in cmake-sdk): it feeds
@@ -27,9 +27,9 @@ from scratch before every build.
 Minimal guarantee, common to every use case: no binary is built with a version
 different from the last tag.
 
-## Configure-time version {#configure-time-version}
+## Configure-time version
 
-### UC 1.1: Build after a commit {#uc-1-1}
+### UC 1.1: Build after a commit
 
 **Primary actor:** developer. **Level:** sea level.
 **Trigger:** the developer has committed since the last build.
@@ -52,7 +52,7 @@ different from the last tag.
 
 **Before:** `--version` showed the commit of the last configure.
 
-### UC 1.2: Build of a modified working tree {#uc-1-2}
+### UC 1.2: Build of a modified working tree
 
 **Primary actor:** developer. **Level:** sea level.
 **Trigger:** the developer has modified or added files since the last build.
@@ -82,7 +82,7 @@ working tree is clean again, the `+` is removed, as in UC 1.1.
 **Before:** the `+` reflected the working tree at the last configure: missing
 after a later edit, still present after the changes were committed.
 
-### UC 1.3: Build after a new version tag {#uc-1-3}
+### UC 1.3: Build after a new version tag
 
 **Primary actor:** developer. **Level:** sea level.
 **Trigger:** `bin/bump.py` has tagged the current commit as a new version.
@@ -102,7 +102,7 @@ again): the build goes on as in UC 1.1.
 
 **Before:** the build went on and `--version` showed the previous version.
 
-### UC 1.4: Build after a checkout to another tag line {#uc-1-4}
+### UC 1.4: Build after a checkout to another tag line
 
 **Primary actor:** developer. **Level:** sea level.
 **Trigger:** the developer has checked out, or switched to, a commit whose
@@ -129,7 +129,7 @@ before.
 **Before:** the build went on and `--version` showed the version and the
 commit of the code checked out before.
 
-## Development builds {#development-builds}
+## Development builds
 
 A build from an untagged commit gets the version of the last tag, both in
 CMake and in `vscode/scripts/package.js`, so it can't be told from the release.
@@ -144,7 +144,7 @@ version. The commit alone would not be enough either: a release has a commit
 too, and telling a release commit from any other one needs git. The missing
 information is the distance from the tag.
 
-### Release and development builds {#release-and-development-builds}
+### Release and development builds
 
 Let:
 
@@ -235,7 +235,7 @@ Implementation:
   `checkVersion()`, with a dedicated warning when a development build is on
   either side.
 
-### Use cases {#development-builds-use-cases}
+### Use cases
 
 The main success scenarios describe the behaviour with the build version
 defined above, the "Before" lines the behaviour before it.
@@ -254,7 +254,7 @@ Out of scope:
   check is skipped and the server comes from `build/bin`;
 - the CI builds of a `v*` tag: server and `.vsix` have the release version.
 
-#### UC 2.1: Use a locally installed development build with the released extension {#uc-2-1}
+#### UC 2.1: Use a locally installed development build with the released extension
 
 **Primary actor:** developer. **Level:** sea level.
 **Status:** implemented.
@@ -277,7 +277,7 @@ If it matches the extension, no warning is shown.
 **Before:** server and extension both declare the release version, and no warning
 is shown.
 
-#### UC 2.2: Install the CI artifacts of an untagged push {#uc-2-2}
+#### UC 2.2: Install the CI artifacts of an untagged push
 
 **Primary actor:** developer. **Level:** sea level.
 **Status:** implemented.
@@ -305,7 +305,7 @@ extension warns as in UC 2.3.
 **Before:** packages and `.vsix` carry the release version of the last tag with
 later code.
 
-#### UC 2.3: Install a locally packaged `.vsix` with the released server {#uc-2-3}
+#### UC 2.3: Install a locally packaged `.vsix` with the released server
 
 **Primary actor:** developer. **Level:** sea level.
 **Status:** implemented.

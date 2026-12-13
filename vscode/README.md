@@ -27,11 +27,11 @@ The packages for Linux x64, Windows x64 and macOS on Apple Silicon bundle the `o
 | Setting                  | Description
 | ------------------------ | -----------
 | `orthodocs.server.path`  | Path to the `orthodocs-lsp` executable (default: the one bundled in the extension, otherwise searched in `PATH`, then in the OrthoDocs installation directories)
-| `orthodocs.decorations`  | Same as the `--decorations` option of `orthodocs`
-| `orthodocs.private`      | Same as the `--private` option of `orthodocs`
-| `orthodocs.unorthodox`   | Same as the `--unorthodox` option of `orthodocs`
-| `orthodocs.srcRoot`      | Same as the `--src-root` option of `orthodocs`, relative to the workspace folder (default: the workspace folder)
-| `orthodocs.docRoot`      | Same as the `--doc-root` option of `orthodocs`, relative to the workspace folder: the hover shows the images of the annotations, whose relative paths are relative to the generated pages (default: none, no images)
+| `orthodocs.decorations`  | Prefix that marks a comment as an annotation, i.e. `!` in `//!` and `/*!` (default: `!`; empty: every comment is an annotation)
+| `orthodocs.private`      | Prefix of the private names (default: `__`)
+| `orthodocs.unorthodox`   | Parameter annotations follow the parameter instead of preceding it (default: off)
+| `orthodocs.srcRoot`      | Root of the source tree, relative to the workspace folder (default: the workspace folder)
+| `orthodocs.docRoot`      | Root of the generated documentation, relative to the workspace folder: the hover shows the images of the annotations, whose relative paths are relative to the generated pages (default: none, no images)
 | `orthodocs.verbosity`    | Server log verbosity, shown in the *OrthoDocs* output channel
 | `orthodocs.trace.server` | Traces the LSP messages (`off`, `messages`, `verbose`)
 | `orthodocs.openscad.command` | Command opening a file in OpenSCAD, flags included (i.e. `openscad --enable=all`, `flatpak run org.openscad.OpenSCAD`): the file replaces `${file}` when present, it is appended otherwise (default: `openscad`, searched in `PATH`, then in the OpenSCAD installation directories)

@@ -10,6 +10,10 @@
     "type": "git",
     "url": "https://github.com/ggabbiani/orthodocs"
   },
+  "homepage": "https://github.com/ggabbiani/orthodocs#readme",
+  "bugs": {
+    "url": "https://github.com/ggabbiani/orthodocs/issues"
+  },
   "engines": {
     "vscode": "^1.91.0"
   },
@@ -114,7 +118,7 @@
         "orthodocs.server.path": {
           "type": "string",
           "default": "orthodocs-lsp",
-          "description": "Path to the orthodocs-lsp executable. When left to its default, it is searched in PATH and then in the installation directories of the OrthoDocs packages (per-user first, then system-wide)."
+          "description": "Path to the orthodocs-lsp executable. When left to its default, the one bundled in the extension is used, otherwise it is searched in PATH and then in the installation directories of the OrthoDocs packages (per-user first, then system-wide)."
         },
         "orthodocs.decorations": {
           "type": "string",
@@ -134,12 +138,12 @@
         "orthodocs.srcRoot": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Source tree root, the `--src-root` of orthodocs (i.e. `lib/OFL`). Relative to the workspace folder, a leading `~` is the home directory. Empty: the workspace folder."
+          "markdownDescription": "Root of the source tree (i.e. `lib/OFL`). Relative to the workspace folder, a leading `~` is the home directory. Empty: the workspace folder."
         },
         "orthodocs.docRoot": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Document tree root, the `--doc-root` of orthodocs (i.e. `docs/api-docs`): the hover shows the images of the annotations, whose relative paths are relative to the generated pages. Relative to the workspace folder, a leading `~` is the home directory. Empty: no images in the hover."
+          "markdownDescription": "Root of the generated documentation (i.e. `docs/api-docs`): the hover shows the images of the annotations, whose relative paths are relative to the generated pages. Relative to the workspace folder, a leading `~` is the home directory. Empty: no images in the hover."
         },
         "orthodocs.verbosity": {
           "type": "string",
