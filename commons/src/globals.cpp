@@ -137,8 +137,12 @@ const Version version{
   // name
   "-v,--version",
   // description
-  "orthodocs version " ODOX_VERSION_STR " commit " ODOX_VERSION_COMMIT
+  "orthodocs version " ODOX_BUILD_VERSION " commit " ODOX_VERSION_COMMIT
 };
+
+const char *buildVersion() {
+  return ODOX_BUILD_VERSION;
+}
 
 const Map<Verbosity> verbosity{
   // name

@@ -299,7 +299,7 @@ json Server::initialize(const json &params) {
         {"full",true}
       }}
     }},
-    {"serverInfo",{{"name","orthodocs-lsp"},{"version",ODOX_VERSION_STR}}}
+    {"serverInfo",{{"name","orthodocs-lsp"},{"version",cli::buildVersion()}}}
   };
 }
 

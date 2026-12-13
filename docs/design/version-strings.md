@@ -173,6 +173,26 @@ The working tree state counts because, with the distance alone, a build of
 the tagged commit with local changes would pass for the release while its code
 differs: the same reason why `--version` appends `+` to the commit.
 
+**Build version rule:** `X.Y.Z` when N = 0 and the working tree is clean,
+`X.Y.Z+N.gH` otherwise, followed by `.dirty` when the working tree is not
+clean. The same rule gives the version of the server (`--version`,
+`serverInfo.version`) and of the `.vsix`.
+
+`--version` of the executables in the salient cases, with `v1.11.0` on
+`0aca533` and a HEAD 7 commits after it on `47ab470`:
+
+| N | D | Build version | `orthodocs-lsp --version` |
+|---|---|---|---|
+| 0 | clean | `1.11.0` | `orthodocs-lsp version 1.11.0 commit 0aca533` |
+| 0 | not clean | `1.11.0+0.g0aca533.dirty` | `orthodocs-lsp version 1.11.0+0.g0aca533.dirty commit 0aca533+` |
+| 7 | clean | `1.11.0+7.g47ab470` | `orthodocs-lsp version 1.11.0+7.g47ab470 commit 47ab470` |
+| 7 | not clean | `1.11.0+7.g47ab470.dirty` | `orthodocs-lsp version 1.11.0+7.g47ab470.dirty commit 47ab470+` |
+| any | any, last tag ≠ configured version | none | none: the build stops (UC 1.3, UC 1.4) |
+
+`orthodocs --version` is the same, with `orthodocs` in place of
+`orthodocs-lsp`. `serverInfo.version` and the `.vsix` version are the "Build
+version" column.
+
 Consequences:
 
 - the CI builds of a `v*` tag check out a clean tree at N = 0: release
@@ -187,17 +207,38 @@ Consequences:
 A **released** server or extension is one from a release build, pre-releases
 included: i.e. the `.vsix` attached by the CI to the `v1.11.0` release.
 
-The format is still to be confirmed. The one above uses the SemVer build
-metadata (`+…`); if vsce or Codium don't accept it, the pre-release form
-`X.Y.(Z+1)-dev.N+gH[.dirty]` will be used instead, i.e.
-`1.11.1-dev.7+g47ab470`. The definition, release when N = 0 and the working
-tree is clean, stays the same.
+The format uses the SemVer build metadata (`+…`), checked on 2026-12-13 with
+vsce 3.9.2 and Codium 1.143:
+
+- `vsce package <version> --no-update-package-json` (as
+  `vscode/scripts/package.js` runs it) writes the whole version, metadata
+  included, in the `.vsix` manifest;
+- Codium installs a development `.vsix` over the release as a distinct
+  version, a development `.vsix` over another one, and the release back over
+  a development one, without `--force`.
+
+The SemVer pre-release form (i.e. `1.11.1-dev.7+g47ab470`) is not needed: it
+would name a version that may never exist.
+
+Publishing to the VS Marketplace or Open VSX is not concerned: only release
+builds are published, with a plain `X.Y.Z`.
+
+Implementation:
+
+- server: `GitCommitHeader.cmake` (cmake-sdk) computes the build version from
+  `git describe --long` and `git status` at every build and writes it as
+  `ODOX_BUILD_VERSION` in `commons/version_commit.h`; `cli::buildVersion()`
+  returns it to `lsp/src/server.cpp` (`serverInfo.version`), which so doesn't
+  include the generated header;
+- extension: `buildVersion()` in `vscode/src/version.ts` applies the same rule
+  for `vscode/scripts/package.js`; `versionWarning()` compares the versions in
+  `checkVersion()`, with a dedicated warning when a development build is on
+  either side.
 
 ### Use cases {#development-builds-use-cases}
 
-Nothing is implemented yet: the main success scenarios describe the wanted
-behaviour, with the development version defined above, and the "Now" lines
-describe the current behaviour.
+The main success scenarios describe the behaviour with the build version
+defined above, the "Before" lines the behaviour before it.
 
 Actors:
 
@@ -216,7 +257,7 @@ Out of scope:
 #### UC 2.1: Use a locally installed development build with the released extension {#uc-2-1}
 
 **Primary actor:** developer. **Level:** sea level.
-**Status:** open.
+**Status:** implemented.
 
 **Main success scenario**
 
@@ -233,13 +274,13 @@ Out of scope:
 1a. The developer builds a tagged commit: the server has the release version.
 If it matches the extension, no warning is shown.
 
-**Now:** server and extension both declare the release version, and no warning
+**Before:** server and extension both declare the release version, and no warning
 is shown.
 
 #### UC 2.2: Install the CI artifacts of an untagged push {#uc-2-2}
 
 **Primary actor:** developer. **Level:** sea level.
-**Status:** open.
+**Status:** implemented.
 
 **Main success scenario**
 
@@ -261,13 +302,13 @@ the extension warns as in UC 2.1.
 3b. The developer installs only the `.vsix`, next to the released server: the
 extension warns as in UC 2.3.
 
-**Now:** packages and `.vsix` carry the release version of the last tag with
+**Before:** packages and `.vsix` carry the release version of the last tag with
 later code.
 
 #### UC 2.3: Install a locally packaged `.vsix` with the released server {#uc-2-3}
 
 **Primary actor:** developer. **Level:** sea level.
-**Status:** open.
+**Status:** implemented.
 
 **Main success scenario**
 
@@ -284,9 +325,5 @@ later code.
 1a. The developer packages a tagged commit: the `.vsix` has the release
 version. If it matches the server, no warning is shown.
 
-3a. Codium refuses the development version, or handles it as the release
-already installed: the format of the development version must change (open
-point, to be checked with vsce and Codium).
-
-**Now:** the `.vsix` declares the release version of the last tag, and no
+**Before:** the `.vsix` declares the release version of the last tag, and no
 warning is shown.

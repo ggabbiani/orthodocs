@@ -15,6 +15,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { LanguageClient, LanguageClientOptions, ServerOptions } from 'vscode-languageclient/node';
 import { SERVER, libraryArgs, locate, previewCommand, rootArgs } from './locate';
+import { versionWarning } from './version';
 
 let client: LanguageClient | undefined;
 let output: vscode.LogOutputChannel;
@@ -85,16 +86,14 @@ function serverOptions(command: string): ServerOptions {
 }
 
 /**
- * warns when the server comes from a different OrthoDocs release than the
- * extension (i.e. an outdated package): features could be missing
+ * warns when the server comes from a different OrthoDocs build than the
+ * extension (i.e. an outdated package, or a development build next to a
+ * release): features could be missing
  */
 function checkVersion(context: vscode.ExtensionContext) {
-  const extension = context.extension.packageJSON.version as string;
-  const server    = client?.initializeResult?.serverInfo?.version;
-  if (extension === '0.0.0' || !server)
-    return;  // development build or unknown server version
-  if (server !== extension)
-    vscode.window.showWarningMessage(`orthodocs-lsp ${server} differs from the extension ${extension}: please install the matching OrthoDocs release.`);
+  const warning = versionWarning(client?.initializeResult?.serverInfo?.version, context.extension.packageJSON.version as string);
+  if (warning)
+    vscode.window.showWarningMessage(warning);
 }
 
 async function start(context: vscode.ExtensionContext) {

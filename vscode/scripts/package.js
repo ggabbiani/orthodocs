@@ -1,6 +1,7 @@
 /*
- * packages the extension with the same version as OrthoDocs: the last git
- * version tag (as CMake does), package.json being left untouched. The
+ * packages the extension with the same build version as the OrthoDocs server
+ * ('X.Y.Z' for a release build, 'X.Y.Z+N.gH[.dirty]' for a development one:
+ * src/version.ts), package.json being left untouched. The
  * licenses of the dependencies bundled in out/extension.js are collected in
  * THIRD-PARTY-NOTICES.txt, packaged too.
  *
@@ -15,13 +16,6 @@ const { execFileSync } = require('child_process');
 const fs   = require('fs');
 const path = require('path');
 
-const tag     = execFileSync('git', ['describe', '--abbrev=0'], { encoding: 'utf8' }).trim();
-const match   = /^v(\d+\.\d+\.\d+)$/.exec(tag);
-if (!match) {
-  console.error(`unexpected version tag '${tag}'`);
-  process.exit(1);
-}
-const version = match[1];
 /*
  * the production dependencies (the bundled ones) from package-lock.json,
  * with their license files
@@ -45,6 +39,17 @@ function notices() {
   fs.writeFileSync(path.join(root, 'THIRD-PARTY-NOTICES.txt'), parts.join('\n') + '\n');
 }
 
-notices();
-const vsce    = path.join(__dirname, '..', 'node_modules', '@vscode', 'vsce', 'vsce');
-execFileSync(process.execPath, [vsce, 'package', version, '--no-update-package-json', '--no-dependencies', '--out', `orthodocs-openscad-${version}.vsix`], { stdio: 'inherit' });
+async function main() {
+  // computed first: the files written below are ignored by git anyway
+  const { buildVersion } = await import('../src/version.ts');
+  const git     = args => execFileSync('git', args, { encoding: 'utf8' });
+  const version = buildVersion(git(['describe', '--long']), git(['status', '--porcelain']));
+  notices();
+  const vsce    = path.join(__dirname, '..', 'node_modules', '@vscode', 'vsce', 'vsce');
+  execFileSync(process.execPath, [vsce, 'package', version, '--no-update-package-json', '--no-dependencies', '--out', `orthodocs-openscad-${version}.vsix`], { stdio: 'inherit' });
+}
+
+main().catch(error => {
+  console.error(error.message);
+  process.exit(1);
+});

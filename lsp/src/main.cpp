@@ -111,7 +111,7 @@ int main(int argc, const char *argv[]) {
     ->default_val(cli::verbosity.defaultValue);
   vector<string> libPaths;
   app.add_option("--lib-path",libPaths,"directory searched for include/use files, before OPENSCADPATH and the OpenSCAD library directories (repeatable)");
-  app.set_version_flag(cli::version.name, "orthodocs-lsp version " ODOX_VERSION_STR " commit " ODOX_VERSION_COMMIT);
+  app.set_version_flag(cli::version.name, "orthodocs-lsp version " ODOX_BUILD_VERSION " commit " ODOX_VERSION_COMMIT);
 
   try {
     app.parse(argc, argv);

@@ -199,6 +199,12 @@ extern const Opt<std::string> private_prefix;
  * guess what ...
  */
 extern const Version version;
+/**
+ * the build version: 'X.Y.Z' for a release build, 'X.Y.Z+N.gH[.dirty]' for a
+ * development build (see docs/design/version-strings.md). Generated at every
+ * build: only the sources including commons/version_commit.h see it directly.
+ */
+extern const char *buildVersion();
 
 using Verbosity = spdlog::level::level_enum;
 /**
