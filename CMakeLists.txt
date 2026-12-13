@@ -297,6 +297,15 @@ find_package(Boost 1.71 REQUIRED COMPONENTS unit_test_framework)
 find_package(Python 3.10 COMPONENTS Interpreter)
 if (NOT Python_FOUND)
   message(AUTHOR_WARNING "Python version >= 3.10 required: no version bump and unit test possible")
+else()
+  # maintenance, outside 'all' and needing the network: regenerates the
+  # versioned lsp/builtins/builtins.scad from the OpenSCAD 'master' sources
+  add_custom_target(builtins
+    COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/bin/builtins.py"
+      --fetch --openscad "${PROJECT_BINARY_DIR}/openscad-src"
+    COMMENT "OpenSCAD built-ins from the OpenSCAD sources"
+    VERBATIM
+  )
 endif()
 ###############################################################################
 # Boost Unit Test Framework seems to introduce an ICU dependency on Windows

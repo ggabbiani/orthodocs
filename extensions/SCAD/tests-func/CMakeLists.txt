@@ -76,6 +76,8 @@ parse_test(NAME all           RULE pkg  FILE all.scad           FAIL_REGULAR_EXP
 parse_test(NAME assert        RULE pkg  FILE assert.scad        FAIL_REGULAR_EXPRESSION DEFAULT)
 parse_test(NAME assignments   RULE pkg  FILE assignment.scad    FAIL_REGULAR_EXPRESSION DEFAULT)
 parse_test(NAME bitwise       RULE pkg  FILE bitwise.scad       FAIL_REGULAR_EXPRESSION DEFAULT)
+# the generated OpenSCAD built-ins loaded by the language server
+parse_test(NAME builtins      RULE pkg  FILE "${PROJECT_SOURCE_DIR}/lsp/builtins/builtins.scad" FAIL_REGULAR_EXPRESSION DEFAULT)
 parse_test(NAME comments      RULE pkg  FILE comments.scad      FAIL_REGULAR_EXPRESSION DEFAULT)
 parse_test(NAME error         RULE pkg  FILE error.scad         PASS_REGULAR_EXPRESSION DEFAULT)
 parse_test(NAME error_no_child          RULE pkg  FILE error_no_child.scad          PASS_REGULAR_EXPRESSION DEFAULT)
