@@ -58,7 +58,8 @@ function executable(file: string): boolean {
  */
 function serverPath(context: vscode.ExtensionContext): string | undefined {
   const setting = vscode.workspace.getConfiguration('orthodocs').get<string>('server.path', SERVER);
-  if (context.extensionMode === vscode.ExtensionMode.Development && setting === SERVER) {
+  // an empty setting is the default, as for locate()
+  if (context.extensionMode === vscode.ExtensionMode.Development && (!setting || setting === SERVER)) {
     const built = path.join(context.extensionPath, '..', 'build', 'bin', SERVER + (process.platform === 'win32' ? '.exe' : ''));
     if (executable(built)) {
       output.info(`development mode: server from the build directory`);
