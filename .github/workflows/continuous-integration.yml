@@ -61,6 +61,13 @@ jobs:
     - name: Build executables
       run: cmake --build ${{github.workspace}}/build --config ${{env.BUILD_TYPE}}
 
+    - name: Check the working tree is clean
+      # a build of a tree not clean gets a '.dirty' build version
+      shell: bash
+      run: |
+        git status --porcelain
+        test -z "$(git status --porcelain)"
+
     - name: Check the libraries required by the server
       # only the glibc of Ubuntu 22.04 (2.35) or older, no libstdc++
       run: |
@@ -118,6 +125,13 @@ jobs:
         docker build -t odox-fedora -f Dockerfile.fedora .
         docker run -t --volume $(realpath ${{github.workspace}}):/in --volume $(realpath ${{github.workspace}})/build:/out odox-fedora /in /out ${{env.BUILD_TYPE}}
 
+    - name: Check the working tree is clean
+      # a build of a tree not clean gets a '.dirty' build version
+      shell: bash
+      run: |
+        git status --porcelain
+        test -z "$(git status --porcelain)"
+
     - name: Upload produced artifacts
       uses: actions/upload-artifact@v7
       id: upload-artifacts
@@ -169,6 +183,13 @@ jobs:
     - name: Build executables
       # Build your program with the given configuration
       run: cmake --build ${{github.workspace}}/build --config ${{env.BUILD_TYPE}}
+
+    - name: Check the working tree is clean
+      # a build of a tree not clean gets a '.dirty' build version
+      shell: bash
+      run: |
+        git status --porcelain
+        test -z "$(git status --porcelain)"
 
     - name: Check the libraries required by the server
       # only system libraries (no Homebrew), macOS 13 or later
@@ -263,6 +284,13 @@ jobs:
     - name: Build
       run: cmake --build ${{github.workspace}}\build --config ${{env.BUILD_TYPE}}
 
+    - name: Check the working tree is clean
+      # a build of a tree not clean gets a '.dirty' build version
+      shell: bash
+      run: |
+        git status --porcelain
+        test -z "$(git status --porcelain)"
+
     - name: Test
       working-directory: ${{github.workspace}}\build
       # Execute tests defined by the CMake configuration.
@@ -324,17 +352,26 @@ jobs:
       run: npm test
 
     - name: Download the servers
+      # outside the checkout: an untracked directory would make the tree not
+      # clean, and the build version '.dirty'
       uses: actions/download-artifact@v8
       with:
         pattern: server-*
-        path: ${{github.workspace}}/servers
+        path: ${{runner.temp}}/servers
+
+    - name: Check the working tree is clean
+      # a build of a tree not clean gets a '.dirty' build version
+      shell: bash
+      run: |
+        git status --porcelain
+        test -z "$(git status --porcelain)"
 
     - name: Create the extension packages
       run: |
         npm run package
-        npm run package -- --target linux-x64    --server ${{github.workspace}}/servers/server-linux-x64/orthodocs-lsp
-        npm run package -- --target darwin-arm64 --server ${{github.workspace}}/servers/server-darwin-arm64/orthodocs-lsp
-        npm run package -- --target win32-x64    --server ${{github.workspace}}/servers/server-win32-x64/orthodocs-lsp.exe
+        npm run package -- --target linux-x64    --server ${{runner.temp}}/servers/server-linux-x64/orthodocs-lsp
+        npm run package -- --target darwin-arm64 --server ${{runner.temp}}/servers/server-darwin-arm64/orthodocs-lsp
+        npm run package -- --target win32-x64    --server ${{runner.temp}}/servers/server-win32-x64/orthodocs-lsp.exe
 
     - name: Upload produced artifacts
       uses: actions/upload-artifact@v7
