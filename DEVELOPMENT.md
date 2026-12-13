@@ -12,15 +12,12 @@ How to build OrthoDocs and try a change (the generator, the language server, the
 
 From the repository root:
 
-    cmake -S . -B build
-    cmake --build build
-    ctest --test-dir build              # every test
-    ctest --test-dir build -L LSP       # the language server only
+    cmake -S . -B build -DODOX_TESTS=ON      # configure, tests included
+    cmake --build build                      # compile
+    ctest --test-dir build                   # every test
+    ctest --test-dir build -L LSP            # the language server only
 
-`build/` is a Debug build, about 6 times slower at parsing: fine to check what a change does, not to judge its performance. Performance is measured on a Release build, in a directory of its own:
-
-    cmake -S . -B release -DCMAKE_BUILD_TYPE=Release -DODOX_TESTS=OFF
-    cmake --build release
+The default build type is Release. A Debug build (`-DCMAKE_BUILD_TYPE=Debug`, i.e. in a `debug` directory) is about 6 times slower at parsing: fine to step through the code, not to judge performance.
 
 ## The documentation generator
 
@@ -34,12 +31,12 @@ The extension runs in an *Extension Development Host*, a separate editor window:
 
     cd vscode
     npm install          # the first time
-    npm run compile
+    npm run compile      # type check and bundle the extension (out/extension.js)
     npm test             # TextMate grammar and unit tests
-    codium --extensionDevelopmentPath="$PWD" «folder with OpenSCAD sources»
+    codium --extensionDevelopmentPath="$PWD" «folder with OpenSCAD sources»   # a new window running this extension
 
 - The folder must not be open in another editor window: in that case the Extension Development Host starts with no folder.
-- In that window the extension starts `../build/bin/orthodocs-lsp`: its *OrthoDocs* output channel shows the server started. Set `orthodocs.server.path` to use another one, i.e. the Release build.
+- In that window the extension starts `../build/bin/orthodocs-lsp`: its *OrthoDocs* output channel shows the server started. Set `orthodocs.server.path` to use another one, i.e. the one of a Debug build directory.
 - After a change:
 
   | changed                 | to try it
