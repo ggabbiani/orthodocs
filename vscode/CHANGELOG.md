@@ -2,10 +2,11 @@
 
 The changes visible from the editor: the extension and the `orthodocs-lsp` language server it starts. The extension has the same version as OrthoDocs: the full notes of every version are in the [OrthoDocs releases](https://github.com/ggabbiani/orthodocs/releases).
 
-## Unreleased
+## 1.12.0
 
 - **Server bundled**: the packages for Linux x64, Windows x64 and macOS on Apple Silicon bundle `orthodocs-lsp`, so nothing else needs to be installed. On any other platform, the generic package uses the installed OrthoDocs. See [Installing the extension](https://github.com/ggabbiani/orthodocs/blob/trunk/INSTALL.md#vscodium--vs-code-extension).
 - **OpenSCAD built-ins taken from the OpenSCAD sources**: the hover of a built-in shows its usage forms, and whether it is experimental or deprecated; named and positional arguments are bound to its real parameters. Built-ins already removed from OpenSCAD (`assign`, `child`, `import_stl`, `dxf_linear_extrude`…) are reported as unknown modules, as OpenSCAD does.
+- **`intersection_for` as OpenSCAD has it**: a module like any other, so positional arguments and modules or variables named `intersection_for` are no longer syntax errors.
 - **Development builds are recognizable**: a build after the last release tag, or of a modified working tree, has a version such as `1.11.0+7.g47ab470` (7 commits after `v1.11.0`, commit `47ab470`). A release keeps a plain `1.11.0`. The extension warns when it and the server come from different builds.
 
 ## 1.11.0
