@@ -1,0 +1,10 @@
+[
+  {"id": 1, "jsonrpc": "2.0", "result": {"capabilities": {"definitionProvider": true, "documentSymbolProvider": true, "hoverProvider": true, "semanticTokensProvider": {"full": true, "legend": {"tokenModifiers": ["declaration", "defaultLibrary", "deprecated"], "tokenTypes": ["function", "module", "parameter", "variable"]}}, "textDocumentSync": {"change": 1, "openClose": true}}, "serverInfo": {"name": "orthodocs-lsp", "version": "<any>"}}},
+  {"jsonrpc": "2.0", "method": "textDocument/publishDiagnostics", "params": {"diagnostics": [], "uri": "${SRC_ROOT}/hover/nodeco.scad", "version": 1}},
+  {"id": 10, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\na = 1\n```\n\ndecorated\n\n---\n\n*hover/nodeco.scad*"}, "range": {"end": {"character": 1, "line": 3}, "start": {"character": 0, "line": 3}}}},
+  {"id": 11, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nmodule m(p)\n```\n\nJavadoc\n\n__Parameters:__\n\n__p__  \ntriple slash\n\n---\n\n*hover/nodeco.scad*"}, "range": {"end": {"character": 8, "line": 7}, "start": {"character": 7, "line": 7}}}},
+  {"id": 12, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\np\n```\n\ntriple slash\n\n---\n\n*parameter of module m*"}, "range": {"end": {"character": 3, "line": 9}, "start": {"character": 2, "line": 9}}}},
+  {"id": 13, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nb = 2\n```\n\n---\n\n*hover/nodeco.scad*"}, "range": {"end": {"character": 1, "line": 12}, "start": {"character": 0, "line": 12}}}},
+  {"id": 14, "jsonrpc": "2.0", "result": {"contents": {"kind": "markdown", "value": "```scad\nmodule m(p)\n```\n\nJavadoc\n\n__Parameters:__\n\n__p__  \ntriple slash\n\n---\n\n*hover/nodeco.scad*"}, "range": {"end": {"character": 1, "line": 13}, "start": {"character": 0, "line": 13}}}},
+  {"id": 2, "jsonrpc": "2.0", "result": null}
+]

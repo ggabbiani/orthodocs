@@ -83,6 +83,25 @@ namespace style {
 
 static char buffer[256];
 
+// The regular expression of the decoration following the comment start:
+// - with a decoration, the decoration itself, taken literally;
+// - with none (cli::decorations()==""), an optional run of the characters
+//   used as decorations ('!', '/', '*', '@', '<' as in '//!', '///', '/**',
+//   '//!<'), so that decorated comments are read as the plain ones, without
+//   the decoration in their text.
+static string decoration() {
+  const auto &value = cli::decorations();
+  if (value.empty())
+    return R"([!/*@<]*)";
+  string result;
+  for (auto c: value) {
+    if (strchr(R"(\^$.|?*+()[]{}/)",c))
+      result += '\\';
+    result += c;
+  }
+  return result;
+}
+
 string Abstract::manage(const string &text) {
   if (!check(text))
     throw BadStyle();
@@ -94,22 +113,24 @@ const char *Single::id() {
 }
 
 bool Single::check(const string &text) {
-  // text in caption group #1
-  static const regex re{R"(//)"+cli::decorations()+R"(\s((.|\n)*))"};
+  // text in caption group #1, the whole comment matched
+  // cli::decorations()=="@" ⟹ //@\s((.|\n)*)
+  // cli::decorations()==""  ⟹ //[!/*@<]*\s((.|\n)*)
+  static const regex re{"//"+decoration()+R"(\s((.|\n)*))"};
   smatch match;
-  auto success = regex_search(text,match,re);
+  auto success = regex_match(text,match,re);
   if (success)
     setData(match[1].str());
   return success;
 }
 
 bool Fine::check(const string &text) {
-  // text in caption group #2
+  // text in caption group #2, the whole comment matched
   // cli::decorations()=="@" ⟹ (/\*@\s*\n)((\s*\*\s?.*\n)*)(\s*\*/)
-  // cli::decorations()==""  ⟹ (/\*\s*\n)((\s*\*\s?.*\n)*)(\s*\*/)
-  static const regex re{R"((/\*)"+cli::decorations()+R"(\s*\n)((\s*\*\s?.*\n)*)(\s*\*/))"};
+  // cli::decorations()==""  ⟹ (/\*[!/*@<]*\s*\n)((\s*\*\s?.*\n)*)(\s*\*/)
+  static const regex re{R"((/\*)"+decoration()+R"(\s*\n)((\s*\*\s?.*\n)*)(\s*\*/))"};
   smatch match;
-  auto success  = regex_search(text,match,re);
+  auto success  = regex_match(text,match,re);
   if (success) {
     stringstream ss(match[2],ios_base::in);
     this->column  = -1;
@@ -154,12 +175,12 @@ const char *Block::id() {
 }
 
 bool Block::check(const string &text) {
-  // text in caption group #2
+  // text in caption group #2, the whole comment matched
   // cli::decorations()=="@" ⇒ (/\*@)((.|\n)*)(\*/)
-  // cli::decorations()==""  ⇒ (/\*)((.|\n)*)(\*/)
-  static const std::regex re{R"((/\*)"+cli::decorations()+R"()((.|\n)*)(\*/))"};
+  // cli::decorations()==""  ⇒ (/\*[!/*@<]*)((.|\n)*)(\*/)
+  static const std::regex re{R"((/\*)"+decoration()+R"()((.|\n)*)(\*/))"};
   smatch match;
-  auto success = regex_search(text,match,re);
+  auto success = regex_match(text,match,re);
   if (success)
     setData(match[2].str());
   return success;

@@ -18,7 +18,9 @@ OPTIONS:
                               images in the hover when missing)
           --decorations TEXT [!]
                               prefix marking a comment as an annotation, i.e. '!' in '//!' and
-                              '/*!'. When empty (''), every comment is an annotation
+                              '/*!'. When empty (''), every comment is an annotation, the
+                              decorated ones ('//!', '///', '/*!', '/**') read without their
+                              decoration
   -p,     --private TEXT [__]
                               prefix of the private names (variables, functions and modules),
                               left out of the documentation

@@ -38,7 +38,9 @@ Not every comment in those positions is meant for the documentation, though: a c
 The decoration is set with the `--decorations` option (the `orthodocs.decorations` setting of the editor extension):
 
 - `--decorations @`: the annotations are the `//@` and `/*@` comments;
-- `--decorations ""`: no decoration, **every comment in a documentation position is an annotation**. This documents sources already commented, with no change, as long as their comments in those positions are meant for the documentation.
+- `--decorations ""`: no decoration, **every comment in a documentation position is an annotation**. This documents sources already commented, with no change, as long as their comments in those positions are meant for the documentation. The decorated comments are annotations too, read as the plain ones: a run of `!`, `/`, `*`, `@` and `<` right after the comment start is a decoration and stays out of the text, so `//!`, `///`, `/*!` and `/**` (Javadoc) comments are all documented.
+
+A single line annotation needs a blank after the decoration, or after `//` when there is none: `//!text` and `//text` are never annotations.
 
 The `*` at the start of the lines of a multi-line annotation are removed, as long as they are aligned in the same column.
 

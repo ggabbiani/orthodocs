@@ -123,7 +123,7 @@
         "orthodocs.decorations": {
           "type": "string",
           "default": "!",
-          "description": "Prefix used inside comments to distinguish a simple comment from an annotation ('' means every comment is an annotation)."
+          "description": "Prefix used inside comments to distinguish a simple comment from an annotation ('' means every comment is an annotation, the decorated ones such as '//!' and '/**' read without their decoration)."
         },
         "orthodocs.private": {
           "type": "string",

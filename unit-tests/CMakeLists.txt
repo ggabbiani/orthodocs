@@ -222,6 +222,20 @@ if (Python_FOUND)
     OPTIONS "--heading-ids explicit --toc"
   )
 
+  # no decoration: every comment in a documentation position is an annotation,
+  # the decorated ones ('//!', '///', '/*!', '/**') read without their
+  # decoration; no blank after the single line start: never an annotation
+  doc_test(NAME mixed-nodecorations
+    SOURCES mixed-decorations/src
+    COMPARE mixed-decorations/results-nodecorations
+    OPTIONS "--decorations \"\""
+  )
+  # the same sources with the default decoration: only '//!' and '/*!'
+  doc_test(NAME mixed-decorations
+    SOURCES mixed-decorations/src
+    COMPARE mixed-decorations/results-decorations
+  )
+
   # multi-line string defaults must stay inside their indented code block
   doc_test(NAME multiline-defaults
     SOURCES defaults/src

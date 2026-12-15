@@ -73,22 +73,27 @@ endif()
 ###############################################################################
 if (ODOX_UNIT_TESTS AND Python_FOUND)
   function(lsp_test)
-    set(options)
+    set(options NO_DECORATIONS)
     set(oneValueArgs NAME EXIT)
     set(multiValueArgs OPTIONS)
     cmake_parse_arguments(LSP "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
     if (NOT DEFINED LSP_EXIT)
       set(LSP_EXIT 0)
     endif()
-    add_test(
-      NAME lsp-${LSP_NAME}
-      COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/bin/lsp_test.py"
-        --exit ${LSP_EXIT}
-        "$<TARGET_FILE:${ODOX_LSP}>"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tests/${LSP_NAME}.in.json"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tests/${LSP_NAME}.out.json"
-        ${LSP_OPTIONS}
+    set(LSP_COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/bin/lsp_test.py"
+      --exit ${LSP_EXIT}
+      "$<TARGET_FILE:${ODOX_LSP}>"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/${LSP_NAME}.in.json"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/${LSP_NAME}.out.json"
+      ${LSP_OPTIONS}
     )
+    # NO_DECORATIONS appends '--decorations ""': an empty argument is lost
+    # when expanding a list, so it is written here, in the command itself
+    if (LSP_NO_DECORATIONS)
+      add_test(NAME lsp-${LSP_NAME} COMMAND ${LSP_COMMAND} --decorations "")
+    else()
+      add_test(NAME lsp-${LSP_NAME} COMMAND ${LSP_COMMAND})
+    endif()
     # library directories from the options only: not from the environment
     set_tests_properties(lsp-${LSP_NAME} PROPERTIES
       LABELS "LSP;Python"
@@ -100,6 +105,8 @@ if (ODOX_UNIT_TESTS AND Python_FOUND)
   lsp_test(NAME definition)
   lsp_test(NAME diagnostics)
   lsp_test(NAME hover)
+  # no decoration: '//!', '///' and '/**' read without their decoration
+  lsp_test(NAME hover-nodecorations NO_DECORATIONS)
   lsp_test(NAME outline)
   lsp_test(NAME protocol-errors EXIT 1)
   lsp_test(NAME semantic)

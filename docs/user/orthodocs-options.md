@@ -24,7 +24,9 @@ OPTIONS:
                               the current directory
           --decorations TEXT [!]
                               prefix marking a comment as an annotation, i.e. '!' in '//!' and
-                              '/*!'. When empty (''), every comment is an annotation
+                              '/*!'. When empty (''), every comment is an annotation, the
+                              decorated ones ('//!', '///', '/*!', '/**') read without their
+                              decoration
   -d,     --doc-root TEXT:DIR REQUIRED
                               document tree root, absolute or relative to the current
                               directory: created when missing

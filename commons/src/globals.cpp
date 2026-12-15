@@ -52,7 +52,8 @@ const Opt<std::string> decorations{
   "--decorations",
   // description
   "prefix marking a comment as an annotation, i.e. '!' in '//!' and '/*!'. When"
-  " empty (''), every comment is an annotation",
+  " empty (''), every comment is an annotation, the decorated ones ('//!',"
+  " '///', '/*!', '/**') read without their decoration",
   // default
   "!"
 };
