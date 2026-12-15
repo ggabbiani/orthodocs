@@ -103,11 +103,12 @@ int main(int argc, const char *argv[]) {
     if (hOutput==INVALID_HANDLE_VALUE)
       throw OsError("GetStdHandle() failed");
 
+    // no console mode when the output is not a console (a pipe, a file):
+    // nothing to enable then, and no message, which would end up in the
+    // captured output (i.e. the --help option page)
     if (GetConsoleMode(hOutput, &oldDwMode)) {
       if (!SetConsoleMode(hOutput, oldDwMode | ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING))
         throw OsError("SetConsoleMode() failed");
-    } else {
-      spdlog::warn("GetConsoleMode() failed");
     }
 #endif  // defined(_WIN32)
 
