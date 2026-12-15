@@ -12,6 +12,7 @@ OrthoDocs (ODOX) generates Markdown documentation from annotated OpenSCAD source
 - `vscode/`: the extension, written in TypeScript and bundled with esbuild.
 - `bin/`: project scripts: `bump.py` (version tag), `lsp_test.py` (LSP test runner), `builtins.py` (OpenSCAD built-ins).
 - `README.md` is generated from `README.md.in` at CMake configure time: edit `README.md.in`, then reconfigure to refresh `README.md`, and commit both.
+- `docs/user/`: the user guides (installation, annotations, generator, editor); `vscode/README.md` is the marketplace page of the extension. `docs/user/orthodocs-options.md` and `orthodocs-lsp-options.md` are written at every build from `--help` (`HelpPage.cmake`): change the option descriptions in the sources and commit the pages, or the CI fails on a dirty tree. Links in `README.md.in` and `vscode/README.md` are absolute GitHub URLs: they are read outside the repository too (installers, marketplace).
 - `TODO.md` holds the open and done items. Mark an item done (`[x]`), with a short note of what was done, when it is done.
 
 ## Build and tests
@@ -49,7 +50,7 @@ OrthoDocs (ODOX) generates Markdown documentation from annotated OpenSCAD source
 
 ## Extension development
 
-- The Extension Development Host runs the extension from `vscode/`. In development mode with the default `orthodocs.server.path`, it uses the server in `build/bin` (see *Development* in `vscode/README.md`).
+- The Extension Development Host runs the extension from `vscode/`. In development mode with the default `orthodocs.server.path`, it uses the server in `build/bin` (see `DEVELOPMENT.md`).
 - The folder opened in the host must not already be open in another window: otherwise the host opens with no folder.
 
 ## Windows and packages

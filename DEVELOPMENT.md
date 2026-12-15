@@ -46,7 +46,28 @@ The extension runs in an *Extension Development Host*, a separate editor window:
   | extension (TypeScript)  | `npm run compile`, then *Developer: Reload Window*
   | grammar, `package.json` | *Developer: Reload Window*
 
-To debug the TypeScript with breakpoints (F5), see *Development* in [vscode/README.md](vscode/README.md).
+The extension version is `0.0.0` in development, so no version mismatch is reported against the server.
+
+To start it with F5 and debug the TypeScript with breakpoints, a launch configuration in the `.vscode/launch.json` of the repository root does the same:
+
+    {
+      "name": "OrthoDocs extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}/vscode", "«workspace folder»"],
+      "outFiles": ["${workspaceFolder}/vscode/out/**/*.js"]
+    }
+
+Run `npm run compile` before, or add a `preLaunchTask` running it.
+
+## The extension packages
+
+From `vscode/`:
+
+    npm run package                                                          # generic package
+    npm run package -- --target linux-x64 --server ../build/bin/orthodocs-lsp  # platform package
+
+The generic `orthodocs-openscad-«version».vsix` uses the installed server; a platform package bundles the given one. Their version is the build version of the server: `X.Y.Z` on a release tag, `X.Y.Z+N.gH[.dirty]` otherwise. The CI builds the `linux-x64`, `win32-x64` and `darwin-arm64` packages with the servers of its build jobs.
 
 ## The OpenSCAD built-ins
 

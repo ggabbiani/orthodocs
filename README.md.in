@@ -1,179 +1,81 @@
-![OrthoDocs logo](docs/logo/orthodocs.svg)
+![OrthoDocs logo](https://raw.githubusercontent.com/ggabbiani/orthodocs/trunk/docs/logo/orthodocs.svg)
 
 # @PROJECT_NAME@
 
 ![CI](https://github.com/ggabbiani/orthodocs/actions/workflows/continuous-integration.yml/badge.svg)
 
-![Package output example](docs/package.png "Package output example")
+@ODOX_PACKAGE_DESCRIPTION@.
 
-## @PROJECT_DESCRIPTION@
+@PROJECT_NAME@ reads OpenSCAD sources, with or without annotations, and gives you:
 
-@ODOX_PACKAGE_DESCRIPTION@. For the list of the feature planned and their status see [Project status](#project-status). For an example of the produced documentation see the [OFL Table of Contents](https://ggabbiani.github.io/OFL/main/api-docs/toc/) on the OFL site, or browse the [OFL documentation sources](https://github.com/ggabbiani/OFL/tree/main/docs/api-docs) on GitHub.
+- **the documentation of your library**: `orthodocs` writes a Markdown page for every source file, with its variables, functions and modules, their parameters and defaults, your annotations, cross-references, dependency graphs and a table of contents, ready to publish with [mkdocs](https://www.mkdocs.org/);
+- **an OpenSCAD editor that knows your library**: the *OrthoDocs for OpenSCAD* extension for VSCodium and VS Code, through the `orthodocs-lsp` language server, shows syntax errors and unknown names as OpenSCAD sees them, the documentation on hover, go to definition, the outline and the semantic highlighting, and opens the file in OpenSCAD for the preview.
 
-For OrthoDocs installation see [Installing `OrthoDocs`](INSTALL.md).
+Both read the same annotations with the same parser. For an example of the generated documentation see the [OFL documentation](https://ggabbiani.github.io/OFL/main/api-docs/toc/).
 
-## How to document
+![Package output example](https://raw.githubusercontent.com/ggabbiani/orthodocs/trunk/docs/package.png "Package output example")
 
-@PROJECT_NAME@ is able to recognize all the public global functions, modules and variables found in the source tree, complete with parameters and their default values. Sources can be passed as files, directories or both. Each source file (here referred to as *package*) will produce a corresponding API document.
+## Quick start
 
-- [@PROJECT_NAME@ basics](unit-tests/docu-styles/ortho/lib-nocomments/README.md) - documenting uncommented code
-- [Using decorations](unit-tests/docu-styles/ortho/lib-defdecorations/README.md) - default behavior
-- [Using custom decorations](unit-tests/docu-styles/ortho/lib-custom-decorations/README.md) - customized decoration
-- [Using comments](unit-tests/docu-styles/ortho/lib-nodecorations/README.md) - documenting existing code
+1. **Install** the package for your system from the [releases](https://github.com/ggabbiani/orthodocs/releases), and the extension if you use VSCodium or VS Code: see [Installation](https://github.com/ggabbiani/orthodocs/blob/trunk/docs/user/install.md).
 
-## The command line
+2. **Annotate** your sources, if you like: an annotation is a comment placed before what it documents. By default only the comments starting with `//!` or `/*!` are annotations, so that ordinary comments stay out of the documentation; with `--decorations ""` every comment in those positions is. Without annotations the signatures are documented anyway.
 
-@PROJECT_NAME@ is a CLI only utility, the basic invocation is:
+   ```openscad
+   /*!
+    * Basic shapes.
+    *
+    * SPDX-License-Identifier: MIT
+    */
 
-    orthodocs --src-root «path to source-root directory» --doc-root «path to document-root» «list of files and/or directory relative to source-root»
+   //! default side of the shapes
+   size = 10;
 
-@PROJECT_NAME@ will search in all the input directories for any scad file, the resulting file list being merged with the files eventually passed as positional and analyzed.
-The analysis results will be used for producing a number of Markdown documents (one for each
-source file analyzed).
+   /*!
+    * A cube with side «side»: see variable size.
+    */
+   module box(
+     //! side length
+     side = size,
+     //! true to center the cube on the origin
+     center = false
+   ) cube(side, center = center);
+   ```
 
-Assuming the following directory tree:
+   See [Writing annotations](https://github.com/ggabbiani/orthodocs/blob/trunk/docs/user/annotations.md).
 
-    /home/
-    └── giampa/
-        └── example/
-            └── sources/
-                ├── 2d.scad
-                ├── annotated.scad
-                ├── bbox.scad
-                ├── type_trait.scad
-                └── uncommented.scad
+3. **Generate** the documentation of the sources under `src` into `docs`, with a table of contents:
 
-the following command executed in the directory «/home/giampa»
+   ```bash
+   orthodocs --src-root src --doc-root docs --toc
+   ```
 
-    /home/giampa $ orthodocs --src-root example/sources --doc-root example/docs
+   See [Generating the documentation](https://github.com/ggabbiani/orthodocs/blob/trunk/docs/user/generator.md), publishing with mkdocs included.
 
-will scan all the SCAD sources in the source-root and produce the consequent documents in the doc-root
+4. **Edit**: open the folder of your sources in VSCodium or VS Code with the extension installed. See [The editor](https://github.com/ggabbiani/orthodocs/blob/trunk/docs/user/editor.md).
 
-    /home/
-    └── giampa/
-        └── example/
-            ├── docs/
-            │   ├── 2d.md
-            │   ├── annotated.md
-            │   ├── bbox.md
-            │   ├── type_trait.md
-            │   └── uncommented.md
-            └── sources/
-                ├── 2d.scad
-                ├── annotated.scad
-                ├── bbox.scad
-                ├── type_trait.scad
-                └── uncommented.scad
+## Documentation
 
-If we want to keep the same source-root **while documenting only a subset** of the present sources the following command
+| Guide | What it covers
+| ----- | --------------
+| [Installation](https://github.com/ggabbiani/orthodocs/blob/trunk/docs/user/install.md) | packages, the editor extension, building from sources, uninstalling
+| [Writing annotations](https://github.com/ggabbiani/orthodocs/blob/trunk/docs/user/annotations.md) | where annotations go and what they can hold: cross-references, admonitions, images, licenses
+| [Generating the documentation](https://github.com/ggabbiani/orthodocs/blob/trunk/docs/user/generator.md) | the `orthodocs` command, its output and its options, publishing with mkdocs
+| [The editor](https://github.com/ggabbiani/orthodocs/blob/trunk/docs/user/editor.md) | the language server, its source analysis and options, other editors
+| [OrthoDocs for OpenSCAD](https://github.com/ggabbiani/orthodocs/blob/trunk/vscode/README.md) | the VSCodium / VS Code extension and its settings
 
-    /home/giampa $ orthodocs --src-root example/sources --doc-root example/docs annotated.scad uncommented.scad
+To build OrthoDocs, try a change or contribute see the [developer notes](https://github.com/ggabbiani/orthodocs/blob/trunk/DEVELOPMENT.md) and [how to contribute](https://github.com/ggabbiani/orthodocs/blob/trunk/CONTRIBUTING.md).
 
-will produce
+## Supported systems
 
-    /home/
-    └── giampa/
-        └── example/
-            ├── docs/
-            │   ├── annotated.md
-            │   └── uncommented.md
-            └── sources/
-                ├── 2d.scad
-                ├── annotated.scad
-                ├── bbox.scad
-                ├── type_trait.scad
-                └── uncommented.scad
+| System                                    | Command line and server | Editor extension
+| ----------------------------------------- | ----------------------- | ----------------
+| Fedora Linux 39 or later, x86-64          | `.rpm` package          | server bundled
+| Ubuntu 22.04, Debian 12 or later, x86-64  | `.deb` package          | server bundled
+| macOS 13 or later, Apple Silicon          | `.pkg` package          | server bundled
+| Windows 10 or later, x86-64               | `.exe` installer        | server bundled
+| other systems                             | build from sources      | generic package, with the server built from sources
 
-### Full command options
+## License
 
-For more complex tasks consult the full command option list:
-
-| Option             | Description
-| ------------------ | -----------
-| -a,--admonitions   | **FLAG** - When this flag is enabled any admonition found in annotations will be enriched with a corresponding emoji
-| --data-dir         | **OPTION** - Path to the data directory. When not passed it is taken from the environment variable `ODOX_DATADIR`, set by the `orthodocs` wrapper: touch only if you know what you do
-| --decorations      | **OPTION** - Defines the prefix used inside comments to distinguish a simple comment from an annotation (default to `!`). Set to '' means no decorations, and all the comments are interpreted as annotations.
-| -d,--doc-root      | **OPTION** - Specifies the target document tree root either as absolute or current directory relative path. It is a **mandatory directory** parameter and - if not existing - it will be automatically created.
-| -g,--graphs        | **OPTION** - List of root relative directories where placing dependency graphs. Needs --src-root.
-| -h,--help          | **FLAG** - Print the help message and exit
-| -i,--ignore-prefix | **OPTION** - Ignore this package prefix in the Table of Contents when sorting
-| --no-progress      | **FLAG** - Do not show the progress bars. Progress bars are shown only when the output is a terminal, and never with `--verbosity off`
-| -o,--orthodox      | **FLAG** - Comments for parameters are **preceding** their formal definition (default).
-| --unorthodox       | **FLAG** - Comments for parameters are **following** their formal definition.
-| -p,--private       | **OPTION** - Every documentation item (variable, function or module) prefixed with this string will not be published (default to `__`).
-| --pd,--pkg-deps    | **OPTION** - Set package dependencies representation by text list or by a dependency graph (possible values **text**/**graph**/**svg**, default to **text**)
-| -s,--src-root      | **OPTION** - Source tree root - either an absolute or current directory relative path. It is a **mandatory existing directory** parameter.
-| sources            | **POSITIONAL** - «source root» sub-trees and/or files, either as absolute or «source root» relative paths. If missing, all the sources under «source root» are scanned. Needs --src-root.
-| -t,--toc           | **FLAG** - Generate a Table of Contents (toc.md) in the document tree root
-| -V,--verbosity     | **OPTION** - Set the message log verbosity: **trace**, **debug**, **info**, **warn**, **error**, **critical** or **off** (default to **error**)
-| -v,--version       | **FLAG** - Display program version information and exit
-
-## The language server
-
-`orthodocs-lsp`, installed next to `orthodocs`, brings the same OpenSCAD parser to any editor supporting the [Language Server Protocol](https://microsoft.github.io/language-server-protocol/). In VSCodium and VS Code the *OrthoDocs for OpenSCAD* extension bundles it for Linux x64, Windows x64 and macOS on Apple Silicon; other editors, and the command line, use the one installed with OrthoDocs. It speaks LSP over stdin/stdout and currently provides:
-
-- syntax errors, reported while typing;
-- unknown modules and functions (warnings), checked against the definitions visible as OpenSCAD sees them, built-ins included. Files with an `include`/`use` not found anywhere are not checked, the missing path being reported instead;
-- duplicate definitions and parameters (warnings);
-- the document outline: variables, functions and modules, private and nested ones included, with their parameters;
-- documentation on hover: signature, annotation and parameters of variables, functions and modules (private and nested ones included), searched as OpenSCAD does in the document, in its includes and (functions and modules only) in its used packages. Functions and modules with the same name are told apart by the grammar, named arguments show the documentation of the parameter they set, the cross-references of the annotations (`name()`, `name{}`, `variable name`) are links to their definitions and, with `--doc-root`, their images are shown;
-- go to definition, in the same file or in another one, private and nested definitions included;
-- semantic highlighting: functions, modules, parameters and variables told apart as OpenSCAD sees them, built-ins and deprecated built-ins marked.
-
-### Source analysis
-
-The server does not look at the open file alone: it follows its `include` and `use` statements, with the same search order and visibility rules as OpenSCAD. A file is searched next to the including one, then in the library directories: the `--lib-path` ones, `OPENSCADPATH`, the OpenSCAD user library directory (i.e. `~/.local/share/OpenSCAD/libraries`) and the libraries installed with OpenSCAD. Libraries outside the source tree, like [NopSCADlib](https://github.com/nophead/NopSCADlib) used by OFL, are followed too:
-
-- `include` is textual and transitive: everything in the included file becomes visible, together with what that file includes;
-- `use` brings in functions and modules only, and is not transitive;
-- nested definitions are visible only inside the block that contains them.
-
-A name is then checked against what OpenSCAD would actually see at that point, not against every definition in the project. This finds real errors that OpenSCAD reports only at run time, and only on the code paths that are executed. On [OFL](https://github.com/ggabbiani/OFL) it found:
-
-- a module that used a function visible only through an `include` of the caller, so it failed when used from another file;
-- calls to a function that was not defined anywhere;
-- a function with the same parameter declared twice, where OpenSCAD silently keeps the last one.
-
-When the scope can't be fully known (an `include`/`use` not found anywhere, or a dependency with syntax errors) the unknown names are not reported, to avoid false warnings.
-
-For VSCodium and VS Code there is the *OrthoDocs for OpenSCAD* extension, attached to every release, that also opens the edited file in OpenSCAD for the preview (F5): see [Installing the extension](INSTALL.md#vscodium--vs-code-extension).
-
-The editor starts it. The source root is the workspace folder received from the editor, unless `--src-root` is given. With the `--src-root` and `--doc-root` used to generate the documentation, the hover also shows the images of the annotations: as in the generated documentation, their relative paths are relative to the generated page. For [OFL](https://github.com/ggabbiani/OFL), whose workspace folder is the repository root:
-
-    orthodocs-lsp --src-root lib/OFL --doc-root docs/api-docs
-
-| Option             | Description
-| ------------------ | -----------
-| -d,--doc-root      | **OPTION** - Same as `orthodocs`: the document tree root, where the relative image paths of the annotations are resolved from (no images in the hover when missing)
-| --decorations      | **OPTION** - Same as `orthodocs`
-| -h,--help          | **FLAG** - Print the help message and exit
-| --lib-path         | **OPTION** - Library directory searched for `include`/`use` files, before `OPENSCADPATH` and the OpenSCAD library directories (repeatable)
-| -o,--orthodox      | **FLAG** - Same as `orthodocs`
-| --unorthodox       | **FLAG** - Same as `orthodocs`
-| -p,--private       | **OPTION** - Same as `orthodocs`: the prefix of the private items, left out of the generated documentation but not of the editor features
-| -s,--src-root      | **OPTION** - Same as `orthodocs`: the source tree root (default: the workspace folder received from the editor)
-| -V,--verbosity     | **OPTION** - Same as `orthodocs`: the messages go to stderr, stdout being reserved to the protocol
-| -v,--version       | **FLAG** - Display program version information and exit
-
-## Project status
-
-The list of features expected in the v1 release with their current status:
-
-| Feature                   | Status
-| ------------------------- | ------
-| [admonitions](https://www.markdownguide.org/hacks/#admonitions)| ✔
-| comment styles            | ✔
-| cross-reference           | ✔
-| dependency graphs         | ✔
-| global values             | ✔
-| source license detection  | ✔
-| table of contents         | ✔
-
-## Supported OSs
-
-| OS            | Build | Run   | Package
-| ------------- | ----- | ---   | -------
-| Fedora Linux  | ✔    | ✔    | ✔
-| macOS         | ✔    | ✔    | ✔
-| Ubuntu Linux  | ✔    | ✔    | ✔
-| Windows       | ✔    | ✔    | ✔
+@PROJECT_NAME@ is licensed under the [GNU General Public License v3.0 or later](https://github.com/ggabbiani/orthodocs/blob/trunk/LICENSE). See also the [credits](https://github.com/ggabbiani/orthodocs/blob/trunk/credits.md).
