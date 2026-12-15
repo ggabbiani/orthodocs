@@ -11,7 +11,6 @@
 
 #cmakedefine ODOX_LANGUAGE_SCAD
 #cmakedefine ODOX_WRITER_MARKDOWN
-#cmakedefine ODOX_SCAD_VISITORS
 #cmakedefine ODOX_DOT_GRAPH
 
 #define ODOX_XSTR(x)    ODOX_STR(x)

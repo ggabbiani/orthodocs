@@ -10,9 +10,6 @@
 
 // private
 #include "listener.h"
-#ifdef ODOX_SCAD_VISITORS
-#include "visitor.h"
-#endif // ODOX_SCAD_VISITORS
 
 // public
 #include <scad/extension.h>
@@ -172,8 +169,6 @@ Document::Owner Extension::parse(const fs::path &source, string_view text, Docum
   if (parser.getNumberOfSyntaxErrors())
     return nullptr;
 
-#ifndef ODOX_SCAD_VISITORS
-
   // source parse listener
   Listener  listener(source,&tokens,id,graph);
   // parse tree depth-first traverse
@@ -181,14 +176,6 @@ Document::Owner Extension::parse(const fs::path &source, string_view text, Docum
   // creation of the document
   walker.walk(&listener,tree);
   return listener.releaseDocument();
-
-#else // ODOX_SCAD_VISITORS
-
-  Visitor visitor(source,&tokens);
-  visitor.visitPkg(tree);
-  return visitor.releaseDocument();
-
-#endif // ODOX_SCAD_VISITORS
 }
 
 const char *Extension::sourcePostfix() const {

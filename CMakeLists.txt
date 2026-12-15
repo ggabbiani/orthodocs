@@ -41,7 +41,6 @@ cmake_dependent_option(ODOX_OTHER_TESTS "More experimental tests" ON "ODOX_TESTS
 cmake_dependent_option(ODOX_UNIT_TESTS  "Unit tests"              ON "ODOX_TESTS" OFF)
 
 option(ODOX_EXPERIMENTAL                  "Incomplete features"   OFF )
-cmake_dependent_option(ODOX_SCAD_VISITORS "Alternative AST walkers"             OFF "ODOX_EXPERIMENTAL" OFF)
 cmake_dependent_option(ODOX_DOT_GRAPH     "Alternative graph via dot/graphviz"  OFF "ODOX_EXPERIMENTAL" OFF)
 
 ###############################################################################

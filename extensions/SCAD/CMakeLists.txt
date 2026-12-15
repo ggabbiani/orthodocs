@@ -5,7 +5,7 @@
 antlr_target(${LEXER} ${LEXER}.g4 LEXER PACKAGE scad)
 antlr_target(${PARSER}
   ${PARSER}.g4
-  PARSER LISTENER VISITOR
+  PARSER LISTENER
   PACKAGE scad
   DEPENDS_ANTLR ${LEXER}
   COMPILE_FLAGS -lib ${ANTLR_${LEXER}_OUTPUT_DIR}
@@ -18,7 +18,6 @@ add_library(${LANGUAGE_LIB} STATIC
   src/document.cpp
   src/extension.cpp
   src/listener.cpp
-  $<$<BOOL:${ODOX_SCAD_VISITORS}>:src/visitor.cpp>
   ${ANTLR_${LEXER}_CXX_OUTPUTS}
   ${ANTLR_${PARSER}_CXX_OUTPUTS}
 )
