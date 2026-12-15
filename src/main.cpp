@@ -134,15 +134,16 @@ int main(int argc, const char *argv[]) {
     app.add_option(cli::private_prefix.name, cli::private_prefix.value, cli::private_prefix.desc)
       ->default_val(cli::private_prefix.defaultValue);
     app.set_version_flag(cli::version.name, cli::version.desc);
+    // the levels are listed by the description: no validator text in the help
     app.add_option(cli::verbosity.name,cli::verbosity.value,cli::verbosity.desc)
-      ->transform(CLI::CheckedTransformer(cli::verbosity.map))
+      ->transform(CLI::CheckedTransformer(cli::verbosity.map).description(""))
+      ->type_name("LEVEL")
       ->default_val(cli::verbosity.defaultValue);
-    app.add_flag(cli::orthodox.name, cli::orthodox.value, cli::orthodox.desc)
-      ->default_val(cli::orthodox.defaultValue);
+    // flags take their default from cli:: (no '[1]' in the help)
+    app.add_flag(cli::orthodox.name, cli::orthodox.value, cli::orthodox.desc);
     app.add_option(cli::dataDir.name, cli::dataDir.value, cli::dataDir.desc)
       ->check(CLI::ExistingDirectory);
-    app.add_flag(cli::noProgress.name, cli::noProgress.value, cli::noProgress.desc)
-      ->default_val(cli::noProgress.defaultValue);
+    app.add_flag(cli::noProgress.name, cli::noProgress.value, cli::noProgress.desc);
 
     sources_opt->needs(sroot_opt);
     graph_opt->needs(sroot_opt);

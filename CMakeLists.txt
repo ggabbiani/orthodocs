@@ -403,6 +403,24 @@ install(
 )
 
 ###############################################################################
+# option pages of the user documentation, from the --help of the executables:
+# versioned, rewritten at every build only when the options change (the CI
+# fails on a working tree left dirty by the build)
+add_custom_target(odox_help_pages ALL
+  COMMAND "${CMAKE_COMMAND}"
+    "-DEXE=$<TARGET_FILE:${ODOX}>" -DNAME=orthodocs
+    "-DOUT=${PROJECT_SOURCE_DIR}/docs/user/orthodocs-options.md"
+    -P "${PROJECT_SOURCE_DIR}/HelpPage.cmake"
+  COMMAND "${CMAKE_COMMAND}"
+    "-DEXE=$<TARGET_FILE:orthodocs-lsp>" -DNAME=orthodocs-lsp
+    "-DOUT=${PROJECT_SOURCE_DIR}/docs/user/orthodocs-lsp-options.md"
+    -P "${PROJECT_SOURCE_DIR}/HelpPage.cmake"
+  COMMENT "Option pages of the user documentation"
+  VERBATIM
+)
+add_dependencies(odox_help_pages ${ODOX} orthodocs-lsp)
+
+###############################################################################
 # wrapper
 include(config-wrapper.cmake)
 set_if(ODOX_WRAPPER

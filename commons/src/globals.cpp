@@ -23,7 +23,8 @@ const Flag noProgress{
   // name
   "--no-progress",
   // description
-  "when true no progress info is shown",
+  "do not show the progress bars: they are shown only when the output is a"
+  " terminal, and never with '--verbosity off'",
   // defaults
   false
 };
@@ -32,16 +33,16 @@ const Flag admonitions{
   // name
   "-a,--admonitions",
   // description
-  "when enabled any admonition found in annotations will be enriched with a"
-  " corresponding emoji"
+  "enrich the admonitions found in the annotations with the corresponding emoji"
 };
 
 const Env<fs::path> dataDir{
   // name
   "--data-dir",
   // description
-  "path to data directory, when not passed is retrieved from the environment"
-  " variable '" ODOX_DATADIR_ENV "'",
+  "data directory (the SPDX license lists): when missing, it is taken from the"
+  " environment variable '" ODOX_DATADIR_ENV "', set by the 'orthodocs' wrapper."
+  " Touch only if you know what you do",
   // environment variable name
   ODOX_DATADIR_ENV
 };
@@ -50,9 +51,8 @@ const Opt<std::string> decorations{
   // name
   "--decorations",
   // description
-  "prefix used inside comments to distinguish a simple comment from an annotation."
-  " Set to '' means no decorations, and all the comments are interpreted as"
-  " annotations.",
+  "prefix marking a comment as an annotation, i.e. '!' in '//!' and '/*!'. When"
+  " empty (''), every comment is an annotation",
   // default
   "!"
 };
@@ -61,37 +61,39 @@ const Opt<fs::path> docRoot{
   // name
   "-d,--doc-root",
   // description
-  "document tree root - either an absolute or current directory relative path"
+  "document tree root, absolute or relative to the current directory: created"
+  " when missing"
 };
 
 const Opt<fs::path> srcRoot{
   // name
   "-s,--src-root",
   // description
-  "source tree root - either an absolute or current directory relative path"
+  "source tree root, an existing directory, absolute or relative to the current"
+  " directory"
 };
 
 const Opt<FileSet> sources{
   // name
   "sources",
   // description
-  "«source root» sub-trees and/or files - either as absolute or «source root»"
-  " relative path. If missing all the «source root» content sources will be"
-  " scanned"
+  "files and sub-trees of the source tree to document, absolute or relative to"
+  " the source tree root. When missing, every source under the source tree root"
+  " is documented"
 };
 
 const Flag toc{
   // name
   "-t,--toc",
   // description
-  "generate a Table of Contents in the document tree root"
+  "generate a Table of Contents (toc.md) in the document tree root"
 };
 
 const Opt<vector<string>> ignorePrefix{
   // name
   "-i,--ignore-prefix",
   // description
-  "ignore this package prefix in the Table of Contents sort"
+  "package name prefix ignored when sorting the Table of Contents (repeatable)"
 };
 
 string prefixAbbreviation(const string &name) {
@@ -110,8 +112,8 @@ const Opt<string> pkg_deps{
   // name
   "--pd,--pkg-deps",
   // description
-  "set package dependencies representation by text list or by a dependency graph"
-  " (default TEXT)",
+  "package dependencies representation: 'text' (a list of the included and used"
+  " packages) or 'graph' (a Mermaid graph). 'svg' is accepted and gives the list",
   // default
   "text"
 };
@@ -120,15 +122,16 @@ const Opt<FileSet> graphs{
   // name
   "-g,--graphs",
   // description
-  "list of root relative directories where placing graphs"
+  "directories of the source tree, relative to its root, where a dependency graph"
+  " of their packages is written"
 };
 
 const Opt<std::string> private_prefix{
   // name
   "-p,--private",
   // descritption
-  "prefix used for private (not to be documented) IDs (variable, function, module"
-  " or whatever)",
+  "prefix of the private names (variables, functions and modules), left out of"
+  " the documentation",
   // defaults
   "__"
 };
@@ -148,7 +151,7 @@ const Map<Verbosity> verbosity{
   // name
   "-V,--verbosity",
   // description
-  "set spdlog verbosity",
+  "message verbosity: trace, debug, info, warn, error, critical or off",
   // map
   {
     {"trace",     Verbosity::trace    },
@@ -167,7 +170,8 @@ const Flag orthodox{
   // name
   "-o,--orthodox,!--unorthodox",
   // description
-  "comments for parameters are preceding their formal definition",
+  "parameter annotations precede the parameter (--orthodox, the default) or follow"
+  " it (--unorthodox)",
   // defaults
   true
 };

@@ -18,10 +18,11 @@ Report bugs and propose features in the [issue tracker](https://github.com/ggabb
 - The SCAD grammar must accept exactly what OpenSCAD accepts, no more and no less: the reference is a recent OpenSCAD nightly. A construct can be checked with `openscad -o out.echo --export-format echo file.scad` (exit code 1 means a parse error).
 - Some files are generated: change their source instead.
 
-  | generated                    | source
-  | ---------------------------- | ------
-  | `README.md`                  | `README.md.in` (refreshed when CMake configures)
-  | `lsp/builtins/builtins.scad` | `bin/builtins.py` (target `builtins`, see the [Developer notes](DEVELOPMENT.md#the-openscad-built-ins))
+  | generated                         | source
+  | --------------------------------- | ------
+  | `README.md`                       | `README.md.in` (refreshed when CMake configures)
+  | `lsp/builtins/builtins.scad`      | `bin/builtins.py` (target `builtins`, see the [Developer notes](DEVELOPMENT.md#the-openscad-built-ins))
+  | `docs/user/orthodocs-options.md`, `docs/user/orthodocs-lsp-options.md` | the option descriptions in `commons/src/globals.cpp`, `src/main.cpp` and `lsp/src/main.cpp` (refreshed at every build: commit them with the change)
 
 ## License
 

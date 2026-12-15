@@ -96,24 +96,28 @@ int main(int argc, const char *argv[]) {
   spdlog::set_pattern("%^[%l]%$ %v");
 
   // same options as the orthodocs command line
-  app.add_option(cli::srcRoot.name, cli::srcRoot.value, "source tree root, as for orthodocs (default: the workspace folder received with 'initialize')")
+  app.add_option(cli::srcRoot.name, cli::srcRoot.value, "source tree root, as for orthodocs (default: the workspace folder received from the editor)")
     ->check(CLI::ExistingDirectory);
-  app.add_option(cli::docRoot.name, cli::docRoot.value, "document tree root, as for orthodocs: the relative image paths of the annotations are resolved from the pages generated there")
+  app.add_option(cli::docRoot.name, cli::docRoot.value, "document tree root, as for orthodocs: the relative image paths of the annotations are resolved from the pages generated there (no images in the hover when missing)")
     ->check(CLI::ExistingDirectory);
   app.add_option(cli::decorations.name, cli::decorations.value, cli::decorations.desc)
     ->default_val(cli::decorations.defaultValue);
   app.add_option(cli::private_prefix.name, cli::private_prefix.value, cli::private_prefix.desc)
     ->default_val(cli::private_prefix.defaultValue);
-  app.add_flag(cli::orthodox.name, cli::orthodox.value, cli::orthodox.desc)
-    ->default_val(cli::orthodox.defaultValue);
-  app.add_option(cli::verbosity.name,cli::verbosity.value,cli::verbosity.desc)
-    ->transform(CLI::CheckedTransformer(cli::verbosity.map))
+  // flags take their default from cli:: (no '[1]' in the help)
+  app.add_flag(cli::orthodox.name, cli::orthodox.value, cli::orthodox.desc);
+  // the levels are listed by the description: no validator text in the help
+  app.add_option(cli::verbosity.name,cli::verbosity.value,string(cli::verbosity.desc)+". The messages go to stderr, stdout being reserved to the protocol")
+    ->transform(CLI::CheckedTransformer(cli::verbosity.map).description(""))
+    ->type_name("LEVEL")
     ->default_val(cli::verbosity.defaultValue);
   vector<string> libPaths;
-  app.add_option("--lib-path",libPaths,"directory searched for include/use files, before OPENSCADPATH and the OpenSCAD library directories (repeatable)");
+  app.add_option("--lib-path",libPaths,"library directory searched for the include/use files, before OPENSCADPATH and the OpenSCAD library directories (repeatable)");
   string builtins;
+  // tests only: not in the help
   app.add_option("--builtins",builtins,"OpenSCAD built-ins file read in place of the compiled in one (tests)")
-    ->check(CLI::ExistingFile);
+    ->check(CLI::ExistingFile)
+    ->group("");
   app.set_version_flag(cli::version.name, "orthodocs-lsp version " ODOX_BUILD_VERSION " commit " ODOX_VERSION_COMMIT);
 
   try {
