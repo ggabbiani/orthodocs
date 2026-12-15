@@ -2,6 +2,14 @@
 
 The changes visible from the editor: the extension and the `orthodocs-lsp` language server it starts. The extension has the same version as OrthoDocs: the full notes of every version are in the [OrthoDocs releases](https://github.com/ggabbiani/orthodocs/releases).
 
+## 2.0.1
+
+2.0.0 was never released.
+
+- **Annotations with no decoration**: with `orthodocs.decorations` empty, every comment in a documentation position is an annotation, and the hover now shows the decorated ones too: `//!`, `///`, `/*!` and `/**` comments are read as plain ones, without the decoration in the text.
+- **Statements and module children as in OpenSCAD**: `use` only at file level, statement blocks `{ … }` with no scope of their own, no definitions inside a module child, `for`, `let`, `assert`, `echo` and `each` as ordinary module names. Sources that OpenSCAD rejects are now reported as syntax errors, and the variables of a child block are local to it.
+- **User guides**: the [annotations](https://github.com/ggabbiani/orthodocs/blob/trunk/docs/user/annotations.md) and the [editor support](https://github.com/ggabbiani/orthodocs/blob/trunk/docs/user/editor.md) are documented in the new user guides, and the [language server options](https://github.com/ggabbiani/orthodocs/blob/trunk/docs/user/orthodocs-lsp-options.md) in a page generated from its `--help`.
+
 ## 1.12.0
 
 - **Server bundled**: the packages for Linux x64, Windows x64 and macOS on Apple Silicon bundle `orthodocs-lsp`, so nothing else needs to be installed. On any other platform, the generic package uses the installed OrthoDocs. See [Installing the extension](https://github.com/ggabbiani/orthodocs/blob/trunk/INSTALL.md#vscodium--vs-code-extension).
