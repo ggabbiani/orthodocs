@@ -129,7 +129,7 @@ A note, tip, warning, caution or important line, written in bold:
  */
 ```
 
-With the `--admonitions` option, `orthodocs` puts the corresponding emoji in front of them (`:memo:`, `:bulb:`, `:warning:`, `:caution:`, `:important:`): GitHub shows them, mkdocs needs an emoji extension (see [Publishing with mkdocs](generator.md#publishing-with-mkdocs)).
+With the `--admonitions` option, `orthodocs` puts the corresponding emoji in front of them (`:memo:`, `:bulb:`, `:warning:`, `:caution:`, `:important:`): GitHub shows them, mkdocs needs an emoji extension (see [With mkdocs](generator.md#with-mkdocs)).
 
 ### Images
 

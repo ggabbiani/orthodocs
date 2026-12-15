@@ -36,6 +36,11 @@ OPTIONS:
                               package dependencies representation: 'text' (a list of the
                               included and used packages) or 'graph' (a Mermaid graph). 'svg'
                               is accepted and gives the list
+          --heading-ids TEXT:{github,explicit} [github]
+                              heading anchors: 'github' (the default) for the GitHub Markdown
+                              renderer, where links use the anchors GitHub computes from the
+                              heading text; 'explicit' for mkdocs with its 'attr_list'
+                              extension, where every heading carries an explicit '{#id}'
   -g,     --graphs TEXT:PATH(existing) ... Needs: --src-root
                               directories of the source tree, relative to its root, where a
                               dependency graph of their packages is written

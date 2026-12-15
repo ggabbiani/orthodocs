@@ -9,6 +9,7 @@
  */
 
 #include "extension.h"
+#include "github_slug.h"
 #include "graph.h"
 
 #include <commons/bar.h>
@@ -19,6 +20,7 @@
 
 #include <cassert>
 #include <fstream>
+#include <sstream>
 
 using namespace std;
 namespace fs=std::filesystem;
@@ -64,6 +66,57 @@ string headingId(string_view s) {
   while (!result.empty() && result.back()=='-') // rule 5
     result.pop_back();
   return result;
+}
+
+/*
+ * a heading text for the GitHub renderer: '_' escaped, so that a name like
+ * '_x_' is not rendered (and slugged) as emphasis
+ */
+string escaped(string_view text) {
+  string result;
+  result.reserve(text.size()+4);
+  for (auto c: text) {
+    if (c=='_')
+      result.push_back('\\');
+    result.push_back(c);
+  }
+  return result;
+}
+
+/*
+ * calls «visit(text)» for every ATX heading ('#' to '######') of the Markdown
+ * «text» of an annotation, outside the fenced code blocks
+ */
+void annotationHeadings(const string &text, const function<void(const string&)> &visit) {
+  istringstream in(text);
+  string line;
+  string fence;   // the open fence, empty when none
+  while (getline(in,line)) {
+    auto start = line.find_first_not_of(' ');
+    if (start==string::npos || start>3)
+      continue;
+    auto rest = string_view(line).substr(start);
+    if (rest.substr(0,3)=="```" || rest.substr(0,3)=="~~~") {
+      auto marker = string(rest.substr(0,3));
+      if (fence.empty())
+        fence = marker;
+      else if (fence==marker)
+        fence.clear();
+      continue;
+    }
+    if (!fence.empty())
+      continue;
+    auto hashes = rest.find_first_not_of('#');
+    if (hashes==0 || hashes>6 || (hashes!=string_view::npos && rest[hashes]!=' ' && rest[hashes]!='\t'))
+      continue;
+    string heading = hashes==string_view::npos ? string() : trim(string(rest.substr(hashes)));
+    // an optional closing sequence of '#'
+    if (auto closing=heading.find_last_not_of('#'); closing!=string::npos && closing+1<heading.size() && (heading[closing]==' ' || heading[closing]=='\t'))
+      heading = trim(heading.substr(0,closing));
+    else if (closing==string::npos)
+      heading.clear();
+    visit(heading);
+  }
 }
 
 /*
@@ -139,6 +192,51 @@ namespace markdown {
 
 Extension::Extension(Dictionary &dict,const language::Extension *lang)
   : writer::Extension(ID,dict,lang->vocabulary(),lang) {
+}
+
+bool Extension::github() {
+  return cli::headingIds()=="github";
+}
+
+void Extension::headings(const Document &doc, const function<void(const string&,const Item*)> &visit) const {
+  auto annotation = [&visit] (const Annotation &a) {
+    if (!a.empty())
+      annotationHeadings(a.data(),[&visit] (const string &text) {visit(text,nullptr);});
+  };
+  // the same headings, in the same order, as save()
+  auto *pkg = (Package*)Document::Header<Package>(doc);
+  visit("package "+pkg->name,pkg);
+  if ((pkg->includes.size() || pkg->uses.size()) && boost::iequals(cli::pkg_deps(),"graph"))
+    visit("Dependencies",nullptr);
+  annotation(pkg->annotation);
+  auto topic = [&visit,&annotation] (const auto &t) {
+    if (t.items.empty())
+      return;
+    visit(t.title,nullptr);
+    for (const auto *item: t.items) {
+      visit(item->type+' '+item->name,item);
+      annotation(item->annotation);
+      for (const auto &param: item->parameters)
+        annotation(param->annotation);
+    }
+  };
+  topic(Document::Topic<Variable> (doc,"Variables"));
+  topic(Document::Topic<Function> (doc,"Functions"));
+  topic(Document::Topic<Module>   (doc,"Modules"));
+}
+
+void Extension::prepare(const DocumentList &docs) {
+  _anchors.clear();
+  if (!github())
+    return;
+  for (const auto &doc: docs) {
+    github::Slugger slugger;
+    headings(*doc,[this,&slugger] (const string &text, const Item *item) {
+      auto anchor = slugger.unique(text);
+      if (item)
+        _anchors.emplace(item,anchor);
+    });
+  }
 }
 
 void Extension::save(const Document &doc) {
@@ -375,7 +473,7 @@ std::string Extension::BR() const {
 std::string Extension::H(const std::string &text,int level) const {
   string prefix;
   prefix.append(level,'#');
-  return prefix + ' ' + text + " {#" + headingId(text) + "}\n";
+  return github() ? prefix + ' ' + escaped(text) + '\n' : prefix + ' ' + text + " {#" + headingId(text) + "}\n";
 }
 
 std::string Extension::H(char c,int level) const {
@@ -442,7 +540,13 @@ void Extension::graphs(const ToC &toc, const FileSet &dirs) {
 }
 
 string Extension::reference(const Item *item, const fs::path *document_source) const {
-  auto id       = headingId(item->type+' '+item->name);
+  string id;
+  if (!github())
+    id = headingId(item->type+' '+item->name);
+  else if (auto i=_anchors.find(item); i!=_anchors.end())
+    id = i->second;
+  else  // not a documented item: no duplicate suffix known
+    id = github::slug(item->type+' '+item->name);
   auto package  = dynamic_cast<const Package*>(item);
   if (!package)
     package = dynamic_cast<const Package*>(item->parent);
@@ -452,7 +556,10 @@ string Extension::reference(const Item *item, const fs::path *document_source) c
     return "#"+id;
   else {
     auto base = document_source->parent_path();
-    auto link = base.empty() ? package->path : fs::relative(package->path,base);
+    // lexical: fs::relative() goes through weakly_canonical(), which leaves a
+    // path relative when its first element doesn't exist in the current
+    // directory, and then gives an empty result (i.e. 'sub' → 'dollar.scad')
+    auto link = base.empty() ? package->path : package->path.lexically_relative(base);
     return (link.parent_path()/package->path.stem()).string()+".md#"+id;
   }
 }

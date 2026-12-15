@@ -1,0 +1,189 @@
+{
+ "generator": "github-slugger 2.0.0, Node.js v22.23.4",
+ "groups": [
+  [
+   [
+    "package shapes",
+    "package-shapes"
+   ],
+   [
+    "Dependencies",
+    "dependencies"
+   ],
+   [
+    "Variables",
+    "variables"
+   ],
+   [
+    "variable $x",
+    "variable-x"
+   ],
+   [
+    "variable x",
+    "variable-x-1"
+   ],
+   [
+    "variable X",
+    "variable-x-2"
+   ],
+   [
+    "variable $X",
+    "variable-x-3"
+   ],
+   [
+    "Functions",
+    "functions"
+   ],
+   [
+    "function $f",
+    "function-f"
+   ],
+   [
+    "function f",
+    "function-f-1"
+   ],
+   [
+    "Modules",
+    "modules"
+   ],
+   [
+    "module f",
+    "module-f"
+   ],
+   [
+    "module F",
+    "module-f-1"
+   ]
+  ],
+  [
+   [
+    "package foundation/2d-engine",
+    "package-foundation2d-engine"
+   ],
+   [
+    "package dir/sub/b",
+    "package-dirsubb"
+   ],
+   [
+    "variable FL_2D",
+    "variable-fl_2d"
+   ],
+   [
+    "function fl_2d_frame",
+    "function-fl_2d_frame"
+   ]
+  ],
+  [
+   [
+    "Table of Contents",
+    "table-of-contents"
+   ],
+   [
+    "$",
+    ""
+   ],
+   [
+    "2",
+    "2"
+   ],
+   [
+    "A",
+    "a"
+   ],
+   [
+    "B",
+    "b"
+   ],
+   [
+    "_",
+    "_"
+   ]
+  ],
+  [
+   [
+    "variable x",
+    "variable-x"
+   ],
+   [
+    "variable x",
+    "variable-x-1"
+   ],
+   [
+    "variable x-1",
+    "variable-x-1-1"
+   ],
+   [
+    "variable x",
+    "variable-x-2"
+   ],
+   [
+    "variable x-1",
+    "variable-x-1-2"
+   ]
+  ],
+  [
+   [
+    "variable città",
+    "variable-città"
+   ],
+   [
+    "variable Ñandú",
+    "variable-ñandú"
+   ],
+   [
+    "variable Straße",
+    "variable-straße"
+   ],
+   [
+    "variable İstanbul",
+    "variable-i̇stanbul"
+   ],
+   [
+    "variable ΔΩ",
+    "variable-δω"
+   ],
+   [
+    "function 変数",
+    "function-変数"
+   ],
+   [
+    "module «quoted»",
+    "module-quoted"
+   ],
+   [
+    "variable 😀x",
+    "variable-x"
+   ],
+   [
+    "variable x·y",
+    "variable-xy"
+   ],
+   [
+    "variable ǅ",
+    "variable-ǆ"
+   ],
+   [
+    "variable ＡＢ",
+    "variable-ａｂ"
+   ]
+  ],
+  [
+   [
+    "a  b",
+    "a--b"
+   ],
+   [
+    " leading",
+    "-leading"
+   ],
+   [
+    "trailing ",
+    "trailing-"
+   ],
+   [
+    "tab\there",
+    "tabhere"
+   ]
+  ]
+ ]
+}

@@ -134,47 +134,59 @@ cmake_print_variables(
   Boost_LIBRARIES
 )
 
+# GitHub heading slugs against github-slugger (vectors from github-slug/generate.mjs)
+boost_test(NAME GithubSlug
+  SOURCES
+    ut-github-slug.cpp
+  INCLUDES
+    ${PROJECT_SOURCE_DIR}/extensions/${WRITER}/src
+  LIBS
+    ${WRITER_LIB}
+    nlohmann_json::nlohmann_json
+)
+target_compile_definitions(ut-githubslug PRIVATE "ODOX_SLUG_VECTORS=\"${CMAKE_CURRENT_SOURCE_DIR}/github-slug/vectors.json\"")
+
 if (Python_FOUND)
   doc_test(NAME ortho-lib-defdecorations
     SOURCES docu-styles/ortho/lib-defdecorations
     COMPARE docu-styles/results/annotated
-    OPTIONS "--toc --pkg-deps graph --ignore-prefix $<IF:$<BOOL:${CMAKE_HOST_UNIX}>,'\$',$> --graphs ."
+    OPTIONS "--heading-ids explicit --toc --pkg-deps graph --ignore-prefix $<IF:$<BOOL:${CMAKE_HOST_UNIX}>,'\$',$> --graphs ."
   )
   doc_test(NAME ortho-lib-custom-decorations
     SOURCES docu-styles/ortho/lib-custom-decorations
     COMPARE docu-styles/results/annotated
-    OPTIONS "--toc --pkg-deps graph --ignore-prefix $<IF:$<BOOL:${CMAKE_HOST_UNIX}>,'\$',$> --decorations \"@\" --graphs ."
+    OPTIONS "--heading-ids explicit --toc --pkg-deps graph --ignore-prefix $<IF:$<BOOL:${CMAKE_HOST_UNIX}>,'\$',$> --decorations \"@\" --graphs ."
   )
   doc_test(NAME ortho-lib-nocomments
     SOURCES docu-styles/ortho/lib-nocomments
     COMPARE docu-styles/results/no-annotations
-    OPTIONS "--toc --pkg-deps graph --ignore-prefix $<IF:$<BOOL:${CMAKE_HOST_UNIX}>,'\$',$> --graphs ."
+    OPTIONS "--heading-ids explicit --toc --pkg-deps graph --ignore-prefix $<IF:$<BOOL:${CMAKE_HOST_UNIX}>,'\$',$> --graphs ."
   )
   doc_test(NAME ortho-lib-nodecorations
     SOURCES docu-styles/ortho/lib-nodecorations
     COMPARE docu-styles/results/annotated
-    OPTIONS "--toc --pkg-deps graph --ignore-prefix $<IF:$<BOOL:${CMAKE_HOST_UNIX}>,'\$',$> --decorations \"\" --graphs ."
+    OPTIONS "--heading-ids explicit --toc --pkg-deps graph --ignore-prefix $<IF:$<BOOL:${CMAKE_HOST_UNIX}>,'\$',$> --decorations \"\" --graphs ."
   )
 
   doc_test(NAME unortho-lib-defdecorations
     SOURCES docu-styles/unortho/lib-defdecorations
     COMPARE docu-styles/results/annotated
-    OPTIONS "--toc --pkg-deps graph --ignore-prefix $<IF:$<BOOL:${CMAKE_HOST_UNIX}>,'\$',$> --unorthodox --graphs ."
+    OPTIONS "--heading-ids explicit --toc --pkg-deps graph --ignore-prefix $<IF:$<BOOL:${CMAKE_HOST_UNIX}>,'\$',$> --unorthodox --graphs ."
   )
   doc_test(NAME unortho-lib-custom-decorations
     SOURCES docu-styles/unortho/lib-custom-decorations
     COMPARE docu-styles/results/annotated
-    OPTIONS "--toc --pkg-deps graph --ignore-prefix $<IF:$<BOOL:${CMAKE_HOST_UNIX}>,'\$',$> --unorthodox --decorations \"@\" --graphs ."
+    OPTIONS "--heading-ids explicit --toc --pkg-deps graph --ignore-prefix $<IF:$<BOOL:${CMAKE_HOST_UNIX}>,'\$',$> --unorthodox --decorations \"@\" --graphs ."
   )
   doc_test(NAME unortho-lib-nocomments
     SOURCES docu-styles/unortho/lib-nocomments
     COMPARE docu-styles/results/no-annotations
-    OPTIONS "--toc --pkg-deps graph --ignore-prefix $<IF:$<BOOL:${CMAKE_HOST_UNIX}>,'\$',$> --unorthodox --graphs ."
+    OPTIONS "--heading-ids explicit --toc --pkg-deps graph --ignore-prefix $<IF:$<BOOL:${CMAKE_HOST_UNIX}>,'\$',$> --unorthodox --graphs ."
   )
   doc_test(NAME unortho-lib-nodecorations
     SOURCES docu-styles/unortho/lib-nodecorations
     COMPARE docu-styles/results/annotated
-    OPTIONS "--toc --pkg-deps graph --ignore-prefix $<IF:$<BOOL:${CMAKE_HOST_UNIX}>,'\$',$> --unorthodox --decorations \"\" --graphs ."
+    OPTIONS "--heading-ids explicit --toc --pkg-deps graph --ignore-prefix $<IF:$<BOOL:${CMAKE_HOST_UNIX}>,'\$',$> --unorthodox --decorations \"\" --graphs ."
   )
 
   # xref scanning of annotations: references must not be skipped (all five
@@ -182,6 +194,7 @@ if (Python_FOUND)
   doc_test(NAME xref-annotations
     SOURCES xref/src
     COMPARE xref/results
+    OPTIONS "--heading-ids explicit"
   )
 
   # deterministic heading ids: every heading carries an explicit {#id} where
@@ -189,12 +202,30 @@ if (Python_FOUND)
   doc_test(NAME anchors
     SOURCES anchors/src
     COMPARE anchors/results
+    OPTIONS "--heading-ids explicit --toc"
+  )
+
+  # GitHub heading anchors (the default): no explicit ids, links with the
+  # GitHub slugs, '-N' suffixes for the duplicates in page order ($x, x, X, $X
+  # and a heading inside an annotation), '_' escaped in the headings, links
+  # from a sub-directory page to the root (checked against github-slugger)
+  doc_test(NAME github-anchors
+    SOURCES github-anchors/src
+    COMPARE github-anchors/results
     OPTIONS "--toc"
+  )
+  # the same sources with explicit ids: links from a sub-directory page to the
+  # root keep their '../'
+  doc_test(NAME explicit-anchors
+    SOURCES github-anchors/src
+    COMPARE github-anchors/results-explicit
+    OPTIONS "--heading-ids explicit --toc"
   )
 
   # multi-line string defaults must stay inside their indented code block
   doc_test(NAME multiline-defaults
     SOURCES defaults/src
     COMPARE defaults/results
+    OPTIONS "--heading-ids explicit"
   )
   endif()

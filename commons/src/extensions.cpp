@@ -56,6 +56,7 @@ Document::Owner Extension::parse(const filesystem::path &source, Document::Id id
 namespace writer {
 
 void Extension::save(const ::Document::List &docs) {
+  prepare(docs);
   ::Bar bar(docs,"documents saved");
   for(const auto &doc: docs) {
     bar.status(doc->source.string());

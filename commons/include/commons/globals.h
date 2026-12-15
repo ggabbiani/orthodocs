@@ -187,6 +187,14 @@ extern std::string prefixAbbreviation(const std::string &name);
  */
 extern const Opt<std::string> pkg_deps;
 /**
+ * how the heading anchors of the generated Markdown are made:
+ *
+ * - github (default): no explicit id, the links use the slugs GitHub computes
+ *   from the heading text;
+ * - explicit: an explicit '{#id}' on every heading (mkdocs 'attr_list').
+ */
+extern const Opt<std::string> headingIds;
+/**
  * set of directory for partial dependencies graphs
  */
 extern const Opt<FileSet>     graphs;

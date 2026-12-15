@@ -131,6 +131,12 @@ public:
    */
   void save(const DocumentList &docs);
   /**
+   * called with every document before any is written: a writer whose
+   * references depend on the other documents (i.e. their headings) gathers
+   * them here
+   */
+  virtual void prepare(const DocumentList &docs) {}
+  /**
    * write a document in the concrete instance native format
    */
   virtual void save(const Document &doc) = 0;

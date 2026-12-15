@@ -8,7 +8,7 @@
 
 @PROJECT_NAME@ reads OpenSCAD sources, with or without annotations, and gives you:
 
-- **the documentation of your library**: `orthodocs` writes a Markdown page for every source file, with its variables, functions and modules, their parameters and defaults, your annotations, cross-references, dependency graphs and a table of contents, ready to publish with [mkdocs](https://www.mkdocs.org/);
+- **the documentation of your library**: `orthodocs` writes a Markdown page for every source file, with its variables, functions and modules, their parameters and defaults, your annotations, cross-references, dependency graphs and a table of contents, ready for GitHub or, with `--heading-ids explicit`, for [mkdocs](https://www.mkdocs.org/);
 - **an OpenSCAD editor that knows your library**: the *OrthoDocs for OpenSCAD* extension for VSCodium and VS Code, through the `orthodocs-lsp` language server, shows syntax errors and unknown names as OpenSCAD sees them, the documentation on hover, go to definition, the outline and the semantic highlighting, and opens the file in OpenSCAD for the preview.
 
 Both read the same annotations with the same parser. For an example of the generated documentation see the [OFL documentation](https://ggabbiani.github.io/OFL/main/api-docs/toc/).

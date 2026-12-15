@@ -12,6 +12,9 @@
 #include <scad/document.h>
 #include <commons/extensions.h>
 
+#include <functional>
+#include <map>
+
 namespace markdown {
 
 class Extension : public writer::Extension {
@@ -32,6 +35,7 @@ public:
   static writer::Extension *builder(std::string_view writer_id,Dictionary &dict,const language::Extension *lang);
   Extension(Dictionary &dict,const language::Extension *lang);
 
+  void prepare(const DocumentList &docs) override;
   void save(const Document &doc) override;
   void save(const ToC &toc) override;
   void graphs(const ToC &toc, const FileSet &dirs) override;
@@ -41,6 +45,18 @@ public:
   std::string reference(const Item *item, const std::filesystem::path *document_source=nullptr) const override;
 
 private:
+  //! true when the heading anchors are the GitHub slugs (--heading-ids github)
+  static bool github();
+  /*
+   * calls «visit(text,item)» for every heading of the page of «document», in
+   * page order: «item» is the documented item, or nullptr for the other
+   * headings (topics, dependencies, headings inside the annotations)
+   */
+  void headings(const Document &document, const std::function<void(const std::string&,const Item*)> &visit) const;
+
+  // the GitHub anchors of the documented items, from prepare()
+  std::map<const Item*,std::string> _anchors;
+
   void graph(const Package &pkg, std::ostream &out) const;
   void subToc(const std::filesystem::path &document_source, const SubToC &sub, std::ostream &out, char current) const;
 

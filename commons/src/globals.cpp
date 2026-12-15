@@ -118,6 +118,18 @@ const Opt<string> pkg_deps{
   "text"
 };
 
+const Opt<string> headingIds{
+  // name
+  "--heading-ids",
+  // description
+  "heading anchors: 'github' (the default) for the GitHub Markdown renderer,"
+  " where links use the anchors GitHub computes from the heading text;"
+  " 'explicit' for mkdocs with its 'attr_list' extension, where every heading"
+  " carries an explicit '{#id}'",
+  // default
+  "github"
+};
+
 const Opt<FileSet> graphs{
   // name
   "-g,--graphs",

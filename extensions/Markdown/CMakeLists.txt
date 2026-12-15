@@ -17,6 +17,8 @@ endif()
 add_library(${WRITER_LIB} STATIC
   src/markdown/graph.cpp
   src/markdown/extension.cpp
+  src/markdown/github_slug.cpp
+  src/markdown/github_slug_data.cpp
 )
 set_target_properties(${WRITER_LIB}
   PROPERTIES

@@ -129,6 +129,9 @@ int main(int argc, const char *argv[]) {
     app.add_option(cli::pkg_deps.name, cli::pkg_deps.value, cli::pkg_deps.desc)
       ->check(CLI::IsMember({"graph", "text", "svg"}, CLI::ignore_case))
       ->default_val(cli::pkg_deps.defaultValue);
+    app.add_option(cli::headingIds.name, cli::headingIds.value, cli::headingIds.desc)
+      ->transform(CLI::IsMember({"github", "explicit"}, CLI::ignore_case))
+      ->default_val(cli::headingIds.defaultValue);
     auto graph_opt = app.add_option(cli::graphs.name, cli::graphs.value, cli::graphs.desc)
       ->transform(CLI::Validator(sroot_relative,"PATH(existing)"));
     app.add_option(cli::private_prefix.name, cli::private_prefix.value, cli::private_prefix.desc)

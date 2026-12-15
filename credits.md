@@ -12,6 +12,7 @@ the bundled sources or the npm dependencies of the VSCodium extension.
 - [JSON for Modern C++](https://github.com/nlohmann/json) (orthodocs-lsp) [^json]
 - [spdlog](https://github.com/gabime/spdlog) [^spdlog]
 - [UTF8-CPP](https://github.com/nemtrif/utfcpp) [^utfcpp]
+- [github-slugger](https://github.com/Flet/github-slugger): the data of the GitHub heading anchors is generated from it [^slugger]
 
 ## VSCodium extension
 
@@ -28,6 +29,7 @@ The license texts of the npm dependencies bundled in the extension are in its `T
 [^json]: [MIT license](https://github.com/nlohmann/json/blob/develop/LICENSE.MIT)
 [^spdlog]: [MIT license](https://github.com/gabime/spdlog/blob/v1.x/LICENSE)
 [^utfcpp]: [Boost Software License - Version 1.0](https://github.com/nemtrif/utfcpp/blob/master/LICENSE)
+[^slugger]: ISC license
 [^vscode-lsp]: [MIT license](https://github.com/microsoft/vscode-languageserver-node/blob/main/License.txt)
 [^semver]: [ISC license](https://github.com/npm/node-semver/blob/main/LICENSE)
 [^minimatch]: BlueOak-1.0.0 (minimatch, nonrecursive-glob-match), MIT (brace-expansion, balanced-match)
