@@ -50,7 +50,6 @@ jobs:
       # number of processors found in the hosting system
       run: |
         sudo apt update
-        sudo apt upgrade -y
         sudo apt install -y default-jdk libboost-all-dev lintian ninja-build
 
     - name: CMake configuration
