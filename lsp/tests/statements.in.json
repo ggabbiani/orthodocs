@@ -1,0 +1,13 @@
+[
+  {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"processId": null, "rootUri": "${SRC_ROOT}", "capabilities": {}}},
+  {"jsonrpc": "2.0", "method": "initialized", "params": {}},
+  {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "${SRC_ROOT}/statements.scad", "languageId": "scad", "version": 1, "text": "{ g = 1; }\necho(g);\ntranslate([1, 0, 0]) { t = 2; cube(t); }\nfor (i = [0:1]) let (k = i) cube(k);\nmodule m(p) { { q = p; } echo(q); }\neach(1) cube();\nassert(true, \"x\", 3) cube();\n"}}},
+  {"jsonrpc": "2.0", "id": 2, "method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "${SRC_ROOT}/statements.scad"}}},
+  {"jsonrpc": "2.0", "id": 3, "method": "textDocument/semanticTokens/full", "params": {"textDocument": {"uri": "${SRC_ROOT}/statements.scad"}}},
+  {"jsonrpc": "2.0", "id": 4, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/statements.scad"}, "position": {"line": 1, "character": 5}}},
+  {"jsonrpc": "2.0", "id": 5, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/statements.scad"}, "position": {"line": 2, "character": 35}}},
+  {"jsonrpc": "2.0", "id": 6, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/statements.scad"}, "position": {"line": 4, "character": 30}}},
+  {"jsonrpc": "2.0", "id": 7, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/statements.scad"}, "position": {"line": 4, "character": 20}}},
+  {"jsonrpc": "2.0", "id": 8, "method": "shutdown"},
+  {"jsonrpc": "2.0", "method": "exit"}
+]

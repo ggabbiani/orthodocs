@@ -14,15 +14,20 @@ options {
     tokenVocab = SCADLexer;
 }
 
-pkg: stat* EOF;
+/*
+ * 'use' only at file level, as in OpenSCAD
+ */
+pkg: (use | stat)* EOF;
 
+/*
+ * 'include' is lexical in OpenSCAD: valid anywhere
+ */
 stat
 	: incl								# statIncl
-	| use								# statUse
 	| assignment SEMI					# statAssign
 	| function_def SEMI					# statFuncDef
 	| module_def						# statModDef
-	| let_clause stat_or_block			# statLet
+	| block								# statBlock
 	| ('%'|'#'|'!'|'*')* module_inst	# statModInst
 	| SEMI								# statEmpty
 	;
@@ -31,9 +36,7 @@ assignment	: ID ASSIGN expr;
 
 indexing	: '[' expr ']';
 
-if_stat			: let_clause? IF '(' expr ')' stat_or_block (ELSE stat_or_block)?;
-for_stat		: FOR 		'(' assignments ')' stat_or_block;
-stat_or_block	: stat | block;
+if_stat			: IF '(' expr ')' child (ELSE child)?;
 
 expr
 	: TRUE
@@ -82,22 +85,40 @@ echo_function_call	: ECHO 		'(' arguments? ')';
 assert_function_call: ASSERT	'(' argument (',' argument)? ')';
 
 module_def
-	: MODULE ID '(' parameter* ')' stat_or_block;
+	: MODULE ID '(' parameter* ')' stat;
 
+/*
+ * a block as statement: it creates no scope, its definitions belong to the
+ * enclosing one (but the body of a module definition)
+ */
 block: '{' stat* '}';
 
+/*
+ * 'for', 'let', 'assert', 'echo' and 'each' are ordinary module ids for
+ * OpenSCAD, with any argument
+ */
 module_inst
-	: ECHO '(' arguments? ')' sons
-	| ASSERT '(' argument (COMMA argument)? ')' sons
-	| ID '(' arguments? ')' sons
-	| for_stat
+	: module_id '(' arguments? ')' child
 	| if_stat
 	;
+module_id: ID | FOR | LET | ASSERT | ECHO | EACH;
 
-sons
+/*
+ * the child of a module instantiation or of an if/else branch: no definitions.
+ * An 'include' is accepted, its file is not known here: OpenSCAD accepts it
+ * when the included text is a valid child.
+ */
+child
 	: SEMI
-	| stat_or_block
+	| child_block
+	| incl
+	| ('%'|'#'|'!'|'*')* module_inst
 	;
+
+/*
+ * the scope of a module instantiation: children and assignments only
+ */
+child_block: '{' (assignment SEMI | child)* '}';
 
 function_def	: FUNCTION ID '(' parameter* ')' ASSIGN expr;
 /*

@@ -141,20 +141,52 @@ void reference(Document &document, ::doc::Reference::Kind kind, antlr4::tree::Te
 }
 
 /*
- * records a definition, visible in the nearest enclosing block (or module
- * definition when its body is not a block): global when there is none
+ * the name of a user module instantiation, nullptr for if/else and for the
+ * module ids that are keywords (for, let, assert, echo, each)
+ */
+antlr4::tree::TerminalNode *instantiated(scad::SCADParser::Module_instContext *inst) {
+  auto *id = inst->module_id();
+  return id ? id->ID() : nullptr;
+}
+
+/*
+ * true when «inst» is a 'for' or 'let' instantiation, whose named arguments
+ * are the variables of its child
+ */
+bool binding(scad::SCADParser::Module_instContext *inst) {
+  auto *id = inst->module_id();
+  return id && (id->FOR() || id->LET());
+}
+
+/*
+ * the scope a definition is visible in: a child block, the body of a module
+ * definition (a block, or any other statement), nullptr when global. A block
+ * as statement is no scope (OpenSCAD), but the body of a module.
+ */
+antlr4::ParserRuleContext *scopeOf(antlr4::ParserRuleContext *ctx) {
+  using Parser = scad::SCADParser;
+  for (auto *p = dynamic_cast<antlr4::ParserRuleContext*>(ctx->parent); p; p = dynamic_cast<antlr4::ParserRuleContext*>(p->parent)) {
+    if (dynamic_cast<Parser::Child_blockContext*>(p) || dynamic_cast<Parser::Module_defContext*>(p))
+      return p;
+    if (auto *block = dynamic_cast<Parser::BlockContext*>(p))
+      if (p->parent && dynamic_cast<Parser::Module_defContext*>(p->parent->parent))
+        return block;
+  }
+  return nullptr;
+}
+
+/*
+ * records a definition, visible in its scope (see scopeOf()): global when
+ * there is none
  */
 void definition(Document &document, ::doc::Reference::Kind kind, antlr4::tree::TerminalNode *id, antlr4::ParserRuleContext *ctx, antlr4::ParserRuleContext *body, const std::string &value={}) {
   ::doc::Reference ref{kind,id->getText(),rangeOf(id->getSymbol())};
   ref.definition  = true;
   ref.body        = rangeOf(body);
   ref.value       = value;
-  for (auto *p = dynamic_cast<antlr4::ParserRuleContext*>(ctx->parent); p; p = dynamic_cast<antlr4::ParserRuleContext*>(p->parent)) {
-    if (dynamic_cast<scad::SCADParser::BlockContext*>(p) || dynamic_cast<scad::SCADParser::Module_defContext*>(p)) {
-      ref.local = true;
-      ref.scope = rangeOf(p);
-      break;
-    }
+  if (auto *scope = scopeOf(ctx)) {
+    ref.local = true;
+    ref.scope = rangeOf(scope);
   }
   document.references.push_back(std::move(ref));
 }
@@ -177,9 +209,9 @@ void positional(::doc::Reference &ref, scad::SCADParser::LookupContext *lookup) 
   if (auto *f = dynamic_cast<Parser::Function_callContext*>(call); f && f->ID()) {
     ref.calleeKind  = ::doc::Reference::Kind::function;
     ref.callee      = f->ID()->getText();
-  } else if (auto *m = dynamic_cast<Parser::Module_instContext*>(call); m && m->ID()) {
+  } else if (auto *m = dynamic_cast<Parser::Module_instContext*>(call); m && instantiated(m)) {
     ref.calleeKind  = ::doc::Reference::Kind::module;
-    ref.callee      = m->ID()->getText();
+    ref.callee      = instantiated(m)->getText();
   } else
     return;
   ref.position = 0;
@@ -189,6 +221,15 @@ void positional(::doc::Reference &ref, scad::SCADParser::LookupContext *lookup) 
     if (!a->assignment())
       ++ref.position;
   }
+}
+
+/*
+ * true when «assignment» is a statement (a variable definition), at any level
+ * or in a child block
+ */
+bool statement(const scad::SCADParser::AssignmentContext *assignment) {
+  using Parser = scad::SCADParser;
+  return dynamic_cast<Parser::StatContext*>(assignment->parent) || dynamic_cast<Parser::Child_blockContext*>(assignment->parent);
 }
 
 /*
@@ -380,12 +421,14 @@ void Listener::enterAssignment(Parser::AssignmentContext *ctx) {
   // named arguments are recorded by enterArgument()
   if (auto *param = dynamic_cast<Parser::ParameterContext*>(ctx->parent))
     parameter(*_document,ctx->ID(),dynamic_cast<antlr4::ParserRuleContext*>(param->parent),ctx,defaults);
-  else if (dynamic_cast<Parser::StatContext*>(ctx->parent))
+  else if (statement(ctx))
     definition(*_document,::doc::Reference::Kind::variable,ctx->ID(),ctx,ctx,defaults);
   else if (!dynamic_cast<Parser::ArgumentContext*>(ctx->parent))
     reference(*_document,::doc::Reference::Kind::variable,ctx->ID());
-  if (dynamic_cast<Parser::StatContext*>(ctx->parent)) {
-    auto nested   = dynamic_cast<doc::Module*>(curr_item.top().get())!=nullptr;
+  if (statement(ctx)) {
+    // a variable of a child block is local to it, as a nested one
+    auto nested   = dynamic_cast<doc::Module*>(curr_item.top().get())!=nullptr
+                 || dynamic_cast<Parser::Child_blockContext*>(ctx->parent)!=nullptr;
     auto variable = new doc::Variable(id,defaults,nested);
     assert(curr_package);
     variable->parent        = curr_package;
@@ -400,7 +443,7 @@ void Listener::enterAssignment(Parser::AssignmentContext *ctx) {
 }
 
 void Listener::exitAssignment(Parser::AssignmentContext *ctx) {
-  if (dynamic_cast<Parser::StatContext*>(ctx->parent) && curr_variable.size()) {
+  if (statement(ctx) && curr_variable.size()) {
     auto &var = curr_variable.top();
     if (auto data = prevAnnoData(_tokens, ctx); !data.empty())
       annotate(var.get(),data);
@@ -418,23 +461,28 @@ void Listener::enterFunction_call(Parser::Function_callContext *ctx) {
 }
 
 void Listener::enterModule_inst(Parser::Module_instContext *ctx) {
-  // echo, assert and the control statements have no ID
-  reference(*_document,::doc::Reference::Kind::module,ctx->ID());
+  // if/else and the module ids that are keywords have no ID
+  reference(*_document,::doc::Reference::Kind::module,instantiated(ctx));
 }
 
 void Listener::enterArgument(Parser::ArgumentContext *ctx) {
   auto assignment = ctx->assignment();
   if (!assignment)
     return;
-  ::doc::Reference ref{::doc::Reference::Kind::argument,assignment->ID()->getText(),rangeOf(assignment->ID()->getSymbol())};
   // argument → arguments → call (echo and assert have no ID)
   auto *call = ctx->parent ? ctx->parent->parent : nullptr;
+  // the variables of 'for' and 'let' are plain variables
+  if (auto *m = dynamic_cast<Parser::Module_instContext*>(call); m && binding(m)) {
+    reference(*_document,::doc::Reference::Kind::variable,assignment->ID());
+    return;
+  }
+  ::doc::Reference ref{::doc::Reference::Kind::argument,assignment->ID()->getText(),rangeOf(assignment->ID()->getSymbol())};
   if (auto *f = dynamic_cast<Parser::Function_callContext*>(call); f && f->ID()) {
     ref.calleeKind  = ::doc::Reference::Kind::function;
     ref.callee      = f->ID()->getText();
-  } else if (auto *m = dynamic_cast<Parser::Module_instContext*>(call); m && m->ID()) {
+  } else if (auto *m = dynamic_cast<Parser::Module_instContext*>(call); m && instantiated(m)) {
     ref.calleeKind  = ::doc::Reference::Kind::module;
-    ref.callee      = m->ID()->getText();
+    ref.callee      = instantiated(m)->getText();
   }
   _document->references.push_back(move(ref));
 }
