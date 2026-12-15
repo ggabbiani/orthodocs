@@ -53,7 +53,7 @@ Module::Module(const ::doc::Name &name,bool nested) : ::doc::Item(name,ID,nullpt
 const string &Package::ID   = ::scad::Extension::slot[::scad::Extension::TYPE_PACKAGE].type;
 
 Package::Package(const std::filesystem::path &path)
-  : ::doc::Item((path.parent_path()/path.stem()).string(),ID,nullptr,false), path(path) {
+  : ::doc::Item((path.parent_path()/path.stem()).generic_string(),ID,nullptr,false), path(path) {
   dictKey = ::scad::Extension::slot[::scad::Extension::TYPE_PACKAGE].dictionaryKey(this);
 }
 

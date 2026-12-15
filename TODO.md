@@ -73,6 +73,8 @@
 - [ ] orthodocs: '--pkg-deps svg' is accepted but gives the text list: nothing in the sources produces SVG (likely a leftover of the experimental dot graph, ODOX_DOT_GRAPH). Remove the value or implement it;
 - [x] SCAD parse: a decision on the visitor pattern (extensions/SCAD/src/visitor.cpp, experimental option ODOX_SCAD_VISITORS) as an alternative to the listener.
   Done: dropped as a dead end. It covered only packages, include and use, had not been touched since 2023 and no longer compiled (Option::sroot(), Document without id); the document model and the references need the whole tree walked anyway, which the listener does by construction, the scopes are found from the parents, and the walk time is negligible next to the parse. Removed visitor.cpp/.h, the ODOX_SCAD_VISITORS option and define, the visitor branch of the parse and the ANTLR VISITOR generation; ODOX_EXPERIMENTAL stays for ODOX_DOT_GRAPH;
+- [x] Windows: package names and links to other pages built with path::string(), i.e. with '\\' ('sub\\user', 'sub\\user.md', '..\\dollar.md' in the ToC and in the pages), found by github-anchors, the first test with a package in a sub-directory.
+  Done: generic_string() for the package names, the include/use names, the graph node names and the links to other pages, so the output is the same on every OS; the documentation tests compare the sub-directories too ('diff -r'), which they skipped;
 
 ## Others
 

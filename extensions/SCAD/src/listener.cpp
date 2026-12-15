@@ -288,7 +288,7 @@ void Listener::enterIncl(Parser::InclContext *ctx) {
 
     if (!static_cast<bool>(error) && is_sub_of(inc_canonical,cli::srcRoot())) {
       auto requisite = fs::relative(inc_canonical,cli::srcRoot());
-      curr_package->includes.emplace((requisite.parent_path()/requisite.stem()).string());
+      curr_package->includes.emplace((requisite.parent_path()/requisite.stem()).generic_string());
     } else
       unresolved(ctx->FILE(),doc::Package::Unresolved::Kind::include,error ? fs::path() : inc_canonical);
   } catch(...) {
@@ -307,7 +307,7 @@ void Listener::enterUse(SCADParser::UseContext *ctx) {
 
   if (!static_cast<bool>(error) && is_sub_of(use_canonical,cli::srcRoot())) {
     auto requisite = fs::relative(use_canonical,cli::srcRoot());
-    curr_package->uses.emplace((requisite.parent_path()/requisite.stem()).string());
+    curr_package->uses.emplace((requisite.parent_path()/requisite.stem()).generic_string());
   } else
     unresolved(ctx->FILE(),doc::Package::Unresolved::Kind::use,error ? fs::path() : use_canonical);
 }

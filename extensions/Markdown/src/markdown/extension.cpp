@@ -560,7 +560,7 @@ string Extension::reference(const Item *item, const fs::path *document_source) c
     // path relative when its first element doesn't exist in the current
     // directory, and then gives an empty result (i.e. 'sub' → 'dollar.scad')
     auto link = base.empty() ? package->path : package->path.lexically_relative(base);
-    return (link.parent_path()/package->path.stem()).string()+".md#"+id;
+    return (link.parent_path()/package->path.stem()).generic_string()+".md#"+id;
   }
 }
 
