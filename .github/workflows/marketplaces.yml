@@ -1,0 +1,102 @@
+#
+# Publishes the VSCodium / VS Code extension to the VS Marketplace and Open VSX
+#
+# This file is part of the 'OrthoDocs' (ODOX) project.
+#
+# Copyright © 2026, Giampiero Gabbiani (giampiero@gabbiani.org)
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Runs when a release is promoted (a pre-release changed to a release): the
+# .vsix packages attached to the release, the ones tested in the pre-release,
+# are published as they are, never rebuilt. It can also be started by hand
+# for a release tag (first publication, retry after a failure); publishing an
+# already published version is skipped.
+#
+# Secrets: VSCE_PAT (VS Marketplace) and OVSX_PAT (Open VSX). A marketplace
+# whose secret is missing is skipped with a notice.
+
+name: Marketplaces
+
+on:
+  release:
+    types: [ released ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'release tag (i.e. v2.0.1)'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketplaces-${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  publish:
+    name: Publish the extension
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ github.workspace }}/vscode
+
+    steps:
+
+    - name: Project checkout
+      # only for the publishing tools (vscode/package-lock.json)
+      uses: actions/checkout@v7
+
+    - name: Node.js setup
+      uses: actions/setup-node@v7
+      with:
+        node-version: '22'
+        cache: npm
+        cache-dependency-path: vscode/package-lock.json
+
+    - name: Install the publishing tools
+      run: npm ci
+
+    - name: Download the extension packages of the release
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+      run: |
+        # a release, not a pre-release: the promotion is the publication
+        if [ "$(gh release view "$TAG" --json isPrerelease --jq .isPrerelease)" != "false" ]; then
+          echo "::error::$TAG is not a release (missing, or still a pre-release)"
+          exit 1
+        fi
+        gh release download "$TAG" --pattern '*.vsix' --dir "$RUNNER_TEMP/vsix"
+        ls -l "$RUNNER_TEMP/vsix"
+        # every package must have the release version, never a development one
+        VERSION="${TAG#v}"
+        for f in "$RUNNER_TEMP/vsix"/*.vsix; do
+          case "$(basename "$f")" in
+            *-"$VERSION".vsix) ;;
+            *) echo "::error::$(basename "$f") is not version $VERSION"; exit 1 ;;
+          esac
+        done
+
+    - name: VS Marketplace
+      env:
+        VSCE_PAT: ${{ secrets.VSCE_PAT }}
+      run: |
+        if [ -z "$VSCE_PAT" ]; then
+          echo "::notice::VSCE_PAT not set: VS Marketplace skipped"
+          exit 0
+        fi
+        npx vsce publish --skip-duplicate --packagePath "$RUNNER_TEMP/vsix"/*.vsix
+
+    - name: Open VSX
+      env:
+        OVSX_PAT: ${{ secrets.OVSX_PAT }}
+      run: |
+        if [ -z "$OVSX_PAT" ]; then
+          echo "::notice::OVSX_PAT not set: Open VSX skipped"
+          exit 0
+        fi
+        npx ovsx publish --skip-duplicate --packagePath "$RUNNER_TEMP/vsix"/*.vsix
