@@ -13,8 +13,12 @@
 # for a release tag (first publication, retry after a failure); publishing an
 # already published version is skipped.
 #
-# Secrets: VSCE_PAT (VS Marketplace) and OVSX_PAT (Open VSX). A marketplace
-# whose secret is missing is skipped with a notice.
+# VS Marketplace: trusted publishing (OIDC), no secret. The publisher
+# 'ggabbiani' has a trusted publishing policy for this repository and this
+# workflow file: renaming the file needs a new policy.
+# Open VSX: the OVSX_PAT secret; skipped with a notice when it is missing.
+# The two marketplaces are independent: a failure in one doesn't stop the
+# other.
 
 name: Marketplaces
 
@@ -29,6 +33,8 @@ on:
 
 permissions:
   contents: read
+  # the OIDC token of the VS Marketplace trusted publishing
+  id-token: write
 
 concurrency:
   group: marketplaces-${{ github.event.release.tag_name || inputs.tag }}
@@ -61,6 +67,7 @@ jobs:
       run: npm ci
 
     - name: Download the extension packages of the release
+      id: download
       env:
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
@@ -82,16 +89,11 @@ jobs:
         done
 
     - name: VS Marketplace
-      env:
-        VSCE_PAT: ${{ secrets.VSCE_PAT }}
-      run: |
-        if [ -z "$VSCE_PAT" ]; then
-          echo "::notice::VSCE_PAT not set: VS Marketplace skipped"
-          exit 0
-        fi
-        npx vsce publish --skip-duplicate --packagePath "$RUNNER_TEMP/vsix"/*.vsix
+      run: npx vsce publish --oidc --skip-duplicate --packagePath "$RUNNER_TEMP/vsix"/*.vsix
 
     - name: Open VSX
+      # even when the VS Marketplace failed
+      if: ${{ !cancelled() && steps.download.outcome == 'success' }}
       env:
         OVSX_PAT: ${{ secrets.OVSX_PAT }}
       run: |
