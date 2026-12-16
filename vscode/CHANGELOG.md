@@ -2,6 +2,10 @@
 
 The changes visible from the editor: the extension and the `orthodocs-lsp` language server it starts. The extension has the same version as OrthoDocs: the full notes of every version are in the [OrthoDocs releases](https://github.com/ggabbiani/orthodocs/releases).
 
+## 2.0.2
+
+- **On the marketplaces**: the extension is published on the VS Marketplace (VS Code) and on Open VSX (VSCodium), and the editor updates it at every release. No changes in the editor.
+
 ## 2.0.1
 
 2.0.0 was never released.
