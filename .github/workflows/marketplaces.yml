@@ -43,6 +43,8 @@ jobs:
   publish:
     name: Publish the extension
     runs-on: ubuntu-latest
+    # the VS Marketplace validates one package at a time, a few minutes each
+    timeout-minutes: 120
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
     defaults:
@@ -89,7 +91,47 @@ jobs:
         done
 
     - name: VS Marketplace
-      run: npx vsce publish --oidc --skip-duplicate --packagePath "$RUNNER_TEMP/vsix"/*.vsix
+      # One package at a time, each waited until validated: the Marketplace
+      # drops, with no error, a package of a version uploaded while another
+      # package of the same version is still being validated (vsce reports
+      # it as published anyway). The platform packages go first and the
+      # generic one last: VS Code updates its users as soon as a package of
+      # the new version is there, and a generic one first would reach the
+      # systems with a bundled server too, with the older installed server.
+      run: |
+        EXTENSION=ggabbiani.orthodocs-openscad
+        VERSION="${TAG#v}"
+        # target platform of a package, 'universal' for the generic one
+        target() {
+          local t
+          t=$(unzip -p "$1" extension.vsixmanifest | grep -o 'TargetPlatform="[^"]*"' | cut -d'"' -f2 || true)
+          echo "${t:-universal}"
+        }
+        # the targets of VERSION validated on the Marketplace
+        validated() {
+          curl -sf -X POST https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery \
+            -H 'Content-Type: application/json' -H 'Accept: application/json;api-version=7.2-preview.1' \
+            -d "{\"filters\":[{\"criteria\":[{\"filterType\":7,\"value\":\"$EXTENSION\"}]}],\"flags\":1}" |
+          jq -r --arg v "$VERSION" '.results[0].extensions[0].versions[]? | select(.version==$v and (.flags | contains("validated"))) | .targetPlatform // "universal"'
+        }
+        packages=()
+        for f in "$RUNNER_TEMP/vsix"/*.vsix; do
+          if [ "$(target "$f")" = universal ]; then packages+=("$f"); else packages=("$f" "${packages[@]}"); fi
+        done
+        for f in "${packages[@]}"; do
+          t=$(target "$f")
+          npx vsce publish --oidc --skip-duplicate --packagePath "$f"
+          echo "waiting for the validation of $t"
+          for i in $(seq 60); do
+            if validated | grep -qx "$t"; then
+              echo "$t validated"
+              continue 2
+            fi
+            sleep 30
+          done
+          echo "::error::$t not validated after 30 minutes"
+          exit 1
+        done
 
     - name: Open VSX
       # even when the VS Marketplace failed
