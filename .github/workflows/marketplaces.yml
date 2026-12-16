@@ -13,10 +13,11 @@
 # for a release tag (first publication, retry after a failure); publishing an
 # already published version is skipped.
 #
-# VS Marketplace: trusted publishing (OIDC), no secret. The publisher
-# 'ggabbiani' has a trusted publishing policy for this repository and this
-# workflow file: renaming the file needs a new policy.
-# Open VSX: the OVSX_PAT secret; skipped with a notice when it is missing.
+# Both marketplaces use trusted publishing (OIDC), no secret: the publisher
+# 'ggabbiani' on the VS Marketplace has a trusted publishing policy, and the
+# extension on Open VSX a trusted publisher registration, for this repository
+# and this workflow file. Renaming the file needs a new policy and a new
+# registration.
 # The two marketplaces are independent: a failure in one doesn't stop the
 # other.
 
@@ -33,7 +34,7 @@ on:
 
 permissions:
   contents: read
-  # the OIDC token of the VS Marketplace trusted publishing
+  # the OIDC token of the trusted publishing, on both marketplaces
   id-token: write
 
 concurrency:
@@ -136,11 +137,5 @@ jobs:
     - name: Open VSX
       # even when the VS Marketplace failed
       if: ${{ !cancelled() && steps.download.outcome == 'success' }}
-      env:
-        OVSX_PAT: ${{ secrets.OVSX_PAT }}
-      run: |
-        if [ -z "$OVSX_PAT" ]; then
-          echo "::notice::OVSX_PAT not set: Open VSX skipped"
-          exit 0
-        fi
-        npx ovsx publish --skip-duplicate --packagePath "$RUNNER_TEMP/vsix"/*.vsix
+      # fails when no OIDC token is obtained, instead of looking for a token
+      run: npx ovsx publish --trusted-publishing --skip-duplicate --packagePath "$RUNNER_TEMP/vsix"/*.vsix
