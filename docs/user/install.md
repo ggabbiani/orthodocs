@@ -5,7 +5,7 @@ OrthoDocs has two parts, installed separately:
 - **OrthoDocs**: the `orthodocs` command, which generates the documentation, and the `orthodocs-lsp` language server. Install it to generate documentation, or to use the language server with an editor other than VSCodium and VS Code.
 - **OrthoDocs for OpenSCAD**: the VSCodium / VS Code extension. Its packages for Linux, Windows and macOS bundle the language server: to edit OpenSCAD files you don't need OrthoDocs installed.
 
-Both are attached to every [release](https://github.com/ggabbiani/orthodocs/releases).
+Both are attached to every [release](https://github.com/ggabbiani/orthodocs/releases). The extension is also on the [VS Marketplace](https://marketplace.visualstudio.com/items?itemName=ggabbiani.orthodocs-openscad).
 
 ## OrthoDocs packages
 
@@ -61,6 +61,20 @@ The extension is released in two kinds of packages:
 | ----------------------------------------------- | ------------------------------------------ | -------
 | `orthodocs-openscad-«platform»-«version».vsix`  | bundled: nothing else to install           | `linux-x64` (glibc 2.35 or later: Ubuntu 22.04, Debian 12, Fedora 36 and later), `win32-x64`, `darwin-arm64` (macOS 13 or later)
 | `orthodocs-openscad-«version».vsix`             | the installed one: install OrthoDocs first, of the same version | any other
+
+### From the VS Marketplace (VS Code)
+
+In the *Extensions* view, search for **OrthoDocs for OpenSCAD** and install it, or from the command line:
+
+```bash
+code --install-extension ggabbiani.orthodocs-openscad
+```
+
+VS Code picks the package for your system by itself, and updates it at every release. See its [Marketplace page](https://marketplace.visualstudio.com/items?itemName=ggabbiani.orthodocs-openscad).
+
+### From the releases (VSCodium)
+
+VSCodium installs its extensions from Open VSX, where OrthoDocs for OpenSCAD is not published yet: install the package for your system by hand. The same works in VS Code too, i.e. to try a pre-release.
 
 1. Download the package for your system from the [releases](https://github.com/ggabbiani/orthodocs/releases).
 2. Install it, either from the command line:
