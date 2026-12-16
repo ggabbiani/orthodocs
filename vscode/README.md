@@ -20,9 +20,9 @@ Highlighting and editing work even without the language server. How the sources 
 
 ## Installation
 
-In VS Code, install it from the *Extensions* view (search for **OrthoDocs for OpenSCAD**). On Linux x64, Windows x64 and macOS on Apple Silicon the extension bundles the `orthodocs-lsp` language server: nothing else to install. On any other system it uses the installed OrthoDocs, of the same version.
+In VS Code or VSCodium, install it from the *Extensions* view (search for **OrthoDocs for OpenSCAD**). On Linux x64, Windows x64 and macOS on Apple Silicon the extension bundles the `orthodocs-lsp` language server: nothing else to install. On any other system it uses the installed OrthoDocs, of the same version.
 
-VSCodium installs its extensions from Open VSX, where this extension is not published yet: install its package from the [OrthoDocs releases](https://github.com/ggabbiani/orthodocs/releases). See [Installation](https://github.com/ggabbiani/orthodocs/blob/trunk/docs/user/install.md#the-vscodium--vs-code-extension).
+To try a pre-release, install its package from the [OrthoDocs releases](https://github.com/ggabbiani/orthodocs/releases). See [Installation](https://github.com/ggabbiani/orthodocs/blob/trunk/docs/user/install.md#the-vscodium--vs-code-extension).
 
 Disable any other OpenSCAD extension: otherwise highlighting, errors and outline could show up twice.
 
