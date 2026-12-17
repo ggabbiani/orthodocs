@@ -1,0 +1,39 @@
+#
+# Dependabot: weekly version updates of the GitHub Actions and of the npm
+# dependencies of the extension
+#
+# This file is part of the 'OrthoDocs' (ODOX) project.
+#
+# Copyright © 2026, Giampiero Gabbiani (giampiero@gabbiani.org)
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The CMake FetchContent dependencies are not known to Dependabot: they are
+# upgraded by hand.
+
+version: 2
+updates:
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # one pull request for all the actions
+      actions:
+        patterns: [ "*" ]
+
+  - package-ecosystem: npm
+    directory: /vscode
+    schedule:
+      interval: weekly
+    groups:
+      # one pull request for the minor and patch updates, the major ones apart
+      npm-minor:
+        update-types: [ minor, patch ]
+    ignore:
+      # the oldest VS Code API supported: it follows engines.vscode, by hand
+      - dependency-name: "@types/vscode"
+      # the Node.js of the editors' extension host, not the latest one
+      - dependency-name: "@types/node"
+        update-types: [ "version-update:semver-major" ]
