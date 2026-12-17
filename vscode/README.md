@@ -1,5 +1,3 @@
-![OrthoDocs logo](https://raw.githubusercontent.com/ggabbiani/orthodocs/trunk/vscode/media/icon.png)
-
 # OrthoDocs for OpenSCAD
 
 OpenSCAD support for VSCodium and VS Code, from [OrthoDocs](https://github.com/ggabbiani/orthodocs): the parser that generates the documentation of OpenSCAD libraries, while you type. It knows your sources as OpenSCAD sees them, `include`, `use` and libraries included, and shows the documentation written in their annotations.
