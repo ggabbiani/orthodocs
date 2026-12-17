@@ -97,6 +97,8 @@ To try a pre-release, or with no access to the marketplaces, install the package
    or from the editor: *Extensions* view → `…` menu → *Install from VSIX…*
 3. Reload the window, or restart the editor.
 
+The editor keeps an extension installed from a `.vsix` at that version, and never updates it from the marketplace. To move to the marketplace, uninstall it, then install it from the marketplace, as above. The `orthodocs.*` settings are kept.
+
 Disable any other OpenSCAD extension: otherwise highlighting, errors and outline could show up twice.
 
 The bundled language server is used first. The generic package looks for `orthodocs-lsp` in `PATH`, then in the installation directories of OrthoDocs:
