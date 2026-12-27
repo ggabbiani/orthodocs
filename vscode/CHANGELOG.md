@@ -2,6 +2,10 @@
 
 The changes visible from the editor: the extension and the `orthodocs-lsp` language server it starts. The extension has the same version as OrthoDocs: the full notes of every version are in the [OrthoDocs releases](https://github.com/ggabbiani/orthodocs/releases).
 
+## 2.0.3
+
+- **Special variables found where they are used**: hover and go to definition work on a `$` variable passed to a function or module that doesn't declare it as a parameter, such as `sphere(r=2, $fn=8)`, and on one set in another module, parameter values included. When several definitions can apply, all of them are shown: the actual one depends on the caller. A variable set only in a file that includes the open one is still not found.
+
 ## 2.0.2
 
 - **On the marketplaces**: the extension is published on the VS Marketplace (VS Code) and on Open VSX (VSCodium), and the editor updates it at every release. No changes in the editor.
