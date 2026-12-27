@@ -151,6 +151,15 @@ string markdown(const doc::Parameter *param, const doc::Item *owner, const lsp::
   return result+"\n---\n\n*parameter of "+owner->type+" "+owner->name+"*";
 }
 
+// a value given to a special variable with no definition
+string markdown(const doc::Reference *given, const Document *document) {
+  using Kind = doc::Reference::Kind;
+  string result = "```scad\n"+given->name+" = "+given->value+"\n```\n\n---\n\n*";
+  if (given->kind==Kind::argument)
+    result += string("passed to ")+(given->calleeKind==Kind::function ? "function" : "module")+" `"+given->callee+"`, ";
+  return result+document->source.generic_string()+"*";
+}
+
 bool contains(const doc::Range &range, const doc::Position &p) {
   return tie(range.start.line,range.start.column)<=tie(p.line,p.column) && tie(p.line,p.column)<tie(range.end.line,range.end.column);
 }
@@ -819,6 +828,24 @@ vector<Server::Target> Server::lookup(const Document *current, const string &nam
   return {};
 }
 
+vector<Server::Target> Server::dynamic(const Document *current, const string &name) {
+  using Kind = doc::Reference::Kind;
+  if (name.empty() || name.front()!='$')
+    return {};
+  vector<Target> definitions, given;
+  for (const auto *document: scope(current,true))
+    for (const auto &r: document->references) {
+      if (r.name!=name)
+        continue;
+      if (r.definition && r.kind==Kind::variable)
+        definitions.push_back(target(document,&r));
+      // 'echo' and 'assert' have no callee: they pass nothing on
+      else if (!r.definition && !r.value.empty() && (r.kind==Kind::variable || !r.callee.empty()))
+        given.push_back({document,&r});
+    }
+  return definitions.empty() ? given : definitions;
+}
+
 optional<Server::Resolution> Server::resolve(const json &params) {
   const auto uri  = params.at("textDocument").at("uri").get<string>();
   auto       i    = _documents.find(uri);
@@ -855,6 +882,13 @@ optional<Server::Resolution> Server::resolve(const json &params) {
         if (r.definition && r.local && r.name==name
         && r.scope.start.line==callee.definition->body.start.line && r.scope.start.column==callee.definition->body.start.column)
           result.targets.push_back(target(callee.document,&r));
+    // a special variable can be passed to any function or module, even when
+    // it is not one of its parameters
+    if (result.targets.empty() && name.front()=='$') {
+      result.targets = lookup(current,name,{Kind::variable},cursor);
+      if (result.targets.empty())
+        result.targets = dynamic(current,name);
+    }
     return result;
   }
 
@@ -871,6 +905,8 @@ optional<Server::Resolution> Server::resolve(const json &params) {
           : vector<Kind>{Kind::variable};
   }
   result.targets = lookup(current,name,kinds,cursor);
+  if (result.targets.empty() && kinds.back()==Kind::variable)
+    result.targets = dynamic(current,name);
   return result;
 }
 
@@ -882,13 +918,18 @@ json Server::hover(const json &params) {
   if (!resolution)
     return nullptr;
   string value;
+  // the same text once, i.e. a special variable set to the same value in more
+  // modules of a file
+  set<string> shown;
   for (const auto &t: resolution->targets) {
     string md;
     if (t.param)
       md = markdown(t.param,t.owner,xrefs(t.document),images(t.document));
     else if (t.item)
       md = markdown(t.item,t.document,xrefs(t.document),images(t.document));
-    if (!md.empty())
+    else if (!t.definition->definition)
+      md = markdown(t.definition,t.document);
+    if (!md.empty() && shown.insert(md).second)
       value += (value.empty() ? "" : "\n\n---\n\n")+md;
   }
   // a name passed as positional argument: the parameter it is bound to
@@ -918,6 +959,8 @@ json Server::hover(const json &params) {
 }
 
 json Server::definition(const json &params) {
+  // the targets must survive the lookups after the first
+  Hold hold(*this);
   auto resolution = resolve(params);
   if (!resolution || resolution->targets.empty())
     return nullptr;

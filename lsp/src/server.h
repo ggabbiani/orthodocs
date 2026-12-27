@@ -79,7 +79,8 @@ private:
   //! a definition a name refers to
   struct Target {
     const Document        *document;
-    //! the definition reference (name position)
+    //! the definition reference (name position), or what gives a value to a
+    //! special variable with no definition, see dynamic()
     const doc::Reference  *definition;
     //! the item with its annotation, if any
     const doc::Item       *item   = nullptr;
@@ -99,7 +100,8 @@ private:
    * resolves the name at the position of a textDocument/* request as
    * OpenSCAD does: local definitions visible at that point (innermost first),
    * then the global ones of the document, of its include closure and - for
-   * functions and modules only - of the used packages
+   * functions and modules only - of the used packages. For the special
+   * variables see also dynamic().
    */
   std::optional<Resolution> resolve(const json &params);
 
@@ -108,6 +110,15 @@ private:
    * at «cursor» of «current»
    */
   std::vector<Target> lookup(const Document *current, const std::string &name, const std::vector<doc::Reference::Kind> &kinds, const doc::Position &cursor);
+
+  /**
+   * where the special variable «name» can get its value from, when lookup()
+   * finds nothing: '$' variables have a dynamic scope, so the value depends on
+   * the caller. Every definition in «current», in its include closure and in
+   * the used packages or, when there is none, every value given to it by a
+   * named argument, a 'let' or a 'for'. Empty for any other name.
+   */
+  std::vector<Target> dynamic(const Document *current, const std::string &name);
 
   //! cross-reference targets of the annotations of «document»: its global definitions
   XrefResolver xrefs(const Document *document);

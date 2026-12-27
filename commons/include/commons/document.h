@@ -122,7 +122,11 @@ struct Reference {
    * assignment, parameter)
    */
   Range body;
-  //! variable and parameter definitions only: the assigned (default) value
+  /**
+   * the assigned (default) value of a variable or parameter definition, the
+   * value given by a named argument or by a 'let' or 'for' variable (these
+   * are not definitions); empty otherwise
+   */
   std::string value;
 
   /**

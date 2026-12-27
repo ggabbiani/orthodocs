@@ -135,9 +135,12 @@ string nextAnnoData(antlr4::BufferedTokenStream *stream, const antlr4::ParserRul
   return {};
 }
 
-void reference(Document &document, ::doc::Reference::Kind kind, antlr4::tree::TerminalNode *id) {
-  if (id)
-    document.references.push_back({kind,id->getText(),rangeOf(id->getSymbol())});
+void reference(Document &document, ::doc::Reference::Kind kind, antlr4::tree::TerminalNode *id, const std::string &value={}) {
+  if (!id)
+    return;
+  ::doc::Reference ref{kind,id->getText(),rangeOf(id->getSymbol())};
+  ref.value = value;
+  document.references.push_back(std::move(ref));
 }
 
 /*
@@ -424,7 +427,7 @@ void Listener::enterAssignment(Parser::AssignmentContext *ctx) {
   else if (statement(ctx))
     definition(*_document,::doc::Reference::Kind::variable,ctx->ID(),ctx,ctx,defaults);
   else if (!dynamic_cast<Parser::ArgumentContext*>(ctx->parent))
-    reference(*_document,::doc::Reference::Kind::variable,ctx->ID());
+    reference(*_document,::doc::Reference::Kind::variable,ctx->ID(),defaults);
   if (statement(ctx)) {
     // a variable of a child block is local to it, as a nested one
     auto nested   = dynamic_cast<doc::Module*>(curr_item.top().get())!=nullptr
@@ -473,10 +476,11 @@ void Listener::enterArgument(Parser::ArgumentContext *ctx) {
   auto *call = ctx->parent ? ctx->parent->parent : nullptr;
   // the variables of 'for' and 'let' are plain variables
   if (auto *m = dynamic_cast<Parser::Module_instContext*>(call); m && binding(m)) {
-    reference(*_document,::doc::Reference::Kind::variable,assignment->ID());
+    reference(*_document,::doc::Reference::Kind::variable,assignment->ID(),assignment->expr()->getText());
     return;
   }
   ::doc::Reference ref{::doc::Reference::Kind::argument,assignment->ID()->getText(),rangeOf(assignment->ID()->getSymbol())};
+  ref.value = assignment->expr()->getText();
   if (auto *f = dynamic_cast<Parser::Function_callContext*>(call); f && f->ID()) {
     ref.calleeKind  = ::doc::Reference::Kind::function;
     ref.callee      = f->ID()->getText();
