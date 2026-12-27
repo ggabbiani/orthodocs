@@ -10,7 +10,7 @@ OrthoDocs (ODOX) generates Markdown documentation from annotated OpenSCAD source
 - `extensions/Markdown/`: the Markdown writer.
 - `lsp/`: the `orthodocs-lsp` language server.
 - `vscode/`: the extension, written in TypeScript and bundled with esbuild.
-- `bin/`: project scripts: `bump.py` (version tag), `lsp_test.py` (LSP test runner), `builtins.py` (OpenSCAD built-ins).
+- `bin/`: project scripts: `bump.py` (version tag), `lsp_test.py` (LSP test runner), `builtins.py` (OpenSCAD built-ins), `devhost.sh` (builds the server and the extension, then opens an Extension Development Host).
 - `README.md` is generated from `README.md.in` at CMake configure time: edit `README.md.in`, then reconfigure to refresh `README.md`, and commit both.
 - `docs/user/`: the user guides (installation, annotations, generator, editor); `vscode/README.md` is the marketplace page of the extension. `docs/user/orthodocs-options.md` and `orthodocs-lsp-options.md` are written at every build from `--help` (`HelpPage.cmake`): change the option descriptions in the sources and commit the pages, or the CI fails on a dirty tree. Links in `README.md.in` and `vscode/README.md` are absolute GitHub URLs: they are read outside the repository too (installers, marketplace).
 - `TODO.md` holds the open and done items. Mark an item done (`[x]`), with a short note of what was done, when it is done.

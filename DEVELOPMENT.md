@@ -29,13 +29,18 @@ The default build type is Release. A Debug build (`-DCMAKE_BUILD_TYPE=Debug`, i.
 
 The extension runs in an *Extension Development Host*, a separate editor window: nothing is installed, the other editor windows are left alone.
 
+    bin/devhost.sh «workspace folder»   # default: lsp/tests
+
+The script builds the server in `build/` (already configured, see [Build and tests](#build-and-tests)) and the extension, then opens the window; it stops at the first error. By hand, with the tests of the extension too:
+
+    cmake --build build
     cd vscode
     npm install          # the first time
     npm run compile      # type check and bundle the extension (out/extension.js)
     npm test             # TextMate grammar and unit tests
     codium --extensionDevelopmentPath="$PWD" «workspace folder»   # a new window running this extension
 
-- The workspace folder holds the OpenSCAD sources to try the extension on: without `orthodocs.srcRoot`, it is the source root of the server. With VS Code, use `code` in place of `codium`.
+- The workspace folder holds the OpenSCAD sources to try the extension on: without `orthodocs.srcRoot`, it is the source root of the server. With VS Code, use `code` in place of `codium` (`CODE=code bin/devhost.sh …` for the script).
 - The folder must not be open in another editor window: in that case the Extension Development Host starts with no folder.
 - In that window the extension starts `../build/bin/orthodocs-lsp`: its *OrthoDocs* output channel shows the server started. Set `orthodocs.server.path` to use another one, i.e. the one of a Debug build directory.
 - After a change:
