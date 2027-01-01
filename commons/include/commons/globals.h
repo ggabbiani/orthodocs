@@ -213,6 +213,8 @@ extern const Version version;
  * build: only the sources including commons/version_commit.h see it directly.
  */
 extern const char *buildVersion();
+//! the commit of this build, see buildVersion()
+extern const char *buildCommit();
 
 using Verbosity = spdlog::level::level_enum;
 /**

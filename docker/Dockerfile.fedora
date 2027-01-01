@@ -10,6 +10,9 @@
 # This means that the runner container will expect two volumes mounted
 # («source directory» «build directory»)
 #
+# Compiler cache (optional): with the environment variable CCACHE_DIR set to a
+# third mounted volume, ccache keeps there the compiled files for the next build
+#
 # This file is part of the 'OrthoDocs' (ODOX) project.
 #
 # Copyright © 2022, Giampiero Gabbiani (giampiero@gabbiani.org)
@@ -29,7 +32,7 @@ ARG type=Release
 # system pre requisites
 RUN ["dnf", "update", "-y"]
 RUN ["dnf", "group", "install", "-y", "c-development", "development-tools"]
-RUN ["dnf", "install", "-y", "java-25-openjdk-devel", "git", "cmake", "boost-devel", "rpmlint", "ninja-build"]
+RUN ["dnf", "install", "-y", "java-25-openjdk-devel", "git", "cmake", "boost-devel", "rpmlint", "ninja-build", "ccache"]
 ###############################################################################
 # entrypoint
 COPY entry-point.sh /usr/bin/entry-point

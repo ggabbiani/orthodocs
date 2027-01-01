@@ -160,6 +160,10 @@ const char *buildVersion() {
   return ODOX_BUILD_VERSION;
 }
 
+const char *buildCommit() {
+  return ODOX_VERSION_COMMIT;
+}
+
 const Map<Verbosity> verbosity{
   // name
   "-V,--verbosity",

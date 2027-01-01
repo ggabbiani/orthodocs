@@ -13,7 +13,6 @@
 
 #include <commons/config.h>
 #include <commons/globals.h>
-#include <commons/version_commit.h>
 
 #include <CLI/CLI.hpp>
 #include <spdlog/sinks/stdout_color_sinks.h>
@@ -118,7 +117,7 @@ int main(int argc, const char *argv[]) {
   app.add_option("--builtins",builtins,"OpenSCAD built-ins file read in place of the compiled in one (tests)")
     ->check(CLI::ExistingFile)
     ->group("");
-  app.set_version_flag(cli::version.name, "orthodocs-lsp version " ODOX_BUILD_VERSION " commit " ODOX_VERSION_COMMIT);
+  app.set_version_flag(cli::version.name, string("orthodocs-lsp version ")+cli::buildVersion()+" commit "+cli::buildCommit());
 
   try {
     app.parse(argc, argv);
