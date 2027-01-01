@@ -4,6 +4,12 @@
     "jsonrpc": "2.0",
     "result": {
       "capabilities": {
+        "completionProvider": {
+          "resolveProvider": true,
+          "triggerCharacters": [
+            "$"
+          ]
+        },
         "definitionProvider": true,
         "documentSymbolProvider": true,
         "hoverProvider": true,

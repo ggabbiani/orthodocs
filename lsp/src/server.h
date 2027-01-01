@@ -28,8 +28,8 @@ namespace lsp {
  * Dispatches LSP messages: lifecycle (initialize, initialized, shutdown and
  * exit), text document synchronization (full) publishing the syntax errors
  * of every open document, document outline (textDocument/documentSymbol),
- * documentation on hover (textDocument/hover) and go to definition
- * (textDocument/definition).
+ * documentation on hover (textDocument/hover), go to definition
+ * (textDocument/definition) and completion (textDocument/completion).
  */
 class Server {
 public:
@@ -75,6 +75,14 @@ private:
   json hover(const json &params);
   json definition(const json &params);
   json semanticTokens(const json &params);
+  /**
+   * the names that can be written at a position: the definitions visible
+   * there, the keywords and the names of the text changed after the last valid
+   * document. Their documentation is added by completionResolve(), for the
+   * item selected only.
+   */
+  json completion(const json &params);
+  json completionResolve(json item);
 
   //! a definition a name refers to
   struct Target {
@@ -110,6 +118,9 @@ private:
    * at «cursor» of «current»
    */
   std::vector<Target> lookup(const Document *current, const std::string &name, const std::vector<doc::Reference::Kind> &kinds, const doc::Position &cursor);
+
+  //! Markdown documentation of «targets», the same text once
+  std::string describe(const std::vector<Target> &targets);
 
   /**
    * where the special variable «name» can get its value from, when lookup()
@@ -218,6 +229,8 @@ private:
     json            version;
     //! the last document built without syntax errors (nullptr if none)
     Document::Owner document;
+    //! the text «document» was built from
+    std::string     validText;
     //! source path, computed once (see source())
     std::filesystem::path source;
     //! «document» was built from the current «text»
@@ -245,6 +258,13 @@ private:
   bool                                        _incomplete = false;
   //! the client accepts LocationLink as definition ('linkSupport')
   bool                                        _linkSupport = false;
+  //! the last completion, for completionResolve()
+  struct {
+    int           id = 0;
+    std::string   uri;
+    //! in the last valid document
+    doc::Position position;
+  }                                           _completion;
   //! while set, scope() keeps the dependencies already checked (see Hold)
   bool                                        _holding    = false;
   //! the OpenSCAD built-ins, see builtins()

@@ -14,6 +14,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <set>
 #include <string_view>
 #include <vector>
 
@@ -76,6 +77,48 @@ std::optional<Identifier> identifierAt(std::string_view line, std::size_t at);
  * errors; the keyword and the path must be on the same line.
  */
 std::optional<Identifier> filePathAt(std::string_view line, std::size_t at);
+
+/**
+ * What can be written at a position of a source, see completionAt().
+ */
+struct Completion {
+  enum class Context {
+    none,       //!< nothing to suggest: comment, string, file path, number, member, new name
+    statement,  //!< a statement, or the child of a module
+    expression  //!< a value
+  };
+  Context     context;
+  //! byte offset of the name being written (the position itself when none)
+  std::size_t begin;
+};
+
+/**
+ * Returns what can be written at byte offset «at» of «text». Only the text
+ * before the position is considered, with no parse: while typing it has
+ * nearly always a syntax error.
+ */
+Completion completionAt(std::string_view text, std::size_t at);
+
+/**
+ * Returns the names of «text», keywords included, overlapping the bytes
+ * [begin,end): comments, strings, file paths, numbers and the name containing
+ * (or ending at) «except» are left out.
+ */
+std::set<std::string_view> namesIn(std::string_view text, std::size_t begin, std::size_t end, std::size_t except);
+
+/**
+ * The bytes changed between two versions of a text: [begin,before) in the old
+ * one is [begin,after) in the new one.
+ */
+struct Change {
+  std::size_t begin;
+  std::size_t before;
+  std::size_t after;
+  //! the offset in the old text of «offset» of the new one: the start of the
+  //! change when inside it
+  std::size_t old(std::size_t offset) const;
+};
+Change changed(std::string_view before, std::string_view after);
 
 /**
  * Converts a 'file:' URI into a local path (percent-decoded, Windows drive

@@ -151,6 +151,77 @@ BOOST_AUTO_TEST_CASE( ut_file_path_at ) {
   BOOST_CHECK_EQUAL(path("",0),"<none>");
 }
 
+BOOST_AUTO_TEST_CASE( ut_completion_at ) {
+  // the position is at '|': 's'tatement, 'e'xpression or '-' (none), then the
+  // name being written
+  auto at = [](string text) {
+    auto pos = text.find('|');
+    text.erase(pos,1);
+    auto c = completionAt(text,pos);
+    return string(c.context==Completion::Context::statement ? "s" : c.context==Completion::Context::expression ? "e" : "-")+text.substr(c.begin,pos-c.begin);
+  };
+  BOOST_CHECK_EQUAL(at("|"),"s");
+  BOOST_CHECK_EQUAL(at("cu|be"),"scu");
+  BOOST_CHECK_EQUAL(at("translate([1,2]) cu|"),"scu");
+  BOOST_CHECK_EQUAL(at("module m(a) { x = f(a); cu|}"),"scu");
+  BOOST_CHECK_EQUAL(at("x = cu| ; y"),"ecu");
+  BOOST_CHECK_EQUAL(at("x = a==b ? $f|"),"e$f");
+  BOOST_CHECK_EQUAL(at("if (a<=b|"),"eb");
+  BOOST_CHECK_EQUAL(at("cube(si|"),"esi");
+  BOOST_CHECK_EQUAL(at("cube([1,si|"),"esi");
+  BOOST_CHECK_EQUAL(at("function f(a) = a+|"),"e");
+  BOOST_CHECK_EQUAL(at("cube(size=\"a;\" ,ñan|"),"eñan");
+  // new names
+  BOOST_CHECK_EQUAL(at("module fo|"),"-fo");
+  BOOST_CHECK_EQUAL(at("module m(si|"),"-si");
+  BOOST_CHECK_EQUAL(at("function f(a, si|"),"-si");
+  BOOST_CHECK_EQUAL(at("module m(a=si|"),"esi");
+  BOOST_CHECK_EQUAL(at("for(i|"),"-i");
+  BOOST_CHECK_EQUAL(at("for(i=[0:n|"),"en");
+  BOOST_CHECK_EQUAL(at("let($f|"),"e$f");
+  // no code
+  BOOST_CHECK_EQUAL(at("// cu|"),"-");
+  BOOST_CHECK_EQUAL(at("// cu\ncu|"),"scu");
+  BOOST_CHECK_EQUAL(at("/* cu| */"),"-");
+  BOOST_CHECK_EQUAL(at("/* cu */|"),"s");
+  BOOST_CHECK_EQUAL(at("x = \"a\\\"b|"),"-");
+  BOOST_CHECK_EQUAL(at("include <a/b|>"),"-");
+  BOOST_CHECK_EQUAL(at("include <a\ncu|"),"scu");
+  BOOST_CHECK_EQUAL(at("x = 1e|"),"-1e");
+  BOOST_CHECK_EQUAL(at("x = v.x|"),"-x");
+  // brackets left open
+  BOOST_CHECK_EQUAL(at("module m() { cube([1,2); } cu|"),"scu");
+}
+
+BOOST_AUTO_TEST_CASE( ut_names_in ) {
+  const string_view s = "a = b; // c\nd = \"e\"+f2+3g+$h;";
+  auto names = [&s](size_t begin, size_t end, size_t except) {
+    string result;
+    for (auto n: namesIn(s,begin,end,except))
+      result += string(n)+' ';
+    return result;
+  };
+  BOOST_CHECK_EQUAL(names(0,s.size(),string_view::npos),"$h a b d f2 ");
+  BOOST_CHECK_EQUAL(names(0,s.size(),5),"$h a d f2 ");  // just after 'b'
+  BOOST_CHECK_EQUAL(names(4,5,string_view::npos),"b ");
+}
+
+BOOST_AUTO_TEST_CASE( ut_changed ) {
+  auto c = changed("abcdef","abXYZef");
+  BOOST_CHECK_EQUAL(c.begin,2u);
+  BOOST_CHECK_EQUAL(c.before,4u);
+  BOOST_CHECK_EQUAL(c.after,5u);
+  BOOST_CHECK_EQUAL(c.old(1),1u);
+  BOOST_CHECK_EQUAL(c.old(3),2u);   // inside the change
+  BOOST_CHECK_EQUAL(c.old(6),5u);
+  c = changed("aa","aaa");          // no overlap of head and tail
+  BOOST_CHECK_EQUAL(c.begin,2u);
+  BOOST_CHECK_EQUAL(c.before,2u);
+  BOOST_CHECK_EQUAL(c.after,3u);
+  c = changed("same","same");
+  BOOST_CHECK_EQUAL(c.old(4),4u);
+}
+
 BOOST_AUTO_TEST_CASE( ut_link_xrefs ) {
   // f, m and V are known (one per kind), anything else is not
   auto resolve = [](XrefKind kind, const string &name) -> optional<string> {

@@ -277,6 +277,10 @@ void Server::dispatch(const json &message) {
       reply(id,definition(params));
     } else if (method=="textDocument/semanticTokens/full") {
       reply(id,semanticTokens(params));
+    } else if (method=="textDocument/completion") {
+      reply(id,completion(params));
+    } else if (method=="completionItem/resolve") {
+      reply(id,completionResolve(params));
     } else if (request) {
       error(id,MethodNotFound,"Method not found: "+method);
     }
@@ -324,6 +328,7 @@ json Server::initialize(const json &params) {
       {"documentSymbolProvider",true},
       {"hoverProvider",true},
       {"definitionProvider",true},
+      {"completionProvider",{{"resolveProvider",true},{"triggerCharacters",{"$"}}}},
       {"semanticTokensProvider",{
         {"legend",{
           {"tokenTypes",{"function","module","parameter","variable"}},
@@ -340,7 +345,7 @@ void Server::didOpen(const json &params) {
   const auto &doc = params.at("textDocument");
   const auto  uri = doc.at("uri").get<string>();
   // the source path costs filesystem calls: computed once
-  _documents[uri] = {doc.at("text").get<string>(),doc.value("version",json()),nullptr,source(uri)};
+  _documents[uri] = {doc.at("text").get<string>(),doc.value("version",json()),nullptr,{},source(uri)};
   analyze(uri);
   // dependencies parsed in advance (diagnostics already published): the first
   // hover won't wait for them
@@ -380,6 +385,7 @@ void Server::analyze(const string &uri) {
     // on syntax errors the last valid document is kept (outline)
     if (auto document = _language->parse(doc.source,doc.text,0,graph,diagnostics)) {
       doc.document  = std::move(document);
+      doc.validText = doc.text;
       valid         = true;
     }
   } catch(const exception &e) {
@@ -917,18 +923,12 @@ optional<Server::Resolution> Server::resolve(const json &params) {
   return result;
 }
 
-json Server::hover(const json &params) {
-  using Kind = doc::Reference::Kind;
-  // the targets found must survive the lookups of the cross-references
-  Hold hold(*this);
-  auto resolution = resolve(params);
-  if (!resolution)
-    return nullptr;
+string Server::describe(const vector<Target> &targets) {
   string value;
   // the same text once, i.e. a special variable set to the same value in more
   // modules of a file
   set<string> shown;
-  for (const auto &t: resolution->targets) {
+  for (const auto &t: targets) {
     string md;
     if (t.param)
       md = markdown(t.param,t.owner,xrefs(t.document),images(t.document));
@@ -939,6 +939,17 @@ json Server::hover(const json &params) {
     if (!md.empty() && shown.insert(md).second)
       value += (value.empty() ? "" : "\n\n---\n\n")+md;
   }
+  return value;
+}
+
+json Server::hover(const json &params) {
+  using Kind = doc::Reference::Kind;
+  // the targets found must survive the lookups of the cross-references
+  Hold hold(*this);
+  auto resolution = resolve(params);
+  if (!resolution)
+    return nullptr;
+  auto value = describe(resolution->targets);
   // a name passed as positional argument: the parameter it is bound to
   if (const auto *ref = resolution->ref; ref && ref->position>=0) {
     const auto  &uri    = params.at("textDocument").at("uri").get_ref<const string&>();
@@ -963,6 +974,148 @@ json Server::hover(const json &params) {
   if (value.empty())
     return nullptr;
   return {{"contents",{{"kind","markdown"},{"value",value}}},{"range",resolution->range}};
+}
+
+json Server::completion(const json &params) {
+  using Kind    = doc::Reference::Kind;
+  using Context = Completion::Context;
+  json result = {{"isIncomplete",false},{"items",json::array()}};
+  const auto uri  = params.at("textDocument").at("uri").get<string>();
+  const auto i    = _documents.find(uri);
+  if (i==_documents.end())
+    return result;
+  const auto        &doc      = i->second;
+  const string_view text      = doc.text;
+  const auto        row       = params.at("position").at("line").get<size_t>();
+  const auto        line      = lsp::line(text,row);
+  if (!line.data())
+    return result;  // past the last line
+  const auto        start     = static_cast<size_t>(line.data()-text.data());
+  const auto        at        = start+byteOffset(line,params.at("position").at("character").get<size_t>());
+  const auto        where     = completionAt(text,at);
+  if (where.context==Context::none)
+    return result;
+  const bool        statement = where.context==Context::statement;
+
+  // the same position in the last valid document: what is written at the end
+  // of a definition belongs to it, unless it is already closed
+  const string_view valid     = doc.validText;
+  const auto        change    = changed(valid,text);
+  auto              offset    = change.old(where.begin);
+  if (offset>0 && valid[offset-1]!='}' && valid[offset-1]!=';')
+    --offset;
+  const auto        before    = valid.substr(0,offset);
+  const auto        newline   = before.rfind('\n');
+  const doc::Position cursor{
+    static_cast<size_t>(count(before.begin(),before.end(),'\n'))+1,
+    codePointOffset(newline==string_view::npos ? before : before.substr(newline+1),string_view::npos)
+  };
+  _completion = {_completion.id+1,uri,cursor};
+
+  Hold hold(*this);
+  enum ItemKind {TextItem=1,FunctionItem=3,VariableItem=6,ModuleItem=9,KeywordItem=14};
+  set<pair<Kind,string>>  found;
+  set<string,less<>>      names, hidden;
+  auto                    &items = result["items"];
+  const json range = {
+    {"start",{{"line",row},{"character",utf16Offset(line,where.begin-start)}}},
+    {"end",  {{"line",row},{"character",utf16Offset(line,at-start)}}}
+  };
+  // «order»: the nearest definitions first
+  auto add = [&](const string &name, int kind, char order) -> json& {
+    names.insert(name);
+    json item = {{"label",name},{"kind",kind},{"sortText",order+name}};
+    // '$' is not part of a word for every editor
+    if (name.front()=='$')
+      item["textEdit"] = {{"range",range},{"newText",name}};
+    items.push_back(std::move(item));
+    return items.back();
+  };
+  auto define = [&](const doc::Reference &r, char order) {
+    // no modules in an expression, no functions as statements: not even as
+    // plain names of the text
+    if ((r.kind==Kind::module && !statement) || (r.kind==Kind::function && statement) || r.kind==Kind::argument) {
+      hidden.insert(r.name);
+      return;
+    }
+    if (!found.insert({r.kind,r.name}).second)
+      return;
+    auto &item = add(r.name,r.kind==Kind::module ? ModuleItem : r.kind==Kind::function ? FunctionItem : VariableItem,order);
+    item["data"] = {_completion.id,static_cast<int>(r.kind)};
+    if (order=='3' && r.kind==Kind::module && _deprecatedModules.count(r.name))
+      item["tags"] = {1};
+  };
+
+  const auto *document = doc.document.get();
+  if (document) {
+    // the functions and modules whose body contains the position
+    auto together = [&](const doc::Reference &variable) {
+      for (const auto &r: document->references)
+        if (r.definition && r.kind!=Kind::variable && contains(r.body,variable.range.start) && !contains(r.body,cursor))
+          return false;
+      return true;
+    };
+    for (const auto &r: document->references)
+      if (r.definition ? r.local && contains(r.scope,cursor)
+          // 'let' and 'for' variables: their scope is not known, so the ones
+          // before the position in the same function or module
+          : r.kind==Kind::variable && !r.value.empty() && tie(r.range.start.line,r.range.start.column)<=tie(cursor.line,cursor.column) && together(r))
+        define(r,'0');
+  }
+  // global definitions: the private ones only in their file
+  const auto  *builtin  = builtins();
+  const auto  prefix    = cli::private_prefix();
+  auto global = [&](const Document *d, bool variables) {
+    for (const auto &r: d->references)
+      if (r.definition && !r.local && (r.kind==Kind::variable)==variables && (d==document || prefix.empty() || r.name.compare(0,prefix.size(),prefix)!=0))
+        define(r,d==document ? '1' : d==builtin ? '3' : '2');
+  };
+  for (const auto *d: scope(document,false))
+    global(d,true);
+  for (const auto *d: scope(document,true)) {
+    global(d,false);
+    // dynamic scope, see dynamic()
+    for (const auto &r: d->references)
+      if (r.name.front()=='$' && r.kind==Kind::variable && (r.definition || !r.value.empty()))
+        define(r,d==document ? '1' : '2');
+  }
+  static const set<string,less<>> statements  = {"assert","each","echo","else","for","function","if","include","let","module","use"};
+  static const set<string,less<>> expressions = {"assert","each","echo","else","false","for","function","if","let","true","undef"};
+  for (const auto &keyword: statement ? statements : expressions)
+    if (!names.count(keyword))
+      add(keyword,KeywordItem,'4');
+  // names not in the last valid document yet, i.e. the parameters of the
+  // function being written
+  if (!doc.valid)
+    for (const auto name: namesIn(text,change.begin,change.after,at))
+      if (!names.count(name) && !hidden.count(name) && !statements.count(name) && !expressions.count(name) && name!="$")
+        add(string(name),TextItem,'5');
+  return result;
+}
+
+json Server::completionResolve(json item) {
+  using Kind = doc::Reference::Kind;
+  const auto data = item.find("data");
+  // keywords, and items of an older completion
+  if (data==item.end() || !data->is_array() || data->size()!=2 || data->at(0)!=_completion.id)
+    return item;
+  const auto i = _documents.find(_completion.uri);
+  if (i==_documents.end())
+    return item;
+  Hold hold(*this);
+  const auto  *document = i->second.document.get();
+  const auto  name      = item.at("label").get<string>();
+  const auto  kind      = static_cast<Kind>(data->at(1).get<int>());
+  vector<Target> targets;
+  if (document)
+    targets = lookup(document,name,{kind},_completion.position);
+  else if (const auto *builtin = builtins())
+    targets = lookup(builtin,name,{kind},doc::Position{0,0});
+  if (targets.empty() && document && kind==Kind::variable)
+    targets = dynamic(document,name);
+  if (auto value = describe(targets); !value.empty())
+    item["documentation"] = {{"kind","markdown"},{"value",value}};
+  return item;
 }
 
 optional<json> Server::fileDefinition(const json &params) const {

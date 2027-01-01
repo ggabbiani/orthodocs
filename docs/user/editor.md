@@ -10,6 +10,7 @@
 - **Document outline**: variables, functions and modules, private and nested ones included, with their parameters.
 - **Documentation on hover**, from the same [annotations](annotations.md) used by `orthodocs`: signature, annotation and parameters of variables, functions and modules, private and nested ones included, and of the OpenSCAD built-ins. Functions and modules with the same name are told apart; a named or positional argument shows the documentation of the parameter it sets; the cross-references of the annotations are links to their definitions; with `--doc-root`, the images of the annotations are shown.
 - **Go to definition**, in the same file or in another one; on the file of an `include` or `use`, it opens that file.
+- **Completion** of the names visible at the cursor, as OpenSCAD sees them: local ones and parameters, those of the included and used files, the special variables, the OpenSCAD built-ins and the keywords, each with the documentation of the hover. It works while the text has syntax errors, and suggests modules only where a module can be written.
 - **Semantic highlighting**: functions, modules, parameters and variables told apart as OpenSCAD sees them, built-ins and deprecated built-ins marked.
 
 ## Source analysis
@@ -54,4 +55,4 @@ All the options of `orthodocs-lsp`, as printed by `orthodocs-lsp --help`: [ortho
 
 ## Other editors
 
-The server speaks LSP over stdin and stdout, and logs to stderr. Configure your editor to start `orthodocs-lsp`, with the options you need, for the OpenSCAD files (`.scad`). It provides diagnostics, `textDocument/documentSymbol`, `textDocument/hover`, `textDocument/definition` and `textDocument/semanticTokens/full`.
+The server speaks LSP over stdin and stdout, and logs to stderr. Configure your editor to start `orthodocs-lsp`, with the options you need, for the OpenSCAD files (`.scad`). It provides diagnostics, `textDocument/documentSymbol`, `textDocument/hover`, `textDocument/definition`, `textDocument/completion` and `textDocument/semanticTokens/full`.

@@ -89,6 +89,70 @@ size_t previous(string_view s, size_t i) {
   return i;
 }
 
+//! a piece of source code, see tokens()
+struct Token {
+  enum Kind {
+    word,   //!< name, keyword or number
+    symbol, //!< any other character, comparison operators as a whole
+    opaque  //!< comment, string or file path
+  };
+  Kind    kind;
+  size_t  begin;
+  size_t  end;
+  //! opaque only: the position just after the end is still inside
+  bool    open;
+};
+
+/*
+ * Passes the tokens of «text» to «use», until it returns false. The sources
+ * with syntax errors are accepted.
+ */
+void tokens(string_view text, const function<bool(const Token &)> &use) {
+  string_view last;  // last word, when nothing but spaces follows it
+  for (size_t i=0; i<text.size(); ) {
+    const auto  c = text[i];
+    Token       t{Token::symbol,i,i+1,false};
+    if (c==' ' || c=='\t' || c=='\r' || c=='\n') {
+      ++i;
+      continue;
+    }
+    // opaque token ending with «close», searched from «from»
+    auto opaque = [&](string_view close, size_t from) {
+      auto end  = text.find(close,from);
+      t.kind    = Token::opaque;
+      t.open    = end==string_view::npos;
+      t.end     = t.open ? text.size() : end+close.size();
+    };
+    if (text.compare(i,2,"//")==0) {
+      t = {Token::opaque,i,min(text.find('\n',i),text.size()),true};
+    } else if (text.compare(i,2,"/*")==0) {
+      opaque("*/",i+2);
+    } else if (c=='"') {
+      auto end = i+1;
+      while (end<text.size() && text[end]!='"')
+        end += text[end]=='\\' ? 2 : 1;
+      t = {Token::opaque,i,min(end+1,text.size()),end>=text.size()};
+    } else if (c=='<' && (last=="include" || last=="use")) {
+      // a path not closed ends with its line
+      auto end = min(text.find_first_of(">\n",i),text.size());
+      t.kind  = Token::opaque;
+      t.open  = end==text.size() || text[end]=='\n';
+      t.end   = t.open ? end : end+1;
+    } else if (c=='$' || isIdentifier(codePointAt(text,i))) {
+      t.kind = Token::word;
+      t.end  = i+sequenceSize(static_cast<unsigned char>(c));
+      while (t.end<text.size() && isIdentifier(codePointAt(text,t.end)))
+        t.end += sequenceSize(static_cast<unsigned char>(text[t.end]));
+    } else if (string_view("=!<>").find(c)!=string_view::npos && i+1<text.size() && text[i+1]=='=')
+      t.end = i+2;
+    t.end = min(t.end,text.size());
+    if (!use(t))
+      return;
+    last  = t.kind==Token::word ? text.substr(t.begin,t.end-t.begin) : string_view();
+    i     = t.end;
+  }
+}
+
 /*
  * Returns the Markdown «text» with every line outside fenced and indented
  * code blocks passed to «prose» (that can change it).
@@ -246,6 +310,101 @@ optional<Identifier> filePathAt(string_view line, size_t at) {
     open = close;
   }
   return nullopt;
+}
+
+Completion completionAt(string_view text, size_t at) {
+  using Context = Completion::Context;
+  at = min(at,text.size());
+  // the open brackets, the file level being the first
+  struct Level {
+    char  bracket;
+    bool  naming;   // parameters of a definition, variables of 'let' and 'for'
+    bool  value;    // after '=' up to ';'
+  };
+  vector<Level> levels{{'{',false,false}};
+  string_view   last, previous; // the last two tokens
+  Completion    result{Context::none,at};
+  bool          opaque = false;
+  tokens(text,[&](const Token &t) {
+    if (t.begin>=at)
+      return false;
+    const auto s = text.substr(t.begin,t.end-t.begin);
+    if (t.kind==Token::opaque) {
+      opaque = at<t.end || (t.open && at==t.end);
+      // a string is a value, comments and paths are not tokens of the code
+      if (s.front()=='"') {
+        previous  = last;
+        last      = s;
+      }
+      return !opaque;
+    }
+    if (t.kind==Token::word && at<=t.end) {
+      result.begin = t.begin;
+      return false;
+    }
+    if (s=="(") {
+      const auto definition = [](string_view w) {return w=="module" || w=="function";};
+      levels.push_back({'(',definition(previous) || last=="function" || last=="let" || last=="for",false});
+    } else if (s=="[" || s=="{")
+      levels.push_back({s.front(),false,false});
+    else if (s==")" || s=="]" || s=="}") {
+      // brackets left open inside are closed too
+      const auto open = s==")" ? '(' : s=="]" ? '[' : '{';
+      auto i = levels.size()-1;
+      while (i>0 && levels[i].bracket!=open)
+        --i;
+      if (i>0)
+        levels.resize(i);
+      if (open=='{')
+        levels.back().value = false;
+    } else if (s=="=")
+      levels.back().value = true;
+    else if (s==";")
+      levels.back().value = false;
+    previous  = last;
+    last      = s;
+    return true;
+  });
+  const auto  word  = text.substr(result.begin,at-result.begin);
+  const auto  &level= levels.back();
+  if (opaque || last=="." || last=="module" || last=="function" || (!word.empty() && word.front()>='0' && word.front()<='9'))
+    return result;
+  if (level.bracket!='{') {
+    // a new name, but a special variable can be an existing one
+    if (level.naming && (last=="(" || last==",") && (word.empty() || word.front()!='$'))
+      return result;
+    result.context = Context::expression;
+  } else
+    result.context = level.value ? Context::expression : Context::statement;
+  return result;
+}
+
+set<string_view> namesIn(string_view text, size_t begin, size_t end, size_t except) {
+  set<string_view> result;
+  tokens(text,[&](const Token &t) {
+    if (t.begin>=end)
+      return false;
+    const auto digit = text[t.begin]>='0' && text[t.begin]<='9';
+    if (t.kind==Token::word && t.end>begin && !digit && !(t.begin<=except && except<=t.end))
+      result.insert(text.substr(t.begin,t.end-t.begin));
+    return true;
+  });
+  return result;
+}
+
+size_t Change::old(size_t offset) const {
+  return offset<=begin ? offset : offset>=after ? offset-after+before : begin;
+}
+
+Change changed(string_view before, string_view after) {
+  const auto size = min(before.size(),after.size());
+  size_t begin = 0;
+  while (begin<size && before[begin]==after[begin])
+    ++begin;
+  size_t tail = 0;
+  while (tail<size-begin && before[before.size()-1-tail]==after[after.size()-1-tail])
+    ++tail;
+  return {begin,before.size()-tail,after.size()-tail};
 }
 
 optional<fs::path> uriToPath(string_view uri) {
