@@ -106,6 +106,16 @@ struct Completion {
   std::size_t         begin;
   //! where a named argument can be written
   std::optional<Call> call;
+  /**
+   * the 'include' or 'use' path the position is in, up to its end: '>' when
+   * «closed», the position itself otherwise. The context is none.
+   */
+  struct Path {
+    std::size_t begin;
+    std::size_t end;
+    bool        closed;
+  };
+  std::optional<Path> path;
 };
 
 /**

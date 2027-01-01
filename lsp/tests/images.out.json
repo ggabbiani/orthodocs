@@ -7,7 +7,7 @@
         "completionProvider": {
           "resolveProvider": true,
           "triggerCharacters": [
-            "$"
+            "$", "<", "/"
           ]
         },
         "definitionProvider": true,

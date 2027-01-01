@@ -10,7 +10,7 @@ OpenSCAD support for VSCodium and VS Code, from [OrthoDocs](https://github.com/g
 - unknown modules and functions, as OpenSCAD would see them (`include`, `use`, nested definitions, built-ins), duplicate definitions and parameters; included and used files are searched as OpenSCAD does, library directories and `OPENSCADPATH` included;
 - semantic highlighting: functions, modules, parameters and variables told apart, built-ins and deprecated built-ins marked;
 - go to definition (F12, Ctrl+click), private and nested definitions included; on the file of an `include` or `use`, it opens that file;
-- completion of the names visible at the cursor, with their documentation: variables, functions, modules and parameters, OpenSCAD built-ins included; inside a call, its parameters not given yet (`h=`) come first;
+- completion of the names visible at the cursor, with their documentation: variables, functions, modules and parameters, OpenSCAD built-ins included; inside a call, its parameters not given yet (`h=`) come first; after `include <` and `use <`, the files and directories that can be written;
 - document outline: variables, functions and modules, private and nested ones included, with their parameters;
 - documentation on hover, from the same annotations used by OrthoDocs, for your definitions and the OpenSCAD built-ins: functions and modules with the same name are told apart, arguments show the documentation of their parameter, cross-references are links to the definitions, images are shown;
 - preview in OpenSCAD (F5, or the button in the editor title): the file is saved and opened in an OpenSCAD window, updated at every save when *Design → Automatic Reload and Preview* is enabled there.

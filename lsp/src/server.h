@@ -83,6 +83,11 @@ private:
    */
   json completion(const json &params);
   json completionResolve(json item);
+  /**
+   * the files and directories that can continue the 'include' or 'use' path
+   * «path» of the document «uri», searched as OpenSCAD does
+   */
+  json pathCompletion(const std::string &uri, std::string_view text, const Completion::Path &path, std::size_t at, std::size_t row) const;
 
   //! a definition a name refers to
   struct Target {

@@ -380,7 +380,7 @@ Completion completionAt(string_view text, size_t at) {
   };
   vector<Level> levels{{'{',false,false}};
   string_view   last, previous; // the last two tokens
-  Completion    result{Context::none,at,nullopt};
+  Completion    result{Context::none,at,nullopt,nullopt};
   bool          opaque = false;
   tokens(text,[&](const Token &t) {
     if (t.begin>=at)
@@ -388,6 +388,8 @@ Completion completionAt(string_view text, size_t at) {
     const auto s = text.substr(t.begin,t.end-t.begin);
     if (t.kind==Token::opaque) {
       opaque = at<t.end || (t.open && at==t.end);
+      if (opaque && s.front()=='<')
+        result.path = Completion::Path{t.begin+1,t.open ? at : t.end-1,!t.open};
       // a string is a value, comments and paths are not tokens of the code
       if (s.front()=='"') {
         previous  = last;

@@ -330,7 +330,7 @@ json Server::initialize(const json &params) {
       {"documentSymbolProvider",true},
       {"hoverProvider",true},
       {"definitionProvider",true},
-      {"completionProvider",{{"resolveProvider",true},{"triggerCharacters",{"$"}}}},
+      {"completionProvider",{{"resolveProvider",true},{"triggerCharacters",{"$","<","/"}}}},
       {"semanticTokensProvider",{
         {"legend",{
           {"tokenTypes",{"function","module","parameter","variable"}},
@@ -999,7 +999,13 @@ json Server::completion(const json &params) {
   const auto        start     = static_cast<size_t>(line.data()-text.data());
   const auto        at        = start+byteOffset(line,params.at("position").at("character").get<size_t>());
   const auto        where     = completionAt(text,at);
-  if (where.context==Context::none)
+  if (where.path) {
+    result["items"] = pathCompletion(uri,text,*where.path,at,row);
+    return result;
+  }
+  // '<' and '/' open the list in a path only, they are operators elsewhere
+  const auto        trigger   = params.value(json::json_pointer("/context/triggerCharacter"),string());
+  if (where.context==Context::none || trigger=="<" || trigger=="/")
     return result;
   const bool        statement = where.context==Context::statement;
 
@@ -1130,6 +1136,70 @@ json Server::completion(const json &params) {
       if (!names.count(name) && !hidden.count(name) && !statements.count(name) && !expressions.count(name) && name!="$")
         add(string(name),TextItem,'5');
   return result;
+}
+
+json Server::pathCompletion(const string &uri, string_view text, const Completion::Path &path, size_t at, size_t row) const {
+  // the directory already written, and the name that is replaced
+  const auto  slash     = text.substr(path.begin,at-path.begin).rfind('/');
+  const auto  begin     = slash==string_view::npos ? path.begin : path.begin+slash+1;
+  const auto  end       = min(text.find('/',at),path.end);
+  const auto  directory = fs::u8path(string(text.substr(path.begin,begin-path.begin)));
+  const auto  line      = lsp::line(text,row);
+  const auto  start     = static_cast<size_t>(line.data()-text.data());
+  const json  range     = {
+    {"start",{{"line",row},{"character",utf16Offset(line,begin-start)}}},
+    {"end",  {{"line",row},{"character",utf16Offset(line,end-start)}}}
+  };
+  // next to the document (if it has a path), then the libraries
+  const auto  current = uriToPath(uri);
+  vector<fs::path> bases;
+  if (current)
+    bases.push_back(current->parent_path());
+  // what is outside the libraries would only be noise
+  const auto  first   = directory.empty() ? string() : directory.begin()->u8string();
+  if (!directory.is_absolute() && first!="." && first!="..")
+    bases.insert(bases.end(),_libraries.begin(),_libraries.end());
+
+  // by name: a file found twice is the first one for OpenSCAD too
+  map<pair<bool,string>,json> found;
+  for (size_t b=0; b<bases.size(); ++b) {
+    const bool  library = !current || b>0;
+    error_code  error;
+    for (fs::directory_iterator i(bases[b]/directory,error), none; !error && i!=none; i.increment(error)) {
+      const auto  name    = i->path().filename().u8string();
+      error_code  unreadable;
+      const bool  folder  = i->is_directory(unreadable);
+      if (name.front()=='.' || (!folder && (i->path().extension()!=".scad" || !i->is_regular_file(unreadable))))
+        continue;
+      // a name that is not UTF-8 can't be sent
+      try {
+        json(name).dump();
+      } catch(const json::type_error&) {
+        continue;
+      }
+      // the document itself
+      if (current && !folder && i->path().filename()==current->filename() && fs::equivalent(i->path(),*current,unreadable))
+        continue;
+      json item = {
+        {"label",name},
+        {"kind",folder ? 19 : 17},
+        {"sortText",(library ? '1' : '0')+name},
+        {"textEdit",{{"range",range},{"newText",folder || path.closed ? name : name+">"}}}
+      };
+      if (library) {
+        const auto origin = bases[b].generic_u8string();
+        if (_labelDetails)
+          item["labelDetails"] = {{"description",origin}};
+        else
+          item["detail"] = origin;
+      }
+      found.emplace(pair{folder,name},std::move(item));
+    }
+  }
+  auto items = json::array();
+  for (auto &[name,item]: found)
+    items.push_back(std::move(item));
+  return items;
 }
 
 vector<Server::Target> Server::callee() {

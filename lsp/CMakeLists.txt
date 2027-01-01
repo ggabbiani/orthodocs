@@ -122,6 +122,7 @@ if (ODOX_UNIT_TESTS AND Python_FOUND)
   lsp_test(NAME include-definition-links OPTIONS --lib-path "${CMAKE_CURRENT_SOURCE_DIR}/test-libraries")
   # few built-ins, to keep the expected lists short
   lsp_test(NAME completion OPTIONS --builtins "${CMAKE_CURRENT_SOURCE_DIR}/tests/builtins/builtins.scad")
+  lsp_test(NAME completion-paths OPTIONS --lib-path "${CMAKE_CURRENT_SOURCE_DIR}/test-libraries")
   lsp_test(NAME images OPTIONS --src-root "${CMAKE_CURRENT_SOURCE_DIR}/tests/images/src" --doc-root "${CMAKE_CURRENT_SOURCE_DIR}/tests/images/docs")
   # the OpenSCAD built-ins: a fake file with a deprecated and an experimental module
   lsp_test(NAME builtins OPTIONS --builtins "${CMAKE_CURRENT_SOURCE_DIR}/tests/builtins/builtins.scad")

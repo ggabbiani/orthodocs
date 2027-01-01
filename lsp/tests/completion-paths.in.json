@@ -1,0 +1,21 @@
+[
+  {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"processId": null, "rootUri": "${SRC_ROOT}", "capabilities": {}}},
+  {"jsonrpc": "2.0", "method": "initialized", "params": {}},
+  {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/local.scad", "languageId": "scad", "version": 1, "text": ""}}},
+  {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/local.scad", "version": 2}, "contentChanges": [{"text": "use <../libraries/"}]}},
+  {"jsonrpc": "2.0", "id": 10, "method": "textDocument/completion", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/local.scad"}, "position": {"line": 0, "character": 18}, "context": {"triggerKind": 2, "triggerCharacter": "/"}}},
+  {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/local.scad", "version": 3}, "contentChanges": [{"text": "use <../hover/l"}]}},
+  {"jsonrpc": "2.0", "id": 11, "method": "textDocument/completion", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/local.scad"}, "position": {"line": 0, "character": 15}}},
+  {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/local.scad", "version": 4}, "contentChanges": [{"text": "include <../hover/lib/used.scad>"}]}},
+  {"jsonrpc": "2.0", "id": 12, "method": "textDocument/completion", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/local.scad"}, "position": {"line": 0, "character": 23}}},
+  {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/local.scad", "version": 5}, "contentChanges": [{"text": "use <shapes/\ncube();"}]}},
+  {"jsonrpc": "2.0", "id": 13, "method": "textDocument/completion", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/local.scad"}, "position": {"line": 0, "character": 12}}},
+  {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/local.scad", "version": 6}, "contentChanges": [{"text": "use <missing/"}]}},
+  {"jsonrpc": "2.0", "id": 14, "method": "textDocument/completion", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/local.scad"}, "position": {"line": 0, "character": 13}, "context": {"triggerKind": 2, "triggerCharacter": "/"}}},
+  {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/local.scad", "version": 7}, "contentChanges": [{"text": "x = 1/"}]}},
+  {"jsonrpc": "2.0", "id": 15, "method": "textDocument/completion", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/local.scad"}, "position": {"line": 0, "character": 6}, "context": {"triggerKind": 2, "triggerCharacter": "/"}}},
+  {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/local.scad", "version": 8}, "contentChanges": [{"text": "x = 1<"}]}},
+  {"jsonrpc": "2.0", "id": 16, "method": "textDocument/completion", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/local.scad"}, "position": {"line": 0, "character": 6}, "context": {"triggerKind": 2, "triggerCharacter": "<"}}},
+  {"jsonrpc": "2.0", "id": 2, "method": "shutdown"},
+  {"jsonrpc": "2.0", "method": "exit"}
+]

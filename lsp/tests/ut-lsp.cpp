@@ -193,6 +193,26 @@ BOOST_AUTO_TEST_CASE( ut_completion_at ) {
   BOOST_CHECK_EQUAL(at("module m() { cube([1,2); } cu|"),"scu");
 }
 
+BOOST_AUTO_TEST_CASE( ut_completion_path ) {
+  // the 'include' or 'use' path containing '|', followed by '>' when closed
+  auto at = [](string text) {
+    auto pos = text.find('|');
+    text.erase(pos,1);
+    auto p = completionAt(text,pos).path;
+    return p ? text.substr(p->begin,p->end-p->begin)+(p->closed ? ">" : "") : string("-");
+  };
+  BOOST_CHECK_EQUAL(at("include <|"),"");
+  BOOST_CHECK_EQUAL(at("use <a/b|\ncube();"),"a/b");
+  BOOST_CHECK_EQUAL(at("use <a/|  // comment"),"a/");
+  BOOST_CHECK_EQUAL(at("use <|a/b.scad>"),"a/b.scad>");
+  BOOST_CHECK_EQUAL(at("use\n<a|b.scad>"),"ab.scad>");
+  BOOST_CHECK_EQUAL(at("use <a.scad|>"),"a.scad>");
+  BOOST_CHECK_EQUAL(at("use |<a.scad>"),"-");
+  BOOST_CHECK_EQUAL(at("use <a.scad>|"),"-");
+  BOOST_CHECK_EQUAL(at("// use <a|"),"-");
+  BOOST_CHECK_EQUAL(at("x = a<b|"),"-");
+}
+
 BOOST_AUTO_TEST_CASE( ut_completion_call ) {
   // the call an argument of which starts at '|': 'm'odule or 'f'unction, name,
   // positional arguments, '=' when already written, other named arguments

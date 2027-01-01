@@ -48,7 +48,10 @@
       {
         "language": "scad",
         "scopeName": "source.scad",
-        "path": "./syntaxes/scad.tmLanguage.json"
+        "path": "./syntaxes/scad.tmLanguage.json",
+        "tokenTypes": {
+          "string.quoted.other.lt-gt.scad": "other"
+        }
       }
     ],
     "semanticTokenTypes": [
