@@ -193,6 +193,49 @@ BOOST_AUTO_TEST_CASE( ut_completion_at ) {
   BOOST_CHECK_EQUAL(at("module m() { cube([1,2); } cu|"),"scu");
 }
 
+BOOST_AUTO_TEST_CASE( ut_completion_call ) {
+  // the call an argument of which starts at '|': 'm'odule or 'f'unction, name,
+  // positional arguments, '=' when already written, other named arguments
+  auto at = [](string text) {
+    auto pos = text.find('|');
+    text.erase(pos,1);
+    auto c = completionAt(text,pos).call;
+    if (!c)
+      return string("-");
+    auto result = (c->function ? "f " : "m ")+c->name+' '+to_string(c->positional)+(c->assigned ? "=" : "");
+    for (const auto &n: c->named)
+      result += ' '+n;
+    return result;
+  };
+  BOOST_CHECK_EQUAL(at("m(|"),"m m 0");
+  BOOST_CHECK_EQUAL(at("m(a|)"),"m m 0");
+  BOOST_CHECK_EQUAL(at("x = f(a|);"),"f f 0");
+  BOOST_CHECK_EQUAL(at("m(1, \"s\", [1,2], f(1,2), |)"),"m m 4");
+  BOOST_CHECK_EQUAL(at("m(a=1,b=f(c=2),3,|)"),"m m 1 a b");
+  BOOST_CHECK_EQUAL(at("m(1, // one, two\n  /* a=1, */ |"),"m m 1");
+  // nested calls, children
+  BOOST_CHECK_EQUAL(at("m(a=f(1,|),b=2)"),"f f 1");
+  BOOST_CHECK_EQUAL(at("m(f(1),|)"),"m m 1");
+  BOOST_CHECK_EQUAL(at("translate([1,2]) m(|"),"m m 0");
+  BOOST_CHECK_EQUAL(at("module n(x) { m(x,|"),"m m 1");
+  BOOST_CHECK_EQUAL(at("module n(x=f(|"),"f f 0");
+  // after the position
+  BOOST_CHECK_EQUAL(at("m(|,a=1,f(b=2),c=3)"),"m m 0 a c");
+  BOOST_CHECK_EQUAL(at("m(|a=1)"),"m m 0 a");
+  BOOST_CHECK_EQUAL(at("m(a|=1,b=2)"),"m m 0= b");
+  BOOST_CHECK_EQUAL(at("m(a=1,|\nx = 2;\nn(b=3);"),"m m 0 a");
+  BOOST_CHECK_EQUAL(at("m(| n(1,b=3);"),"m m 0");
+  // values, no calls
+  BOOST_CHECK_EQUAL(at("m(a=|"),"-");
+  BOOST_CHECK_EQUAL(at("m(1+a|"),"-");
+  BOOST_CHECK_EQUAL(at("m([|"),"-");
+  BOOST_CHECK_EQUAL(at("x = (|"),"-");
+  BOOST_CHECK_EQUAL(at("module m(|"),"-");
+  BOOST_CHECK_EQUAL(at("function f(a=1,$b|"),"-");
+  BOOST_CHECK_EQUAL(at("for($b|"),"-");
+  BOOST_CHECK_EQUAL(at("m(1) |"),"-");
+}
+
 BOOST_AUTO_TEST_CASE( ut_names_in ) {
   const string_view s = "a = b; // c\nd = \"e\"+f2+3g+$h;";
   auto names = [&s](size_t begin, size_t end, size_t except) {

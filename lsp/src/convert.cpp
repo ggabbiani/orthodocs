@@ -154,6 +154,55 @@ void tokens(string_view text, const function<bool(const Token &)> &use) {
 }
 
 /*
+ * Adds to «call» what follows byte offset «at», «written» when a name is
+ * being written there. The call may not be closed yet: the first token that can't belong to it ends the search.
+ */
+void following(string_view text, size_t at, bool written, lsp::Completion::Call &call) {
+  size_t      depth = 0;
+  size_t      size  = written ? 1 : 0;  // tokens of the current argument
+  bool        next  = true;
+  string_view last;
+  string      name;       // of the current argument, added when it ends
+  auto end = [&] {
+    if (!name.empty())
+      call.named.insert(name);
+    name.clear();
+  };
+  tokens(text,[&](const Token &t) {
+    // the name at the position included
+    if (t.end<=at || (t.kind==Token::word && t.begin<at))
+      return true;
+    const auto s = text.substr(t.begin,t.end-t.begin);
+    if (t.kind==Token::opaque && s.front()!='"')
+      return true;
+    if (written && next && s=="=")
+      call.assigned = true;
+    next = false;
+    // an assignment after a call left open is not an argument
+    if (s==";" || s=="{" || s=="}") {
+      name.clear();
+      return false;
+    }
+    if (s=="(" || s=="[")
+      ++depth;
+    else if (s==")" || s=="]") {
+      if (!depth--)
+        return false;
+    } else if (!depth && s==",") {
+      end();
+      size = 0;
+    } else if (!depth) {
+      if (s=="=" && size==1 && !last.empty())
+        name = last;
+      ++size;
+    }
+    last = depth || s=="," ? string_view() : s;
+    return true;
+  });
+  end();
+}
+
+/*
  * Returns the Markdown «text» with every line outside fenced and indented
  * code blocks passed to «prose» (that can change it).
  */
@@ -320,10 +369,18 @@ Completion completionAt(string_view text, size_t at) {
     char  bracket;
     bool  naming;   // parameters of a definition, variables of 'let' and 'for'
     bool  value;    // after '=' up to ';'
+    // '(' of a call only
+    string_view         callee      = {};
+    bool                function    = false;
+    // arguments: tokens of the current one, if it is named, the ones given
+    size_t              size        = 0;
+    bool                assigned    = false;
+    size_t              positional  = 0;
+    vector<string_view> named       = {};
   };
   vector<Level> levels{{'{',false,false}};
   string_view   last, previous; // the last two tokens
-  Completion    result{Context::none,at};
+  Completion    result{Context::none,at,nullopt};
   bool          opaque = false;
   tokens(text,[&](const Token &t) {
     if (t.begin>=at)
@@ -335,6 +392,7 @@ Completion completionAt(string_view text, size_t at) {
       if (s.front()=='"') {
         previous  = last;
         last      = s;
+        ++levels.back().size;
       }
       return !opaque;
     }
@@ -342,9 +400,27 @@ Completion completionAt(string_view text, size_t at) {
       result.begin = t.begin;
       return false;
     }
+    if (s==",") {
+      auto &level = levels.back();
+      if (level.size && !level.assigned)
+        ++level.positional;
+      level.size      = 0;
+      level.assigned  = false;
+    } else if (s=="=" && levels.back().size==1) {
+      levels.back().assigned = true;
+      levels.back().named.push_back(last);
+    } else if (s!=")" && s!="]" && s!="}")
+      ++levels.back().size;
     if (s=="(") {
-      const auto definition = [](string_view w) {return w=="module" || w=="function";};
-      levels.push_back({'(',definition(previous) || last=="function" || last=="let" || last=="for",false});
+      const auto  definition  = [](string_view w) {return w=="module" || w=="function";};
+      const auto  &outer      = levels.back();
+      Level       level{'(',definition(previous) || last=="function" || last=="let" || last=="for",false};
+      // after a name, the keywords included: they are never found as callee
+      if (!level.naming && previous!="." && !last.empty() && (last.front()=='$' || isIdentifier(codePointAt(last,0)))) {
+        level.callee    = last;
+        level.function  = outer.bracket!='{' || outer.value;
+      }
+      levels.push_back(level);
     } else if (s=="[" || s=="{")
       levels.push_back({s.front(),false,false});
     else if (s==")" || s=="]" || s=="}") {
@@ -374,6 +450,10 @@ Completion completionAt(string_view text, size_t at) {
     if (level.naming && (last=="(" || last==",") && (word.empty() || word.front()!='$'))
       return result;
     result.context = Context::expression;
+    if (!level.callee.empty() && level.size==0) {
+      result.call = Completion::Call{string(level.callee),level.function,level.positional,{level.named.begin(),level.named.end()},false};
+      following(text,at,!word.empty(),*result.call);
+    }
   } else
     result.context = level.value ? Context::expression : Context::statement;
   return result;

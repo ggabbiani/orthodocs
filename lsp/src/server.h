@@ -76,9 +76,9 @@ private:
   json definition(const json &params);
   json semanticTokens(const json &params);
   /**
-   * the names that can be written at a position: the definitions visible
-   * there, the keywords and the names of the text changed after the last valid
-   * document. Their documentation is added by completionResolve(), for the
+   * the names that can be written at a position: the parameters of the call
+   * not given yet, the definitions visible there, the keywords and the names
+   * of the text changed after the last valid document. Their documentation is added by completionResolve(), for the
    * item selected only.
    */
   json completion(const json &params);
@@ -118,6 +118,12 @@ private:
    * at «cursor» of «current»
    */
   std::vector<Target> lookup(const Document *current, const std::string &name, const std::vector<doc::Reference::Kind> &kinds, const doc::Position &cursor);
+
+  //! the parameters of a function or module, in the order of its definition
+  static std::vector<const doc::Reference*> parameters(const Target &callee);
+
+  //! the function or module of the last completion inside a call
+  std::vector<Target> callee();
 
   //! Markdown documentation of «targets», the same text once
   std::string describe(const std::vector<Target> &targets);
@@ -258,12 +264,17 @@ private:
   bool                                        _incomplete = false;
   //! the client accepts LocationLink as definition ('linkSupport')
   bool                                        _linkSupport = false;
+  //! the client shows the details of a completion item ('labelDetailsSupport')
+  bool                                        _labelDetails = false;
   //! the last completion, for completionResolve()
   struct {
     int           id = 0;
     std::string   uri;
     //! in the last valid document
     doc::Position position;
+    //! the function or module the named arguments belong to
+    std::string           callee;
+    doc::Reference::Kind  calleeKind = doc::Reference::Kind::function;
   }                                           _completion;
   //! while set, scope() keeps the dependencies already checked (see Hold)
   bool                                        _holding    = false;

@@ -304,6 +304,8 @@ json Server::initialize(const json &params) {
   // 'capabilities' members are all optional
   if (const json::json_pointer link("/capabilities/textDocument/definition/linkSupport"); params.contains(link))
     _linkSupport = params.at(link)==true;
+  if (const json::json_pointer details("/capabilities/textDocument/completion/completionItem/labelDetailsSupport"); params.contains(details))
+    _labelDetails = params.at(details)==true;
   // without --src-root: the workspace folder, then the current directory
   if (cli::srcRoot().empty()) {
     optional<fs::path> folder;
@@ -859,6 +861,15 @@ vector<Server::Target> Server::dynamic(const Document *current, const string &na
   return definitions.empty() ? given : definitions;
 }
 
+vector<const doc::Reference*> Server::parameters(const Target &callee) {
+  vector<const doc::Reference*> result;
+  const auto &body = callee.definition->body.start;
+  for (const auto &r: callee.document->references)
+    if (r.definition && r.local && r.scope.start.line==body.line && r.scope.start.column==body.column)
+      result.push_back(&r);
+  return result;
+}
+
 optional<Server::Resolution> Server::resolve(const json &params) {
   const auto uri  = params.at("textDocument").at("uri").get<string>();
   auto       i    = _documents.find(uri);
@@ -891,10 +902,9 @@ optional<Server::Resolution> Server::resolve(const json &params) {
   if (ref && ref->kind==Kind::argument) {
     // named argument: the parameter of the called function or module
     for (const auto &callee: lookup(current,ref->callee,{ref->calleeKind},cursor))
-      for (const auto &r: callee.document->references)
-        if (r.definition && r.local && r.name==name
-        && r.scope.start.line==callee.definition->body.start.line && r.scope.start.column==callee.definition->body.start.column)
-          result.targets.push_back(target(callee.document,&r));
+      for (const auto *r: parameters(callee))
+        if (r->name==name)
+          result.targets.push_back(target(callee.document,r));
     // a special variable can be passed to any function or module, even when
     // it is not one of its parameters
     if (result.targets.empty() && name.front()=='$') {
@@ -956,18 +966,14 @@ json Server::hover(const json &params) {
     const auto  *current= _documents.at(uri).document.get();
     for (const auto &callee: lookup(current,ref->callee,{ref->calleeKind},ref->range.start)) {
       // parameters in definition order
-      int position = 0;
-      for (const auto &r: callee.document->references)
-        if (r.definition && r.local && r.scope.start.line==callee.definition->body.start.line && r.scope.start.column==callee.definition->body.start.column) {
-          if (position++!=ref->position)
-            continue;
-          auto t = target(callee.document,&r);
-          string md = "*passed as parameter `"+r.name+"` of "+(ref->calleeKind==Kind::function ? "function" : "module")+" `"+ref->callee+"`*";
-          if (t.param && !t.param->annotation.empty())
-            md += "\n\n"+prose(t.param->annotation,xrefs(callee.document),images(callee.document));
-          value += (value.empty() ? "" : "\n\n---\n\n")+md;
-          break;
-        }
+      const auto list = parameters(callee);
+      if (const auto position = static_cast<size_t>(ref->position); position<list.size()) {
+        const auto t = target(callee.document,list[position]);
+        string md = "*passed as parameter `"+list[position]->name+"` of "+(ref->calleeKind==Kind::function ? "function" : "module")+" `"+ref->callee+"`*";
+        if (t.param && !t.param->annotation.empty())
+          md += "\n\n"+prose(t.param->annotation,xrefs(callee.document),images(callee.document));
+        value += (value.empty() ? "" : "\n\n---\n\n")+md;
+      }
       break;  // the first callee found, as OpenSCAD
     }
   }
@@ -1010,10 +1016,10 @@ json Server::completion(const json &params) {
     static_cast<size_t>(count(before.begin(),before.end(),'\n'))+1,
     codePointOffset(newline==string_view::npos ? before : before.substr(newline+1),string_view::npos)
   };
-  _completion = {_completion.id+1,uri,cursor};
+  _completion = {_completion.id+1,uri,cursor,"",Kind::function};
 
   Hold hold(*this);
-  enum ItemKind {TextItem=1,FunctionItem=3,VariableItem=6,ModuleItem=9,KeywordItem=14};
+  enum ItemKind {TextItem=1,FunctionItem=3,VariableItem=6,ModuleItem=9,PropertyItem=10,KeywordItem=14};
   set<pair<Kind,string>>  found;
   set<string,less<>>      names, hidden;
   auto                    &items = result["items"];
@@ -1047,6 +1053,39 @@ json Server::completion(const json &params) {
   };
 
   const auto *document = doc.document.get();
+  if (where.call) {
+    const auto &call = *where.call;
+    _completion.callee      = call.name;
+    _completion.calleeKind  = call.function ? Kind::function : Kind::module;
+    const auto callees = callee();
+    // the first callee found, as OpenSCAD; the first parameters are bound to
+    // the positional arguments
+    const auto list = callees.empty() ? vector<const doc::Reference*>() : parameters(callees.front());
+    for (auto p=call.positional; p<list.size(); ++p) {
+      const auto &r = *list[p];
+      if (call.named.count(r.name))
+        continue;
+      const auto index  = to_string(p);
+      const auto text   = call.assigned ? r.name : r.name+"=";
+      json item = {
+        {"label",r.name+"="},
+        {"kind",PropertyItem},
+        {"insertText",text},
+        // before the other names, in the order of the definition
+        {"sortText","-"+string(index.size()<3 ? 3-index.size() : 0,'0')+index},
+        {"data",{_completion.id,static_cast<int>(Kind::argument)}}
+      };
+      if (r.name.front()=='$')
+        item["textEdit"] = {{"range",range},{"newText",text}};
+      if (!r.value.empty()) {
+        if (_labelDetails)
+          item["labelDetails"] = {{"description",r.value}};
+        else
+          item["detail"] = r.value;
+      }
+      items.push_back(std::move(item));
+    }
+  }
   if (document) {
     // the functions and modules whose body contains the position
     auto together = [&](const doc::Reference &variable) {
@@ -1093,6 +1132,15 @@ json Server::completion(const json &params) {
   return result;
 }
 
+vector<Server::Target> Server::callee() {
+  // no valid document yet: the built-ins only
+  if (const auto i = _documents.find(_completion.uri); i!=_documents.end() && i->second.document)
+    return lookup(i->second.document.get(),_completion.callee,{_completion.calleeKind},_completion.position);
+  if (const auto *builtin = builtins())
+    return lookup(builtin,_completion.callee,{_completion.calleeKind},doc::Position{0,0});
+  return {};
+}
+
 json Server::completionResolve(json item) {
   using Kind = doc::Reference::Kind;
   const auto data = item.find("data");
@@ -1104,10 +1152,16 @@ json Server::completionResolve(json item) {
     return item;
   Hold hold(*this);
   const auto  *document = i->second.document.get();
-  const auto  name      = item.at("label").get<string>();
+  auto        name      = item.at("label").get<string>();
   const auto  kind      = static_cast<Kind>(data->at(1).get<int>());
   vector<Target> targets;
-  if (document)
+  if (kind==Kind::argument) {
+    name.pop_back();  // '='
+    if (const auto callees = callee(); !callees.empty())
+      for (const auto *r: parameters(callees.front()))
+        if (r->name==name)
+          targets.push_back(target(callees.front().document,r));
+  } else if (document)
     targets = lookup(document,name,{kind},_completion.position);
   else if (const auto *builtin = builtins())
     targets = lookup(builtin,name,{kind},doc::Position{0,0});

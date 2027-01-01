@@ -10,7 +10,7 @@
 - **Document outline**: variables, functions and modules, private and nested ones included, with their parameters.
 - **Documentation on hover**, from the same [annotations](annotations.md) used by `orthodocs`: signature, annotation and parameters of variables, functions and modules, private and nested ones included, and of the OpenSCAD built-ins. Functions and modules with the same name are told apart; a named or positional argument shows the documentation of the parameter it sets; the cross-references of the annotations are links to their definitions; with `--doc-root`, the images of the annotations are shown.
 - **Go to definition**, in the same file or in another one; on the file of an `include` or `use`, it opens that file.
-- **Completion** of the names visible at the cursor, as OpenSCAD sees them: local ones and parameters, those of the included and used files, the special variables, the OpenSCAD built-ins and the keywords, each with the documentation of the hover. It works while the text has syntax errors, and suggests modules only where a module can be written.
+- **Completion** of the names visible at the cursor, as OpenSCAD sees them: local ones and parameters, those of the included and used files, the special variables, the OpenSCAD built-ins and the keywords, each with the documentation of the hover. It works while the text has syntax errors, and suggests modules only where a module can be written. Inside a call the parameters not given yet come first, such as `h=`, with their default value and annotation: they appear while typing or with Ctrl+Space.
 - **Semantic highlighting**: functions, modules, parameters and variables told apart as OpenSCAD sees them, built-ins and deprecated built-ins marked.
 
 ## Source analysis

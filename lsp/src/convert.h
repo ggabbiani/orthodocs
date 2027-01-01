@@ -87,15 +87,31 @@ struct Completion {
     statement,  //!< a statement, or the child of a module
     expression  //!< a value
   };
-  Context     context;
+  /**
+   * the call an argument of which starts at the position
+   */
+  struct Call {
+    //! the called function or module
+    std::string           name;
+    bool                  function;
+    //! positional arguments before the position
+    std::size_t           positional;
+    //! the other named arguments, the ones after the position included
+    std::set<std::string> named;
+    //! the name at the position is already followed by '='
+    bool                  assigned;
+  };
+  Context             context;
   //! byte offset of the name being written (the position itself when none)
-  std::size_t begin;
+  std::size_t         begin;
+  //! where a named argument can be written
+  std::optional<Call> call;
 };
 
 /**
  * Returns what can be written at byte offset «at» of «text». Only the text
- * before the position is considered, with no parse: while typing it has
- * nearly always a syntax error.
+ * is read, with no parse: while typing it has nearly always a syntax error.
+ * What follows the position matters only for the arguments of Call.
  */
 Completion completionAt(std::string_view text, std::size_t at);
 
