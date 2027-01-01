@@ -149,6 +149,17 @@ private:
    */
   std::optional<std::filesystem::path> library(const scad::doc::Package::Unresolved &unresolved);
 
+  //! the first regular file «path» of the library directories, canonical
+  std::optional<std::filesystem::path> searchLibraries(const std::string &path) const;
+
+  /**
+   * definition of the file of an 'include' or 'use' (see filePathAt()): the
+   * file itself, searched next to the document, then in the library
+   * directories. nullopt when the position is not on such a path, null when
+   * the file doesn't exist.
+   */
+  std::optional<json> fileDefinition(const json &params) const;
+
   /**
    * appends to «closure» «document» and every document it includes,
    * directly or not (OpenSCAD 'include <...>')
@@ -232,6 +243,8 @@ private:
   std::map<std::string,std::optional<std::filesystem::path>,std::less<>> _found;
   //! the last scope() met a missing, unresolved or invalid dependency
   bool                                        _incomplete = false;
+  //! the client accepts LocationLink as definition ('linkSupport')
+  bool                                        _linkSupport = false;
   //! while set, scope() keeps the dependencies already checked (see Hold)
   bool                                        _holding    = false;
   //! the OpenSCAD built-ins, see builtins()

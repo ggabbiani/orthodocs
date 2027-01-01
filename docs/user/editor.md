@@ -9,7 +9,7 @@
 - **Duplicate definitions and parameters** (warnings).
 - **Document outline**: variables, functions and modules, private and nested ones included, with their parameters.
 - **Documentation on hover**, from the same [annotations](annotations.md) used by `orthodocs`: signature, annotation and parameters of variables, functions and modules, private and nested ones included, and of the OpenSCAD built-ins. Functions and modules with the same name are told apart; a named or positional argument shows the documentation of the parameter it sets; the cross-references of the annotations are links to their definitions; with `--doc-root`, the images of the annotations are shown.
-- **Go to definition**, in the same file or in another one.
+- **Go to definition**, in the same file or in another one; on the file of an `include` or `use`, it opens that file.
 - **Semantic highlighting**: functions, modules, parameters and variables told apart as OpenSCAD sees them, built-ins and deprecated built-ins marked.
 
 ## Source analysis

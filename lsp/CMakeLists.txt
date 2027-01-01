@@ -116,6 +116,10 @@ if (ODOX_UNIT_TESTS AND Python_FOUND)
   # '$' variables: dynamic scope, passed to modules that don't declare them
   lsp_test(NAME special-variables)
   lsp_test(NAME libraries OPTIONS --lib-path "${CMAKE_CURRENT_SOURCE_DIR}/test-libraries")
+  # go to definition on the file of 'include' and 'use', with and without
+  # LocationLink in the client
+  lsp_test(NAME include-definition OPTIONS --lib-path "${CMAKE_CURRENT_SOURCE_DIR}/test-libraries")
+  lsp_test(NAME include-definition-links OPTIONS --lib-path "${CMAKE_CURRENT_SOURCE_DIR}/test-libraries")
   lsp_test(NAME images OPTIONS --src-root "${CMAKE_CURRENT_SOURCE_DIR}/tests/images/src" --doc-root "${CMAKE_CURRENT_SOURCE_DIR}/tests/images/docs")
   # the OpenSCAD built-ins: a fake file with a deprecated and an experimental module
   lsp_test(NAME builtins OPTIONS --builtins "${CMAKE_CURRENT_SOURCE_DIR}/tests/builtins/builtins.scad")

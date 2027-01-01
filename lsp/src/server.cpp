@@ -297,6 +297,9 @@ void Server::error(const json &id, int code, const string &message) {
 }
 
 json Server::initialize(const json &params) {
+  // 'capabilities' members are all optional
+  if (const json::json_pointer link("/capabilities/textDocument/definition/linkSupport"); params.contains(link))
+    _linkSupport = params.at(link)==true;
   // without --src-root: the workspace folder, then the current directory
   if (cli::srcRoot().empty()) {
     optional<fs::path> folder;
@@ -707,16 +710,20 @@ optional<fs::path> Server::library(const scad::doc::Package::Unresolved &u) {
   if (auto i=_found.find(u.path); i!=_found.end())
     return i->second;
   optional<fs::path> result;
-  for (const auto &directory: _libraries) {
-    error_code error;
-    auto file = fs::canonical(directory/u.path,error);
-    if (!error && fs::is_regular_file(file,error)) {
-      result = source(file);
-      break;
-    }
-  }
+  if (auto file = searchLibraries(u.path))
+    result = source(*file);
   _found.emplace(u.path,result);
   return result;
+}
+
+optional<fs::path> Server::searchLibraries(const string &path) const {
+  for (const auto &directory: _libraries) {
+    error_code error;
+    auto file = fs::canonical(directory/path,error);
+    if (!error && fs::is_regular_file(file,error))
+      return file;
+  }
+  return nullopt;
 }
 
 vector<const Document*> Server::scope(const Document *document, bool callables) {
@@ -958,7 +965,43 @@ json Server::hover(const json &params) {
   return {{"contents",{{"kind","markdown"},{"value",value}}},{"range",resolution->range}};
 }
 
+optional<json> Server::fileDefinition(const json &params) const {
+  auto i = _documents.find(params.at("textDocument").at("uri").get<string>());
+  if (i==_documents.end())
+    return nullopt;
+  const auto line   = params.at("position").at("line").get<size_t>();
+  const auto text   = lsp::line(i->second.text,line);
+  const auto found  = filePathAt(text,byteOffset(text,params.at("position").at("character").get<size_t>()));
+  if (!found)
+    return nullopt;
+  const auto path = string(text.substr(found->begin,found->end-found->begin));
+  // next to the document, as the parser does (an absolute source or path
+  // takes the place of what precedes it)
+  error_code          error;
+  optional<fs::path>  file = fs::canonical(cli::srcRoot()/i->second.source.parent_path()/path,error);
+  if (error || !fs::is_regular_file(*file,error))
+    file = searchLibraries(path);
+  if (!file)
+    return json();
+  const json top    = {{"line",0},{"character",0}};
+  const json start  = {{"start",top},{"end",top}};
+  if (!_linkSupport)
+    return json::array({{{"uri",pathToUri(*file)},{"range",start}}});
+  // the whole path underlined, not just the word under the cursor
+  return json::array({{
+    {"originSelectionRange",{
+      {"start",{{"line",line},{"character",utf16Offset(text,found->begin)}}},
+      {"end",  {{"line",line},{"character",utf16Offset(text,found->end)}}}
+    }},
+    {"targetUri",pathToUri(*file)},
+    {"targetRange",start},
+    {"targetSelectionRange",start}
+  }});
+}
+
 json Server::definition(const json &params) {
+  if (auto file = fileDefinition(params))
+    return *file;
   // the targets must survive the lookups after the first
   Hold hold(*this);
   auto resolution = resolve(params);

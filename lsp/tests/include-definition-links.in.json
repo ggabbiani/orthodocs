@@ -1,0 +1,19 @@
+[
+  {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"processId": null, "rootUri": "${SRC_ROOT}", "capabilities": {"textDocument": {"definition": {"linkSupport": true}}}}},
+  {"jsonrpc": "2.0", "method": "initialized", "params": {}},
+  {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/main.scad", "languageId": "scad", "version": 1, "text": "include <local.scad>\nuse <broken.scad>\ninclude <../hover/lib/inc.scad>\nuse <shapes/box.scad>\ninclude <nowhere.scad>\ninclude <../hover>\n// use <local.scad>\nuse <used.scad> x = local_f();\n"}}},
+  {"jsonrpc": "2.0", "id": 10, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/main.scad"}, "position": {"line": 0, "character": 11}}},
+  {"jsonrpc": "2.0", "id": 11, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/main.scad"}, "position": {"line": 1, "character": 7}}},
+  {"jsonrpc": "2.0", "id": 12, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/main.scad"}, "position": {"line": 2, "character": 11}}},
+  {"jsonrpc": "2.0", "id": 13, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/main.scad"}, "position": {"line": 3, "character": 7}}},
+  {"jsonrpc": "2.0", "id": 14, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/main.scad"}, "position": {"line": 4, "character": 11}}},
+  {"jsonrpc": "2.0", "id": 15, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/main.scad"}, "position": {"line": 5, "character": 11}}},
+  {"jsonrpc": "2.0", "id": 16, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/main.scad"}, "position": {"line": 6, "character": 10}}},
+  {"jsonrpc": "2.0", "id": 17, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/main.scad"}, "position": {"line": 7, "character": 7}}},
+  {"jsonrpc": "2.0", "id": 18, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/main.scad"}, "position": {"line": 0, "character": 2}}},
+  {"jsonrpc": "2.0", "id": 19, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/main.scad"}, "position": {"line": 7, "character": 21}}},
+  {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/main.scad", "version": 2}, "contentChanges": [{"text": "y = ;\ninclude <local.scad>\n"}]}},
+  {"jsonrpc": "2.0", "id": 20, "method": "textDocument/definition", "params": {"textDocument": {"uri": "${SRC_ROOT}/libraries/main.scad"}, "position": {"line": 1, "character": 12}}},
+  {"jsonrpc": "2.0", "id": 2, "method": "shutdown"},
+  {"jsonrpc": "2.0", "method": "exit"}
+]

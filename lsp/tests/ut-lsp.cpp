@@ -130,6 +130,27 @@ BOOST_AUTO_TEST_CASE( ut_identifier_at ) {
   BOOST_CHECK_EQUAL(identifier("",0),"<none>");
 }
 
+BOOST_AUTO_TEST_CASE( ut_file_path_at ) {
+  auto path = [](string_view line, size_t at) {
+    auto p = filePathAt(line,at);
+    return p ? string(line.substr(p->begin,p->end-p->begin)) : "<none>";
+  };
+  const string_view s = "include <../a b/ñ.scad> // x";
+  BOOST_CHECK_EQUAL(path(s,3),"<none>");            // keyword
+  BOOST_CHECK_EQUAL(path(s,8),"../a b/ñ.scad");     // on '<'
+  BOOST_CHECK_EQUAL(path(s,12),"../a b/ñ.scad");
+  BOOST_CHECK_EQUAL(path(s,24),"../a b/ñ.scad");    // just after '>'
+  BOOST_CHECK_EQUAL(path(s,26),"<none>");
+  const string_view two = "use<a.scad>include\t<b.scad>";
+  BOOST_CHECK_EQUAL(path(two,5),"a.scad");
+  BOOST_CHECK_EQUAL(path(two,22),"b.scad");
+  BOOST_CHECK_EQUAL(path("x = a<b && c>d;",7),"<none>");
+  BOOST_CHECK_EQUAL(path("reuse <a.scad>",9),"<none>");   // not the keyword
+  BOOST_CHECK_EQUAL(path("include <a.scad",10),"<none>"); // not closed
+  BOOST_CHECK_EQUAL(path("<a.scad>",3),"<none>");
+  BOOST_CHECK_EQUAL(path("",0),"<none>");
+}
+
 BOOST_AUTO_TEST_CASE( ut_link_xrefs ) {
   // f, m and V are known (one per kind), anything else is not
   auto resolve = [](XrefKind kind, const string &name) -> optional<string> {

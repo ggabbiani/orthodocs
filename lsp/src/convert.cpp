@@ -225,6 +225,29 @@ optional<Identifier> identifierAt(string_view line, size_t at) {
   return Identifier{begin,end};
 }
 
+optional<Identifier> filePathAt(string_view line, size_t at) {
+  for (size_t open=line.find('<'); open!=string_view::npos; open=line.find('<',open+1)) {
+    // the keyword before '<', a whole word
+    auto blank = line.substr(0,open).find_last_not_of(" \t");
+    if (blank==string_view::npos)
+      continue;
+    auto word = identifierAt(line.substr(0,blank+1),blank+1);
+    if (!word)
+      continue;
+    auto keyword = line.substr(word->begin,word->end-word->begin);
+    if (keyword!="include" && keyword!="use")
+      continue;
+    // as the lexer: any character but tab and '>'
+    auto close = line.find_first_of("\t>",open+1);
+    if (close==string_view::npos || line[close]!='>')
+      continue;
+    if (at>=open && at<=close+1)
+      return Identifier{open+1,close};
+    open = close;
+  }
+  return nullopt;
+}
+
 optional<fs::path> uriToPath(string_view uri) {
   constexpr string_view scheme = "file://";
   if (uri.size()<scheme.size() || !equal(scheme.begin(),scheme.end(),uri.begin(),[](char a, char b) {return a==(b>='A' && b<='Z' ? b-'A'+'a' : b);}))

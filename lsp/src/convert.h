@@ -70,6 +70,14 @@ struct Identifier {
 std::optional<Identifier> identifierAt(std::string_view line, std::size_t at);
 
 /**
+ * Returns the path (without angle brackets) of the 'include <path>' or
+ * 'use <path>' of «line» whose '<path>' contains (or ends at) byte offset
+ * «at». Only the text is read, so it works while the document has syntax
+ * errors; the keyword and the path must be on the same line.
+ */
+std::optional<Identifier> filePathAt(std::string_view line, std::size_t at);
+
+/**
  * Converts a 'file:' URI into a local path (percent-decoded, Windows drive
  * letters and UNC hosts managed); std::nullopt for any other scheme.
  */

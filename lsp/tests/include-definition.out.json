@@ -1,0 +1,17 @@
+[
+  {"id": 1, "jsonrpc": "2.0", "result": {"capabilities": {"definitionProvider": true, "documentSymbolProvider": true, "hoverProvider": true, "semanticTokensProvider": {"full": true, "legend": {"tokenModifiers": ["declaration", "defaultLibrary", "deprecated"], "tokenTypes": ["function", "module", "parameter", "variable"]}}, "textDocumentSync": {"change": 1, "openClose": true}}, "serverInfo": {"name": "orthodocs-lsp", "version": "<any>"}}},
+  {"jsonrpc": "2.0", "method": "textDocument/publishDiagnostics", "params": {"diagnostics": [{"message": "'nowhere.scad' not found (package directory, library paths): names defined there are not checked", "range": {"end": {"character": 22, "line": 4}, "start": {"character": 8, "line": 4}}, "severity": 3, "source": "orthodocs"}], "uri": "${SRC_ROOT}/libraries/main.scad", "version": 1}},
+  {"id": 10, "jsonrpc": "2.0", "result": [{"range": {"end": {"character": 0, "line": 0}, "start": {"character": 0, "line": 0}}, "uri": "${SRC_ROOT}/libraries/local.scad"}]},
+  {"id": 11, "jsonrpc": "2.0", "result": [{"range": {"end": {"character": 0, "line": 0}, "start": {"character": 0, "line": 0}}, "uri": "${SRC_ROOT}/libraries/broken.scad"}]},
+  {"id": 12, "jsonrpc": "2.0", "result": [{"range": {"end": {"character": 0, "line": 0}, "start": {"character": 0, "line": 0}}, "uri": "${SRC_ROOT}/hover/lib/inc.scad"}]},
+  {"id": 13, "jsonrpc": "2.0", "result": [{"range": {"end": {"character": 0, "line": 0}, "start": {"character": 0, "line": 0}}, "uri": "${SRC_PARENT}/test-libraries/shapes/box.scad"}]},
+  {"id": 14, "jsonrpc": "2.0", "result": null},
+  {"id": 15, "jsonrpc": "2.0", "result": null},
+  {"id": 16, "jsonrpc": "2.0", "result": [{"range": {"end": {"character": 0, "line": 0}, "start": {"character": 0, "line": 0}}, "uri": "${SRC_ROOT}/libraries/local.scad"}]},
+  {"id": 17, "jsonrpc": "2.0", "result": [{"range": {"end": {"character": 0, "line": 0}, "start": {"character": 0, "line": 0}}, "uri": "${SRC_PARENT}/test-libraries/used.scad"}]},
+  {"id": 18, "jsonrpc": "2.0", "result": null},
+  {"id": 19, "jsonrpc": "2.0", "result": [{"range": {"end": {"character": 16, "line": 1}, "start": {"character": 9, "line": 1}}, "uri": "${SRC_ROOT}/libraries/local.scad"}]},
+  {"jsonrpc": "2.0", "method": "textDocument/publishDiagnostics", "params": {"diagnostics": [{"message": "mismatched input ';' expecting {'(', '[', '!', '-', '+', 'assert', 'echo', 'let', 'function', 'true', 'false', 'undef', '~', NUMBER, ID, STRING}", "range": {"end": {"character": 5, "line": 0}, "start": {"character": 4, "line": 0}}, "severity": 1, "source": "orthodocs"}], "uri": "${SRC_ROOT}/libraries/main.scad", "version": 2}},
+  {"id": 20, "jsonrpc": "2.0", "result": [{"range": {"end": {"character": 0, "line": 0}, "start": {"character": 0, "line": 0}}, "uri": "${SRC_ROOT}/libraries/local.scad"}]},
+  {"id": 2, "jsonrpc": "2.0", "result": null}
+]
