@@ -2,6 +2,19 @@
 
 OpenSCAD support for VSCodium and VS Code, from [OrthoDocs](https://github.com/ggabbiani/orthodocs): the parser that generates the documentation of OpenSCAD libraries, while you type. It knows your sources as OpenSCAD sees them, `include`, `use` and libraries included, and shows the documentation written in their annotations.
 
+## Highlights
+
+- **Completion that knows your libraries**: the names visible at the cursor, as OpenSCAD sees them, each with its documentation. Inside a call, the parameters not given yet, with their default values. After `include <` and `use <`, the files of your project and of the installed libraries.
+
+  ![Completion of an include path, of a module and of its parameters](https://raw.githubusercontent.com/ggabbiani/orthodocs/trunk/docs/editor-completion.gif)
+
+- **Documentation on hover**, from the annotations in the sources, for your code, the libraries and the OpenSCAD built-ins.
+
+  ![Documentation of a module on hover](https://raw.githubusercontent.com/ggabbiani/orthodocs/trunk/docs/editor-hover.png)
+
+- **Go to definition** (F12), across files and libraries; on an `include` or `use`, it opens the file.
+- **Errors while typing**: syntax errors, unknown modules and functions.
+
 ## Features
 
 - syntax highlighting, OpenSCAD 2026.11 included (hexadecimal numbers, bitwise operators, Unicode identifiers), with the `//!` and `/*!` documentation comments told apart;
@@ -10,7 +23,9 @@ OpenSCAD support for VSCodium and VS Code, from [OrthoDocs](https://github.com/g
 - unknown modules and functions, as OpenSCAD would see them (`include`, `use`, nested definitions, built-ins), duplicate definitions and parameters; included and used files are searched as OpenSCAD does, library directories and `OPENSCADPATH` included;
 - semantic highlighting: functions, modules, parameters and variables told apart, built-ins and deprecated built-ins marked;
 - go to definition (F12, Ctrl+click), private and nested definitions included; on the file of an `include` or `use`, it opens that file;
-- completion of the names visible at the cursor, with their documentation: variables, functions, modules and parameters, OpenSCAD built-ins included; inside a call, its parameters not given yet (`h=`) come first; after `include <` and `use <`, the files and directories that can be written;
+- completion of the names visible at the cursor, with their documentation: variables, functions, modules and parameters, special variables, OpenSCAD built-ins and keywords;
+- completion of the named parameters inside a call (`h=`), the ones already given left out: while typing the name, or with Ctrl+Space;
+- completion of the `include` and `use` paths: the `.scad` files and the directories next to the file, then the ones of the libraries;
 - document outline: variables, functions and modules, private and nested ones included, with their parameters;
 - documentation on hover, from the same annotations used by OrthoDocs, for your definitions and the OpenSCAD built-ins: functions and modules with the same name are told apart, arguments show the documentation of their parameter, cross-references are links to the definitions, images are shown;
 - preview in OpenSCAD (F5, or the button in the editor title): the file is saved and opened in an OpenSCAD window, updated at every save when *Design → Automatic Reload and Preview* is enabled there.

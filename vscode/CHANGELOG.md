@@ -2,6 +2,16 @@
 
 The changes visible from the editor: the extension and the `orthodocs-lsp` language server it starts. The extension has the same version as OrthoDocs: the full notes of every version are in the [OrthoDocs releases](https://github.com/ggabbiani/orthodocs/releases).
 
+## 2.1.0
+
+- **Completion of the names**: the ones visible at the cursor, as OpenSCAD sees them: local ones and parameters, those of the included and used files, special variables, OpenSCAD built-ins and keywords, each with the documentation of the hover. It works while the text has syntax errors, and suggests modules only where a module can be written.
+- **Completion of the named parameters**: inside a call the parameters not given yet, such as `h=`, come first, with their default value and annotation. They appear while typing the name or with Ctrl+Space.
+- **Completion of the `include` and `use` paths**: after `<` the list shows the `.scad` files and the directories next to the file, then the ones of the libraries.
+- **Go to definition on `include` and `use`**: F12 or Ctrl+click on the path opens the file.
+- **Names are whole words**: double click, Ctrl+D and the other commands working on words take the whole name, `$` included. Names with an underscore, among others, were split.
+
+Not suggested yet: the parameters of the function literals, and the names a file gets only from the one including it.
+
 ## 2.0.3
 
 - **Special variables found where they are used**: hover and go to definition work on a `$` variable passed to a function or module that doesn't declare it as a parameter, such as `sphere(r=2, $fn=8)`, and on one set in another module, parameter values included. When several definitions can apply, all of them are shown: the actual one depends on the caller. A variable set only in a file that includes the open one is still not found.

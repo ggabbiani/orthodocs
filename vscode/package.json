@@ -1,7 +1,7 @@
 {
   "name": "orthodocs-openscad",
   "displayName": "OrthoDocs for OpenSCAD",
-  "description": "OpenSCAD language support from the OrthoDocs parser: syntax and semantic highlighting, diagnostics, outline, documentation on hover, go to definition and preview in OpenSCAD",
+  "description": "OpenSCAD language support from the OrthoDocs parser: completion of names, parameters and include paths, documentation on hover, go to definition, diagnostics, outline, syntax and semantic highlighting, and preview in OpenSCAD",
   "version": "0.0.0",
   "publisher": "ggabbiani",
   "icon": "media/icon.png",
@@ -24,7 +24,10 @@
   "keywords": [
     "openscad",
     "scad",
-    "lsp"
+    "lsp",
+    "completion",
+    "intellisense",
+    "documentation"
   ],
   "activationEvents": [
     "onLanguage:scad"
