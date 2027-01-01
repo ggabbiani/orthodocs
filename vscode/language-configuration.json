@@ -25,5 +25,5 @@
     "increaseIndentPattern": "^.*(\\{[^}]*|\\([^)]*|\\[[^\\]]*)$",
     "decreaseIndentPattern": "^\\s*[}\\])]"
   },
-  "wordPattern": "(-?\\d*\\.\\d\\w*)|(\\$?[\\p{L}_][\\p{L}\\p{N}_]*)"
+  "wordPattern": { "pattern": "(-?\\d*\\.\\d\\w*)|(\\$?[\\p{L}_][\\p{L}\\p{N}_]*)", "flags": "u" }
 }
